@@ -321,6 +321,9 @@ function paintEmirates(view) {
  * Lane OLG: EN / AR, the language the order was placed in, as a small badge;
  * AR in the app's pink. Nothing where the payload carried no language.
  */
+/* (30 Nov) "COD / PAID" on the list: a fixed word per tag, never a value from the server. */
+const PAY_TAG = { cod: 'COD', paid: 'PAID', unpaid: 'UNPAID' };
+const payTag = (t) => PAY_TAG[t] ? '<span class="pt pt-' + t + '">' + PAY_TAG[t] + '</span>' : '';
 const lang = (l) => (l === 'ar' || l === 'en') ? '<span class="lg' + (l === 'ar' ? ' ar' : '') + '" title="Placed in ' + (l === 'ar' ? 'Arabic' : 'English') + '">' + l.toUpperCase() + '</span>' : '';
 
 export function row(o) {
@@ -329,7 +332,7 @@ export function row(o) {
     + '<a class="rm" href="#/orders/' + o.id + '"><b>#' + esc(o.number) + ' <span>' + esc(o.name) + '</span></b><small>' + (ec ? '<span class="em">' + esc(ec) + '</span> ' : '') + (o.locale ? lang(o.locale) + ' ' : (ec ? '· ' : '')) + esc(day(o.created_at)) + ' · ' + esc(time(o.created_at))
     + (o.items !== null && o.items !== undefined ? ' · ' + o.items + ' item' + (o.items === 1 ? '' : 's') : '') + '</small>'
     + (o.source ? '<small class="src">' + esc(o.source) + '</small>' : '') + '</a>'
-    + '<a class="re" href="#/orders/' + o.id + '" tabindex="-1"><b>' + esc(o.total_display) + '</b>' + pill(o.status) + '</a></div>';
+    + '<a class="re" href="#/orders/' + o.id + '" tabindex="-1"><b>' + payTag(o.pay_tag) + esc(o.total_display) + '</b>' + pill(o.status) + '</a></div>';
 }
 
 /** A history row (customer screen): no selection. */

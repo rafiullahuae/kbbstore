@@ -121,7 +121,7 @@ final class OrdersController extends Controller
             ->limit(self::PER_PAGE + 1)
             ->get(array_merge([
                 'o.id', 'o.order_number', 'o.status', 'o.total', 'o.created_at', 'o.payment_method',
-                'o.payment_method_title', 'o.billing_address', 'c.name as c_name',
+                'o.payment_method_title', 'o.billing_address', 'c.name as c_name', 'o.paid_at',
                 'o.src_channel', 'o.src_campaign',
                 // Lane OLG: the order's language, for the EN / AR badge.
                 'o.locale',
@@ -296,6 +296,10 @@ final class OrdersController extends Controller
             'name' => $name !== '' ? $name : 'Guest',
             'payment' => self::paymentKind((string) $o->payment_method),
             'payment_title' => (string) ($o->payment_method_title ?: ''),
+            // (30 Nov) "on order list, i want to mention COD / PAID": the list's badge. 'cod' for cash on delivery,
+            // else 'paid' / 'unpaid' by the same rule as the order's Payment card (OrderPaymentPanel::PAID_STATUSES
+            // or a paid_at). null where the row carried no paid_at (history, dashboard), so nothing is shown there.
+            'pay_tag' => property_exists($o, 'paid_at') ? self::payTag((string) $o->payment_method, (string) $o->status, $o->paid_at) : null,
             'created_at' => StoreTime::iso($o->created_at),
             'day' => StoreTime::dayKey($o->created_at),
             'items' => isset($o->items_n) ? (int) $o->items_n : null,
@@ -310,6 +314,20 @@ final class OrdersController extends Controller
             // is shown there.
             'locale' => property_exists($o, 'locale') ? OrdersApiController::orderLocale($o->locale) : null,
         ];
+    }
+
+    public static function payTag(string $method, string $status, mixed $paidAt): ?string
+    {
+        if (strtolower($method) === 'cod') {
+            return 'cod';
+        }
+
+        if (in_array($status, OrderPaymentPanel::PAID_STATUSES, true) || $paidAt !== null) {
+            return 'paid';
+        }
+
+        // refunded / cancelled: no money word -- its status pill already says what happened
+        return in_array($status, OrderPaymentPanel::UNPAID_STATUSES, true) ? 'unpaid' : null;
     }
 
     public static function paymentKind(string $method): string

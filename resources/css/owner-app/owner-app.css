@@ -215,6 +215,8 @@ button.pill { cursor: pointer; }
    inside a row's one-line .rm small without making the line any taller. */
 .lg { display: inline-block; font: 700 10px/1 var(--font); letter-spacing: .03em; padding: 2px 5px; border-radius: 5px; background: var(--surface2); color: var(--ink2); vertical-align: 1px; }
 .lg.ar { background: var(--acc-soft); color: var(--acc-ink); }
+.pt { display: inline-block; margin-right: 6px; font: 700 10px/1 var(--font); letter-spacing: .04em; padding: 3px 6px; border-radius: 5px; vertical-align: 1.5px; }
+.pt-cod { background: #FEF3C7; color: #92400E; } .pt-paid { background: #DCFCE7; color: #166534; } .pt-unpaid { background: #F1F2F4; color: #5B6270; }
 .mets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 4px; }
 .mets div { min-width: 0; }
 .mets b { display: block; font: 600 18px/1.1 var(--font); letter-spacing: -.01em; }
