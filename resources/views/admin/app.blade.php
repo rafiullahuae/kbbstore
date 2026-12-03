@@ -14683,7 +14683,9 @@ var KBB_VAT_GCC = @json(\App\Support\Countries::REGIONS['GCC']);
       case 'source':
         /* Lane AN: "Instagram Ads · eid_sale"; Unknown for orders before analytics, imports and manual ones. */
         return '<td style="font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + sesc(o.source || 'Unknown') + '">' +
-          '<span class="chip" style="cursor:default;font-size:11.5px;padding:2px 8px;display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle' + (o.source_key ? '' : ';opacity:.6') + '">' + sesc(o.source || 'Unknown') + '</span></td>';
+          '<span class="chip" style="cursor:default;font-size:11.5px;padding:2px 8px;display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle' + (o.source_key ? '' : ';opacity:.6') + '">' + sesc(o.source || 'Unknown') + '</span>' +
+          /* Lane OLP: the page that visit landed on, a same-site link (the server checked it). */
+          (o.landing ? '<a class="ol-land" href="' + sesc(o.landing.href) + '" target="_blank" rel="noopener" title="Landed on ' + sesc(o.landing.path) + '" style="display:block;margin-top:3px;font-size:11px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px">' + sesc(o.landing.label) + '</a>' : '') + '</td>';
       case 'payment':
         return '<td style="font-size:12px">' + olDash(o.payment) +
           (o.captured ? '<div class="pbrand">captured</div>' : '') + '</td>';
@@ -15871,7 +15873,8 @@ var KBB_VAT_GCC = @json(\App\Support\Countries::REGIONS['GCC']);
       var tch = function(t){ return t ? [t.channel, t.source && t.source !== t.channel.toLowerCase() ? t.source : '', t.medium, t.campaign, t.click].filter(Boolean).join(' · ') : ''; };
       return '<div class="odcard" style="margin-bottom:14px" id="odAttr">'+odCardHead('Source')+'<div class="pad" style="padding:18px 20px">'+
         fld('SOURCE', sv.chip)+fld('LAST TOUCH', tch(sv.last))+fld('FIRST TOUCH', tch(sv.first))+
-        fld('LANDING PAGE', sv.first && sv.first.landing ? (function(p){ try{ return decodeURIComponent(p); }catch(x){ return p; } })(sv.first.landing) : '')+
+        /* Lane OLP: the page the Source chip's visit landed on, as a link to it on the shop (same-site paths only, checked by the server). */
+        '<div class="odfld"><label style="font-weight:700;color:var(--ink-faint)">LANDING PAGE</label><div style="font-size:13px;overflow-wrap:anywhere">'+(sv.landing ? '<a class="od-land" href="'+sesc(sv.landing.href)+'" target="_blank" rel="noopener" title="'+sesc(sv.landing.path)+'">'+sesc(sv.landing.label)+'</a>' : '<span style="color:var(--ink-faint)">—</span>')+'</div></div>'+
         '<div class="odfld" style="margin-bottom:0"><label style="font-weight:700;color:var(--ink-faint)">TIME TO ORDER</label><div style="font-size:13px">'+(sv.days==null?'—':sv.days===0?'Same day':sv.days+' day'+(sv.days===1?'':'s')+' after the first visit')+'</div></div>'+
         '</div></div>';
     }

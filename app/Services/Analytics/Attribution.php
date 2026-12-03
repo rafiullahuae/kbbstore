@@ -204,6 +204,8 @@ final class Attribution
             'first' => $fmt($j['first'] ?? null),
             'last' => $fmt($j['last'] ?? null),
             'days' => is_array($j) && isset($j['days']) ? (int) $j['days'] : null,
+            // (Lane OLP) the page the chip's touch landed on: {path, label, href} or null.
+            'landing' => Landing::out(Landing::fromAttr($attr)),
         ];
     }
 }

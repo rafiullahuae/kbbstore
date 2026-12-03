@@ -104,6 +104,8 @@
 .ctk-who{min-width:150px;max-width:230px}
 .ctk-who .nm{font-weight:650;color:var(--ink,#101729);overflow-wrap:anywhere}
 .ctk-ipline{display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
+.ctk-src{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11.5px;min-width:0}
+.ctk-src a{color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .ctk-ipline .ctk-ip{flex:1 1 auto;min-width:0}
 .ctk-ip{font:600 12px var(--mono,ui-monospace,monospace);color:var(--ink-2,#3c465c);overflow-wrap:anywhere}
 .ctk-cc{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--ink-2,#3c465c);background:var(--surface-2,#f2f4fb);border-radius:6px;padding:1px 6px}
@@ -657,9 +659,20 @@
       + '<div class="ctk-ipline">' + (r.country ? '<span class="ctk-cc" title="' + esc(r.country_name) + '"><span class="fl">' + flag(r.country) + '</span>' + esc(r.country) + '</span>' : '<span class="ctk-cc">??</span>')
       + '<span class="ctk-ip">' + esc(r.ip || 'no address') + '</span>' + shield + '</div>'
       + (r.browser ? '<span class="ctk-agent">' + esc(r.browser === r.device ? r.browser : r.browser + ' · ' + r.device) + '</span>' : '')
+      + srcHtml(r)
       + leftHtml(r.journey)
       + giftsHtml(r.gifts)
       + '</div>';
+  }
+
+  /* (Lane OLP) Where the cart came from and the page the visitor landed on:
+     "Google Organic · /product/anua-…/". From columns on the cart row (or its
+     order's) -- no extra request. The href is a same-site path the server
+     checked; nothing recorded shows nothing. */
+  function srcHtml(r) {
+    if (!r.source) return '';
+    return '<span class="ctk-src"><span class="ctk-pill mute">' + esc(r.source) + '</span>'
+      + (r.landing ? ' <a href="' + esc(r.landing.href) + '" target="_blank" rel="noopener" data-stop title="Landed on ' + esc(r.landing.path) + '">' + esc(r.landing.label) + '</a>' : '') + '</span>';
   }
 
   /* (Lane CJ) "from where customer left": the last page and the furthest

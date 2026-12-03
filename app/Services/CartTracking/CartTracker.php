@@ -7,6 +7,7 @@ namespace App\Services\CartTracking;
 use App\Http\Middleware\BlockGate;
 use App\Models\Cart;
 use App\Models\Order;
+use App\Services\Analytics\Landing;
 use App\Services\Security\IpBlockList;
 use App\Support\IpRange;
 use App\Support\ShopperCountry;
@@ -198,6 +199,20 @@ final class CartTracker
             }
         } elseif ($cart->getAttribute('ct_country') === null && $ctx['country'] !== null) {
             $cart->setAttribute('ct_country', $ctx['country']);
+        }
+
+        // (Lane OLP) Where this cart came from and the page the visitor landed
+        // on, from the session's touches -- staged for the caller's own save,
+        // no query. Until they are known (the beacon has not run yet), every
+        // later event tries again; once known, they never change.
+        if ($cart->getAttribute('ct_src') === null && Landing::ready()) {
+            $src = Landing::forCart(app()->bound('request') ? app('request') : null);
+
+            if ($src !== null) {
+                foreach ($src as $col => $value) {
+                    $cart->setAttribute($col, $value);
+                }
+            }
         }
 
         if ($score) {

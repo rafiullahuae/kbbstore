@@ -164,6 +164,9 @@ it('shows the Source panel on the order screen, Unknown for an order nothing rec
     $s = test()->actingAs($admin, 'admin')->getJson('/admin-api/orders/'.$o->id.'/detail')->assertOk()->json('source');
     expect($s['chip'])->toBe('TikTok Ads · launch')->and($s['first']['channel'])->toBe('Google Organic')
         ->and($s['last']['click'])->toBe('ttclid')->and($s['days'])->toBe(2)
-        ->and(array_keys($s))->toBe(['known', 'chip', 'channel', 'first', 'last', 'days']);
-    expect(test()->actingAs($admin, 'admin')->getJson('/admin-api/orders/'.$u->id.'/detail')->json('source.chip'))->toBe('Unknown');
+        // (Lane OLP) + `landing`: the page of the touch the chip names (the last one here), allowlisted.
+        ->and(array_keys($s))->toBe(['known', 'chip', 'channel', 'first', 'last', 'days', 'landing'])
+        ->and($s['landing'])->toBe(['path' => '/p/', 'label' => '/p/', 'href' => '/p/']);
+    expect(test()->actingAs($admin, 'admin')->getJson('/admin-api/orders/'.$u->id.'/detail')->json('source.chip'))->toBe('Unknown')
+        ->and(test()->actingAs($admin, 'admin')->getJson('/admin-api/orders/'.$u->id.'/detail')->json('source.landing'))->toBeNull();
 });

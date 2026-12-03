@@ -122,7 +122,7 @@ final class OrdersController extends Controller
             ->get(array_merge([
                 'o.id', 'o.order_number', 'o.status', 'o.total', 'o.created_at', 'o.payment_method',
                 'o.payment_method_title', 'o.billing_address', 'c.name as c_name', 'o.paid_at',
-                'o.src_channel', 'o.src_campaign',
+                'o.src_channel', 'o.src_campaign', 'o.src_attr',
                 // Lane OLG: the order's language, for the EN / AR badge.
                 'o.locale',
                 DB::raw('(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) as items_n'),
@@ -306,6 +306,10 @@ final class OrdersController extends Controller
             // Lane AN: the Source chip; null where the row carried no column
             // (customer history, dashboard), so nothing is shown there.
             'source' => property_exists($o, 'src_channel') ? \App\Services\Analytics\Attribution::chip($o->src_channel, $o->src_campaign ?? null) : null,
+            // (Lane OLP) the page the chip's visit landed on: {path, label, href}, or null
+            // where nothing was recorded or the row carried no column.
+            'landing' => property_exists($o, 'src_attr') && ($o->src_channel ?? null) !== null
+                ? \App\Services\Analytics\Landing::out(\App\Services\Analytics\Landing::fromAttr($o->src_attr)) : null,
             // Lane EM: the owner's short code (DXB, AUH, ALAIN ...); null abroad,
             // unread, or where the row carried no column (history, dashboard).
             'emirate_code' => property_exists($o, 'ship_emirate') ? OrderEmirate::code($o->ship_emirate) : null,
@@ -425,6 +429,9 @@ final class OrdersController extends Controller
                 // (Lane TM) the Payment journey card. See App\Support\PaymentJourney.
                 'payment_journey' => \App\Support\PaymentJourney::for($order),
                 'customer_journey' => \App\Support\CustomerJourney::for($order),
+                // (Lane OLP) the Source chip and its landing page, from the order row: no query.
+                'source' => $order->src_channel === null ? null : \App\Services\Analytics\Attribution::chip($order->src_channel, $order->src_campaign),
+                'landing' => $order->src_channel === null ? null : \App\Services\Analytics\Landing::out(\App\Services\Analytics\Landing::fromAttr($order->src_attr)),
                 'emails' => \App\Support\OrderEmails::for($order),
                 'items' => $order->items->map(fn ($i) => [
                     'name' => (string) $i->name,
