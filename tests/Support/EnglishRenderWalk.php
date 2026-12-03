@@ -3559,6 +3559,14 @@ KBB_BH_CSS;
                 'hits' => 1,
             ],
 
+            // (3 Dec 2026, the owner: cart #4409 left because the emirate was demanded with Apple Pay) the
+            // emirate select is required for cash on delivery only: one inline script on the checkout,
+            // partials/checkout/state-optional. CheckoutEmirateOptionalTest pins it.
+            'the emirate asked for cash on delivery only (3 Dec)' => [
+                'pattern' => "#<script>\\(function\\(\\)\\{var s=document\\.getElementById\\('billing_state'\\);.*?</script>\n#s",
+                'hits' => 1,
+            ],
+
             // ('the designed page background on the journal and an article
             // (Lane BG)' is gone with Lane BH: the two pages take the background
             // from kbb.css itself on the shared layout, the copy partial is

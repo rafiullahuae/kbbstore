@@ -16,12 +16,12 @@ require('node:fs').mkdirSync(OUT, { recursive: true });
     await p.goto(BASE + '/admin/login'); await p.fill('#email', 'owner@example.com'); await p.fill('#password', 'preview-password');
     await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
     await p.evaluate(() => window.go('orders')); await p.waitForSelector('tr.olrow', { timeout: 20000 }); await p.waitForTimeout(400);
-    const m = await p.evaluate(() => ({ rows: document.querySelectorAll('tr.olrow').length, upd: document.querySelectorAll('tr.olrow.olupd').length,
+    const m = await p.evaluate(() => ({ rows: document.querySelectorAll('tr.olrow').length, upd: document.querySelectorAll('tr.olrow[data-olupd]').length,
       chips: [...document.querySelectorAll('.olup')].map((c) => c.textContent), sw: document.documentElement.scrollWidth,
-      bg: getComputedStyle(document.querySelector('tr.olrow.olupd>td')).backgroundColor }));
+      bg: getComputedStyle(document.querySelector('tr.olrow[data-olupd]>td')).backgroundColor }));
     await p.screenshot({ path: `${OUT}/admin-list-${w}.png` });
     if (w === 1280) {
-      await Promise.all([p.waitForResponse((r) => r.url().includes('/detail')), p.click('tr.olrow.olupd[data-olrow="' + process.env.ADDR + '"] .ollink')]);
+      await Promise.all([p.waitForResponse((r) => r.url().includes('/detail')), p.click('tr.olrow[data-olupd][data-olrow="' + process.env.ADDR + '"] .ollink')]);
       await p.waitForSelector('#odShipView'); await p.waitForTimeout(400);
       await p.locator('#odGeneral').screenshot({ path: `${OUT}/admin-order-shipping-1280.png` });
       m.chip = await p.evaluate(() => (document.querySelector('#odShipView').parentElement.textContent.match(/Address updated by customer[^\n]*/) || [''])[0]);

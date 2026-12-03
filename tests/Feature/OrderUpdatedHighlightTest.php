@@ -78,8 +78,8 @@ it('flags corrected orders on the admin list and names the address update on the
 
     // the console draws the tint and the two chips, once each, from those booleans
     $app = file_get_contents(resource_path('views/admin/app.blade.php'));
-    expect(substr_count($app, "(o.phone_updated || o.address_updated ? ' olupd' : '')"))->toBe(1)
-        ->and(substr_count($app, "'tr.olrow.olupd>td{background:#fff8e6}'"))->toBe(1)
+    expect(substr_count($app, "(o.phone_updated || o.address_updated ? ' data-olupd' : '')"))->toBe(1)
+        ->and(substr_count($app, "'tr.olrow[data-olupd]>td{background:#fff8e6}'"))->toBe(1)
         ->and($app)->toContain('Address updated by customer · ');
 });
 

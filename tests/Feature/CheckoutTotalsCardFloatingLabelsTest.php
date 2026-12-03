@@ -471,6 +471,9 @@ it('renders the checkout byte for byte as before this lane with both switches of
         // inline script first in <body>, as the owner asked (Appearance -> Site
         // layout -> Large phone text). BigTextGuardTest pins it. Set aside.
         $after = (string) preg_replace('#<script style="font-size:16px">.*?</script>\n#s', '', $after, 1);
+        // (3 Dec 2026) the emirate is required for cash on delivery only: one inline script
+        // (partials/checkout/state-optional). CheckoutEmirateOptionalTest pins it. Set aside.
+        $after = (string) preg_replace("#<script>\\(function\\(\\)\\{var s=document\\.getElementById\\('billing_state'\\);.*?</script>\n#s", '', $after, 1);
         // 2.60.572 (the owner, 23 October, "option B ... only on checkout page"):
         // the "*" on a required field left empty -- a few lines in the checkout's
         // own inline script, after a blank line. LaneCkCheckoutFieldsTest pins them.

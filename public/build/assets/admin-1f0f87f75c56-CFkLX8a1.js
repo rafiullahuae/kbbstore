@@ -573,12 +573,12 @@
       '.olpm-more{font-size:11.5px;color:var(--ink-soft)}' +
       ':root[data-theme="midnight"] .pill.ollang-ar{background:#3a1a26;color:#f5a3b8}' +
       /* (3 Dec) an order the customer corrected (phone / address): a soft amber row, an edge, a chip per change. */
-      'tr.olrow.olupd>td{background:#fff8e6}' +
-      'tr.olrow.olupd>td:first-child{box-shadow:inset 3px 0 0 #e0a100}' +
-      'tr.olrow.olupd:hover>td,tr.olrow.olupd:focus-visible>td{background:#fdefcc}' +
+      'tr.olrow[data-olupd]>td{background:#fff8e6}' +
+      'tr.olrow[data-olupd]>td:first-child{box-shadow:inset 3px 0 0 #e0a100}' +
+      'tr.olrow[data-olupd]:hover>td,tr.olrow[data-olupd]:focus-visible>td{background:#fdefcc}' +
       '.olups{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}' +
       '.olup{font-size:10.5px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;background:#fdecc8;color:#8a5a00;white-space:nowrap}' +
-      ':root[data-theme="midnight"] tr.olrow.olupd>td{background:#2e2610}' +
+      ':root[data-theme="midnight"] tr.olrow[data-olupd]>td{background:#2e2610}' +
       ':root[data-theme="midnight"] .olup{background:#4a3a10;color:#ffd77a}';
 
     document.head.appendChild(s);
@@ -1100,7 +1100,7 @@
          keyboard stop (Enter opens it); the link inside is the real address
          for a new tab, and is skipped by Tab so a row is not two stops. */
       /* (3 Dec) the customer corrected the phone / the delivery address after ordering: a soft amber row. */
-      return '<tr class="olrow' + (o.phone_updated || o.address_updated ? ' olupd' : '') + '" data-olrow="' + o.id + '" tabindex="0"' + (o.trashed ? ' style="opacity:.62"' : '') + '>' +
+      return '<tr class="olrow" data-olrow="' + o.id + '" tabindex="0"' + (o.phone_updated || o.address_updated ? ' data-olupd' : '') + (o.trashed ? ' style="opacity:.62"' : '') + '>' +
         '<td><span class="cbx' + (OL.sel[o.id] ? ' on' : '') + '" data-olsel="' + o.id + '">' + ic(I.check) + '</span></td>' +
         '<td style="white-space:nowrap"><div class="pname"><a class="ollink" href="' + sesc(olHref(o.id)) + '" data-olopen="' + o.id + '" tabindex="-1">' + sesc(o.order_number) + '</a></div>' +
           '<div class="pbrand">' +
