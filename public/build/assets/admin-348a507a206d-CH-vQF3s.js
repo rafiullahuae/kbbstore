@@ -349,9 +349,20 @@
       + '<div class="ctk-ipline">' + (r.country ? '<span class="ctk-cc" title="' + esc(r.country_name) + '"><span class="fl">' + flag(r.country) + '</span>' + esc(r.country) + '</span>' : '<span class="ctk-cc">??</span>')
       + '<span class="ctk-ip">' + esc(r.ip || 'no address') + '</span>' + shield + '</div>'
       + (r.browser ? '<span class="ctk-agent">' + esc(r.browser === r.device ? r.browser : r.browser + ' · ' + r.device) + '</span>' : '')
+      + srcHtml(r)
       + leftHtml(r.journey)
       + giftsHtml(r.gifts)
       + '</div>';
+  }
+
+  /* (Lane OLP) Where the cart came from and the page the visitor landed on:
+     "Google Organic · /product/anua-…/". From columns on the cart row (or its
+     order's) -- no extra request. The href is a same-site path the server
+     checked; nothing recorded shows nothing. */
+  function srcHtml(r) {
+    if (!r.source) return '';
+    return '<span class="ctk-src"><span class="ctk-pill mute">' + esc(r.source) + '</span>'
+      + (r.landing ? ' <a href="' + esc(r.landing.href) + '" target="_blank" rel="noopener" data-stop title="Landed on ' + esc(r.landing.path) + '">' + esc(r.landing.label) + '</a>' : '') + '</span>';
   }
 
   /* (Lane CJ) "from where customer left": the last page and the furthest

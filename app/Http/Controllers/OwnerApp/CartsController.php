@@ -75,7 +75,7 @@ final class CartsController extends Controller
     }
 
     /** The allowlist: what a phone row shows, and nothing else. */
-    public const ROW_KEYS = ['id', 'first', 'last', 'value', 'value_label', 'items', 'removed', 'country', 'bot', 'customer', 'email', 'phone', 'order', 'journey', 'gifts'];
+    public const ROW_KEYS = ['id', 'first', 'last', 'value', 'value_label', 'items', 'removed', 'country', 'bot', 'customer', 'email', 'phone', 'order', 'journey', 'gifts', 'source', 'landing'];
 
     /** GET /{app}/api/carts/{id}/journey -- one basket's pages and taps. (Lane CJ) */
     public function journey(Request $request, int $id): JsonResponse
@@ -136,7 +136,16 @@ final class CartsController extends Controller
             ] : null,
             // (2.60.627) The gift box taps: five integers and their total, or null.
             'gifts' => isset($r['gifts']) ? array_map('intval', array_intersect_key($r['gifts'], array_flip(['view_all', 'hide', 'criteria', 'ranges', 'photos', 'total']))) : null,
+            // (Lane OLP) the Source chip and the page the visitor landed on, or null.
+            'source' => isset($r['source']) ? (string) $r['source'] : null,
+            'landing' => self::landingOut($r['landing'] ?? null),
         ];
+    }
+
+    /** (Lane OLP) {path, label, href}, re-checked here: only a same-site path leaves. */
+    public static function landingOut(mixed $l): ?array
+    {
+        return is_array($l) && is_string($l['path'] ?? null) ? \App\Services\Analytics\Landing::out($l['path']) : null;
     }
 
     /** (Lane B) The free gifts a cart got (its order) or would get (its value now): names and quantities only. */

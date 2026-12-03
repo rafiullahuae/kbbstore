@@ -842,6 +842,9 @@ class OrdersApiController extends Controller
                 // Source chip costs the list no query of its own.
                 'orders.src_channel',
                 'orders.src_campaign',
+                // (Lane OLP) the touches, for the landing page under the chip.
+                // Reduced to {path, label, href} in rowToApi(); never returned raw.
+                'orders.src_attr',
                 // Lane OLG: the language the order was placed in ('en' / 'ar',
                 // recorded by App\Support\OrderLocale). One short column on the
                 // row already read, so the Lang badge costs the list no query.
@@ -1462,6 +1465,8 @@ class OrdersApiController extends Controller
             'payment' => $this->paymentLabel($o),
             'source' => \App\Services\Analytics\Attribution::chip($o->src_channel, $o->src_campaign),
             'source_key' => $o->src_channel,
+            // (Lane OLP) the page the chip's visit landed on, or null.
+            'landing' => $o->src_channel === null ? null : \App\Services\Analytics\Landing::out(\App\Services\Analytics\Landing::fromAttr($o->src_attr ?? null)),
             'payment_method' => $this->blankToNull($o->payment_method),
             'shipping_method' => $this->blankToNull($o->shipping_method),
             'coupon_code' => $this->blankToNull($o->coupon_code),

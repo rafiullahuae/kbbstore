@@ -334,7 +334,7 @@ export function row(o) {
   return '<div class="row ord' + (L.sel.has(o.id) ? ' on' : '') + (o.id === L.cur ? ' cur' : '') + (o.phone_updated || o.address_updated ? ' upd' : '') + '" data-o="' + o.id + '"><button type="button" class="sel" data-act="sel" aria-label="Select order ' + esc(o.number) + '">' + av(o.name) + ic('check') + '</button>'
     + '<a class="rm" href="#/orders/' + o.id + '"><b>#' + esc(o.number) + ' <span>' + esc(o.name) + '</span></b><small>' + (ec ? '<span class="em">' + esc(ec) + '</span> ' : '') + (o.locale ? lang(o.locale) + ' ' : (ec ? '· ' : '')) + esc(day(o.created_at)) + ' · ' + esc(time(o.created_at))
     + (o.items !== null && o.items !== undefined ? ' · ' + o.items + ' item' + (o.items === 1 ? '' : 's') : '') + '</small>'
-    + (o.source ? '<small class="src">' + esc(o.source) + '</small>' : '')
+    + (o.source ? '<small class="src">' + esc(o.source) + '</small>' : '') + (o.landing ? '<small class="lnd" title="Landed on ' + esc(o.landing.path) + '">' + esc(o.landing.label) + '</small>' : '')
     + (o.phone_updated || o.address_updated ? '<small class="ups">' + upd(o) + '</small>' : '') + '</a>'
     + '<a class="re" href="#/orders/' + o.id + '" tabindex="-1"><b>' + payTag(o.pay_tag) + esc(o.total_display) + '</b>' + pill(o.status) + '</a></div>';
 }
@@ -406,6 +406,11 @@ function journeyCard(o) {
     + j.steps.map(stepLi).join('')
     + '</ul></section>';
 }
+
+/* (Lane OLP) The Source chip and the page that visit landed on, a link to it on the shop.
+   The href is a same-site path the server checked; no source recorded shows no card. */
+const srcCard = (o) => o.source ? '<section class="card"><h4 class="sh">Source</h4><div class="kv"><span>Came from</span><span>' + esc(o.source) + '</span></div>'
+  + (o.landing ? '<div class="kv lnd-kv"><span>Landing page</span><a href="' + esc(o.landing.href) + '" target="_blank" rel="noopener" title="' + esc(o.landing.path) + '">' + esc(o.landing.label) + '</a></div>' : '') + '</section>' : '';
 
 /* (Lane TM) Customer journey (landing source, basket, placed) and the order's emails. */
 const stepLi = (s) => '<li class="' + esc(s.tone || '') + '"><b>' + esc(s.title) + '</b>' + (s.detail ? '<br>' + esc(s.detail) : '') + '<small>' + esc(s.at_label) + '</small></li>';
@@ -481,6 +486,7 @@ function paintDetail(host) {
     + '<div class="cu-act"><a href="mailto:' + esc(o.email) + '">' + ic('mail') + 'Email</a>'
     + (phone ? '<a href="tel:' + esc(tel) + '">' + ic('phone') + 'Call</a><a href="https://wa.me/' + esc(phone.replace(/\D/g, '')) + '" target="_blank" rel="noopener noreferrer">' + ic('chat') + 'WhatsApp</a>' : '<span>' + ic('phone') + 'Call</span><span>' + ic('chat') + 'WhatsApp</span>') + '</div>'
     + (o.customer_note ? '<div class="kv"><span>Customer note</span><span>' + esc(o.customer_note) + '</span></div>' : '') + '</section>'
+    + srcCard(o)
     + storyCards(o)
     + (o.origin ? '<section class="card"><h4 class="sh">Attribution</h4><div class="kv"><span>Origin</span><span>' + esc(o.origin) + '</span></div></section>' : '')
     + '<section class="card"><h4 class="sh">Order notes' + (o.can.note ? ' <button type="button" class="tbtn" data-act="note">+ Add a note</button>' : '') + '</h4><ul class="tl" data-tl>'

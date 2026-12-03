@@ -688,6 +688,9 @@ details summary::-webkit-details-marker { display: none; }
 .an-funnel rect.f0 { fill: #cfeedd; }
 .an-funnel text { font: 11.5px var(--font); fill: var(--ink); }
 .row .rm small.src { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--surface2); color: var(--ink2); max-width: 100%; }
+/* (Lane OLP) the landing page under the Source chip: one line, cut with an ellipsis. */
+.row .rm small.lnd { display: block; margin-top: 3px; font-size: 11px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.kv.lnd-kv a { min-width: 0; overflow-wrap: anywhere; text-align: right; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 
 /* Cart tracking (Lane QK10): the list's rows are buttons that open a sheet. */
 .ct-row { width: 100%; text-align: left; }

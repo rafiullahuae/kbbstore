@@ -6,6 +6,8 @@ namespace App\Services\CartTracking;
 
 use App\Models\IpBlock;
 use App\Services\Security\IpBlockList;
+use App\Services\Analytics\Attribution;
+use App\Services\Analytics\Landing;
 use App\Support\Countries;
 use App\Support\IpRange;
 use App\Support\Money;
@@ -468,7 +470,9 @@ final class CartTrackingReport
             // (3 Dec 2026) the phone typed at checkout, once its migration has run (a setting, no schema query)
             ...(\App\Support\CheckoutEmailCapture::phoneReady() ? ['c.ct_phone'] : []),
             // (2.60.627) The cart's gift box counts, once their migration has run.
-            ...(GiftClicks::ready() ? ['c.ct_gifts'] : [])];
+            ...(GiftClicks::ready() ? ['c.ct_gifts'] : []),
+            // (Lane OLP) where the cart came from and the page it landed on, once their migration has run.
+            ...(Landing::ready() ? ['c.ct_src', 'c.ct_cmp', 'c.ct_land'] : [])];
     }
 
     private ?bool $captureReady = null;
@@ -532,7 +536,7 @@ final class CartTrackingReport
 
         $orderIds = array_values(array_unique(array_filter(array_map(fn ($r) => $r->ct_order_id, $rows))));
         $orders = $orderIds === [] ? collect() : DB::table('orders')->whereIn('id', $orderIds)
-            ->get(['id', 'order_number', 'status', 'total', 'payment_method', 'email', 'created_at'])->keyBy('id');
+            ->get(['id', 'order_number', 'status', 'total', 'payment_method', 'email', 'created_at', 'src_channel', 'src_campaign', 'src_attr'])->keyBy('id');
 
         $emails = DB::table('cart_recoveries')->whereIn('cart_id', $ids)->pluck('email', 'cart_id');
 
@@ -566,7 +570,7 @@ final class CartTrackingReport
                     // (3 Dec 2026) the phone typed at checkout: + and digits only (CheckoutEmailCapture::cleanPhone)
                     'phone' => isset($r->ct_phone) && $r->ct_phone !== '' ? (string) $r->ct_phone : null,
                     'freebies' => $freebies[$id] ?? null,
-                ];
+                ] + self::source($r, $order);
         }
 
         return $out;
@@ -779,6 +783,36 @@ final class CartTrackingReport
             // (2.60.627) View all / Hide / Gifts Criteria / ranges / photos taps, or null.
             'gifts' => GiftClicks::forCart($r->ct_gifts ?? null),
         ];
+    }
+
+    /**
+     * (Lane OLP) The Source chip and the landing page: the cart's own, else --
+     * for a cart bought before carts carried them -- its order's, read in the
+     * page's one orders statement. Nothing recorded is null, and shows nothing.
+     *
+     * @return array{source: ?string, source_key: ?string, landing: array{path: string, label: string, href: string}|null}
+     */
+    private static function source(object $r, ?object $order): array
+    {
+        $src = $r->ct_src ?? null;
+
+        if ($src !== null) {
+            return [
+                'source' => Attribution::chip($src, $r->ct_cmp ?? null),
+                'source_key' => $src,
+                'landing' => Landing::out($r->ct_land ?? null),
+            ];
+        }
+
+        if ($order !== null && ($order->src_channel ?? null) !== null) {
+            return [
+                'source' => Attribution::chip($order->src_channel, $order->src_campaign ?? null),
+                'source_key' => $order->src_channel,
+                'landing' => Landing::out(Landing::fromAttr($order->src_attr ?? null)),
+            ];
+        }
+
+        return ['source' => null, 'source_key' => null, 'landing' => null];
     }
 
     private function customerRow(object $c): array

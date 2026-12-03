@@ -101,6 +101,7 @@ function paintCarts(view) {
   paint($('[data-list]', view), (C.rows.length
     ? '<div class="list">' + C.rows.map((r, i) => '<button type="button" class="row ct-row" data-cto="' + i + '"><div class="rm"><b>' + esc(who(r)) + '</b>'
       + '<small>' + fmt(count(r)) + ' item' + (count(r) === 1 ? '' : 's') + ' · ' + esc(since(r.last)) + (r.country ? ' · ' + esc(r.country) : '') + '</small>'
+      + (r.source ? '<small class="src">' + esc(r.source) + '</small>' + (r.landing ? '<small class="lnd" title="Landed on ' + esc(r.landing.path) + '">' + esc(r.landing.label) + '</small>' : '') : '')
       + left(r.journey)
       + gifts(r.gifts)
       + '<span class="ct-st">' + (r.order ? pill(r.order.status, '') + '<span class="muted">#' + esc(r.order.number) + '</span>' : '<span class="tag ct-open">Not bought</span>' + (r.journey && r.journey.stage ? '<span class="tag">' + esc(r.journey.stage_label) + '</span>' : '')) + (r.bot ? '<span class="tag ct-bot">Bot</span>' : '') + '</span></div>'
@@ -143,6 +144,9 @@ function openCart(r) {
       + (l.id && can.products ? link('#/products/' + l.id, 'Open') : '') + '</div></div>').join('') : '<p class="empty">Empty now.</p>')
     + (r.removed ? '<p class="muted ct-rm">' + fmt(r.removed) + ' removed along the way</p>' : '') + '</section>'
     + '<div id="ctf-' + r.id + '"></div>'
+    // (Lane OLP) where this cart came from and the page the visitor landed on; a same-site link the server checked.
+    + (r.source ? '<section class="card"><h4 class="sh">Source</h4><div class="kv"><span>Came from</span><span>' + esc(r.source) + '</span></div>'
+      + (r.landing ? '<div class="kv lnd-kv"><span>Landing page</span><a href="' + esc(r.landing.href) + '" target="_blank" rel="noopener" title="' + esc(r.landing.path) + '">' + esc(r.landing.label) + '</a></div>' : '') + '</section>' : '')
     + (r.gifts && r.gifts.total ? '<section class="card"><h4 class="sh">Free gift box <span class="muted">' + fmt(r.gifts.total) + ' tap' + (r.gifts.total === 1 ? '' : 's') + '</span></h4>' + gifts(r.gifts) + '</section>' : '')
     + '<section class="card"><h4 class="sh">Journey <span class="muted">' + esc(r.journey ? r.journey.stage_label : '') + '</span></h4>' + left(r.journey) + '<div id="ctj-' + r.id + '"><p class="muted">Loading…</p></div></section>'
     + '<section class="card"><h4 class="sh">Customer</h4><div class="row"><div class="rm"><b>' + esc(who(r)) + '</b>' + (r.email && r.customer ? '<small>' + esc(r.email) + '</small>' : '') + (r.phone ? '<small>' + esc(r.phone) + '</small>' : '') + '</div><div class="re">'
