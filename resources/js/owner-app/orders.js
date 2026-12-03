@@ -326,12 +326,16 @@ const PAY_TAG = { cod: 'COD', paid: 'PAID', unpaid: 'UNPAID' };
 const payTag = (t) => PAY_TAG[t] ? '<span class="pt pt-' + t + '">' + PAY_TAG[t] + '</span>' : '';
 const lang = (l) => (l === 'ar' || l === 'en') ? '<span class="lg' + (l === 'ar' ? ' ar' : '') + '" title="Placed in ' + (l === 'ar' ? 'Arabic' : 'English') + '">' + l.toUpperCase() + '</span>' : '';
 
+/* (3 Dec) the customer corrected the phone / the address after ordering: the row is tinted and says which. Fixed words. */
+const upd = (o) => (o.phone_updated ? '<span class="up">Phone updated</span>' : '') + (o.address_updated ? '<span class="up">Address updated</span>' : '');
+
 export function row(o) {
   const ec = fn('emirates') ? o.emirate_code : '';
-  return '<div class="row ord' + (L.sel.has(o.id) ? ' on' : '') + (o.id === L.cur ? ' cur' : '') + '" data-o="' + o.id + '"><button type="button" class="sel" data-act="sel" aria-label="Select order ' + esc(o.number) + '">' + av(o.name) + ic('check') + '</button>'
+  return '<div class="row ord' + (L.sel.has(o.id) ? ' on' : '') + (o.id === L.cur ? ' cur' : '') + (o.phone_updated || o.address_updated ? ' upd' : '') + '" data-o="' + o.id + '"><button type="button" class="sel" data-act="sel" aria-label="Select order ' + esc(o.number) + '">' + av(o.name) + ic('check') + '</button>'
     + '<a class="rm" href="#/orders/' + o.id + '"><b>#' + esc(o.number) + ' <span>' + esc(o.name) + '</span></b><small>' + (ec ? '<span class="em">' + esc(ec) + '</span> ' : '') + (o.locale ? lang(o.locale) + ' ' : (ec ? '· ' : '')) + esc(day(o.created_at)) + ' · ' + esc(time(o.created_at))
     + (o.items !== null && o.items !== undefined ? ' · ' + o.items + ' item' + (o.items === 1 ? '' : 's') : '') + '</small>'
-    + (o.source ? '<small class="src">' + esc(o.source) + '</small>' : '') + '</a>'
+    + (o.source ? '<small class="src">' + esc(o.source) + '</small>' : '')
+    + (o.phone_updated || o.address_updated ? '<small class="ups">' + upd(o) + '</small>' : '') + '</a>'
     + '<a class="re" href="#/orders/' + o.id + '" tabindex="-1"><b>' + payTag(o.pay_tag) + esc(o.total_display) + '</b>' + pill(o.status) + '</a></div>';
 }
 

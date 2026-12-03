@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Support\AddressRegions;
 use App\Support\OrderEmirate;
+use App\Support\UaePhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -79,6 +80,19 @@ final class OrderAddressController extends Controller
             $order->shipping_address = $new;
             if (OrderEmirate::ready()) {
                 $order->ship_emirate = OrderEmirate::read($new, $order->billing_address);
+            }
+            // (3 Dec) the lists highlight an order the customer corrected: the address always, the phone when it
+            // differs from the order's own (the contact the team calls), which then follows it like the
+            // "Update my number" page does.
+            $order->address_updated_at = now();
+            $typed = (string) $new['phone'];
+            $same = fn ($p) => UaePhone::e164((string) $p) ?? (preg_replace('/\D+/', '', (string) $p) ?? '');
+            if ($same($typed) !== $same($order->phone)) {
+                $phone = UaePhone::e164($typed) ?? $typed;
+                $billing = is_array($order->billing_address) ? $order->billing_address : [];
+                $order->phone = $phone;
+                $order->billing_address = ['phone' => $phone] + $billing;
+                $order->phone_updated_at = now();
             }
             $order->save();
             $order->notes()->create([

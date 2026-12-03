@@ -217,6 +217,10 @@ button.pill { cursor: pointer; }
 .lg.ar { background: var(--acc-soft); color: var(--acc-ink); }
 .pt { display: inline-block; margin-right: 6px; font: 700 10px/1 var(--font); letter-spacing: .04em; padding: 3px 6px; border-radius: 5px; vertical-align: 1.5px; }
 .pt-cod { background: #FEF3C7; color: #92400E; } .pt-paid { background: #DCFCE7; color: #166534; } .pt-unpaid { background: #F1F2F4; color: #5B6270; }
+/* (3 Dec) an order the customer corrected (phone / address): a soft amber tint, an edge and a chip per change. */
+.row.ord.upd { background: #FFF8E6; box-shadow: inset 3px 0 0 #E0A100; }
+.row.ord .ups { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.row.ord .ups .up { font-size: 10.5px; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 6px; background: #FDECC8; color: #8A5A00; }
 .mets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 4px; }
 .mets div { min-width: 0; }
 .mets b { display: block; font: 600 18px/1.1 var(--font); letter-spacing: -.01em; }

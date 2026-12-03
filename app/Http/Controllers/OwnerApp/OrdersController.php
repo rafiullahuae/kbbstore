@@ -125,6 +125,8 @@ final class OrdersController extends Controller
                 'o.src_channel', 'o.src_campaign',
                 // Lane OLG: the order's language, for the EN / AR badge.
                 'o.locale',
+                // (3 Dec) the customer corrected the phone / address: the row is highlighted.
+                'o.phone_updated_at', 'o.address_updated_at',
                 DB::raw('(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) as items_n'),
             ], $byEmirate ? ['o.ship_emirate'] : []));
 
@@ -313,6 +315,10 @@ final class OrdersController extends Controller
             // where the row carried no column (history, dashboard), so nothing
             // is shown there.
             'locale' => property_exists($o, 'locale') ? OrdersApiController::orderLocale($o->locale) : null,
+            // (3 Dec) the customer corrected the phone / the delivery address after ordering; false where the row
+            // carried no column (history, dashboard).
+            'phone_updated' => ($o->phone_updated_at ?? null) !== null,
+            'address_updated' => ($o->address_updated_at ?? null) !== null,
         ];
     }
 

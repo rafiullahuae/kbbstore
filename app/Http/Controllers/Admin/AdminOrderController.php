@@ -439,6 +439,8 @@ class AdminOrderController extends Controller
             'phone_request' => \App\Http\Controllers\Admin\OrderPhoneRequestController::panel($order) + [
                 'can' => self::may('orders.manage'),
             ],
+            // (3 Dec) when the customer corrected the delivery address on the order-received page; '' when never.
+            'address_updated_label' => \App\Support\StoreTime::display($order->address_updated_at)?->format('j M Y, g:i A') ?? '',
             // (Lane TM) what the shopper did before paying, and every email sent
             // for the order. One query each; see the two classes.
             'customer_journey' => \App\Support\CustomerJourney::for($order),

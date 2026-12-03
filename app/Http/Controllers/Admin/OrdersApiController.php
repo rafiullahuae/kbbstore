@@ -846,6 +846,10 @@ class OrdersApiController extends Controller
                 // recorded by App\Support\OrderLocale). One short column on the
                 // row already read, so the Lang badge costs the list no query.
                 'orders.locale',
+                // (3 Dec) the customer corrected the phone / the delivery address after ordering: the row is
+                // highlighted. Two timestamps on the row already read.
+                'orders.phone_updated_at',
+                'orders.address_updated_at',
                 // Selected for the name/city fallback on a guest order and
                 // reduced to three fields in rowToApi(). Never returned raw.
                 'orders.billing_address',
@@ -1435,6 +1439,10 @@ class OrdersApiController extends Controller
             // column's default, and what every imported WooCommerce order is.
             // Never the raw value: anything that is not 'ar' reads as 'en'.
             'locale' => self::orderLocale($o->locale ?? null),
+            // (3 Dec) "if user update their phone number, then that order must be slightly highlighted in the
+            // list ... the same feature for Address update too." Booleans only, never the times.
+            'phone_updated' => ($o->phone_updated_at ?? null) !== null,
+            'address_updated' => ($o->address_updated_at ?? null) !== null,
             'units' => (int) $o->units,
             'lines' => (int) $o->lines_count,
             'free_gifts' => (int) ($o->gift_units ?? 0),
