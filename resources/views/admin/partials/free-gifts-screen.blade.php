@@ -187,6 +187,12 @@ select.fg-in{padding-inline-end:28px}
 .fg-gi-n small{display:block;font-size:10.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.04em}
 .fg-gi-n .pill{margin-top:3px}
 .fg-gi.out{border-color:#f0c6c2;background:var(--red-soft)}
+.fg-gi.mv{grid-template-columns:26px 40px minmax(0,1fr) auto auto}
+.fg-mv{display:inline-flex;flex-direction:column;gap:3px}
+.fg-mv button{display:grid;place-items:center;width:26px;height:22px;padding:0;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--ink-2);cursor:pointer}
+.fg-mv button:hover{background:var(--surface-2);color:var(--ink)}
+.fg-mv button[disabled]{opacity:.3;cursor:default;background:var(--surface)}
+.fg-mv button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .fg-gi.low{border-color:#f0d199;background:var(--amber-soft)}
 .fg-undo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--ink-soft);padding:8px 11px;border:1px dashed var(--border);border-radius:11px}
 .fg-step{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
@@ -440,6 +446,11 @@ select.fg-in{padding-inline-end:28px}
   .fg-gi{grid-template-columns:40px minmax(0,1fr) auto;row-gap:8px}
   .fg-gi .fg-step{grid-column:2}
   .fg-gi .fg-btn-i{grid-column:3;grid-row:1}
+  .fg-gi.mv{grid-template-columns:28px 40px minmax(0,1fr) auto}
+  .fg-gi.mv .fg-mv{grid-row:1/span 2;align-self:start}
+  .fg-gi.mv .fg-step{grid-column:3}
+  .fg-gi.mv .fg-btn-i{grid-column:4;grid-row:1}
+  .fg-mv button{width:28px;height:28px}
   .fg-pr{grid-template-columns:40px minmax(0,1fr) auto;row-gap:6px}
   .fg-pr.hd{display:none}
   .fg-pr>.c-brand{display:none}
@@ -544,7 +555,12 @@ select.fg-in{padding-inline-end:28px}
   var ICONS = {
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>',
     x: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    /* (Lane GRD) a gift's up / down arrows: constants, never anything typed */
+    mv: {
+      up: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+      down: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+    }
   };
 
   var st = {
@@ -671,7 +687,7 @@ select.fg-in{padding-inline-end:28px}
     function add(g, q, backup) { out.push({ product: g.product, product_id: g.product_id, quantity: q, kind: kindOf(g.kind), backup: backup }); }
     if (!needs) {
       gifts.forEach(function (g) { var q = Math.min(g.quantity, availOf(g.product)); if (g.role !== 'backup' && q > 0) add(g, q, false); });
-      return out;
+      return fullFirst(out);
     }
     gifts.forEach(function (g) { var q = Math.min(g.quantity, availOf(g.product)); if (g.role !== 'backup' && !kindOf(g.kind) && q > 0) add(g, q, false); });
     KIND_KEYS.forEach(function (k) {
@@ -687,7 +703,17 @@ select.fg-in{padding-inline-end:28px}
         .sort(function (a, b) { return b.a - a.a || a.i - b.i; })
         .forEach(function (b) { if (left < 1) return; var q = Math.min(b.a, left); if (q > 0) { add(b.g, q, true); left -= q; } });
     });
-    return out;
+    return fullFirst(out);
+  }
+  /* (Lane GRD) The shop's FreeGifts::fullFirst(): full size, minis, masks, then
+     untagged, each type in its box's order -- so the preview shows the order a
+     move just made, exactly as the shop lists it. */
+  function fullFirst(lines) {
+    var rank = { full: 0, mini: 1, mask: 2 };
+    return lines.map(function (l, i) { return [l, i]; }).sort(function (a, b) {
+      var ra = rank[a[0].kind], rb = rank[b[0].kind];
+      return (ra == null ? 3 : ra) - (rb == null ? 3 : rb) || a[1] - b[1];
+    }).map(function (p) { return p[0]; });
   }
   function givenNeeds(lines) {
     var have = { mask: 0, mini: 0, full: 0 };
@@ -1694,7 +1720,7 @@ select.fg-in{padding-inline-end:28px}
       x.gifts.forEach(function (g, gi) {
         if ((kindOf(g.kind) || 'none') !== kk || g.role === 'backup') return;
         any = true;
-        box.appendChild(giftRow(x, g, gi, ro));
+        box.appendChild(giftRow(x, g, gi, ro, id));
       });
       if (undo && undoKind === kk) box.appendChild(undoRow(key, x));
       if (!any && !(undo && undoKind === kk)) box.appendChild(el('div', { class: 'fg-box-e', text: 'None yet.' }));
@@ -1748,7 +1774,35 @@ select.fg-in{padding-inline-end:28px}
     });
     return grp;
   }
-  function giftRow(x, g, gi, ro) {
+  /* (Lane GRD) The owner, 3 December 2026: "the gifts product should move up
+     and down ... changing the positions inside the boxes." The gift above or
+     below this one IN ITS OWN BOX (same type, Main), or -1. A box's order is
+     the shop's order: the gift list, the photo row, and -- when a box holds
+     more than the criteria need -- which ones are given first. */
+  function boxOf(g) { return (kindOf(g.kind) || 'none') + '|' + (g.role === 'backup' ? 'backup' : 'primary'); }
+  function neighbour(x, gi, dir) {
+    var j = gi + (dir === 'up' ? -1 : 1);
+    while (j >= 0 && j < x.gifts.length && boxOf(x.gifts[j]) !== boxOf(x.gifts[gi])) j += dir === 'up' ? -1 : 1;
+    return j >= 0 && j < x.gifts.length ? j : -1;
+  }
+  /* One click, one move. A range with no unsaved edits moves on the server at
+     once (one POST; the shop and both previews follow it); a range being
+     edited moves in its draft and the move goes with its Save, so an edit in
+     progress is never overwritten. */
+  function moveGift(id, x, gi, dir) {
+    var g = x.gifts[gi], j = neighbour(x, gi, dir);
+    if (!g || j < 0 || st.busy) return;
+    var fk = 'mv-' + dir + '-' + gk(g);
+    function refocus() { var f = document.querySelector('[data-fk="' + fk + '"]'); if (f && !f.disabled) f.focus(); }
+    if (id === 'new' || isDirty(id)) {
+      x.gifts[gi] = x.gifts[j]; x.gifts[j] = g;
+      render(); refocus();
+      return;
+    }
+    run(function () { return api('POST', '/ranges/' + id + '/move', { at: gi, dir: dir, product_id: g.product_id, variant_id: g.variant_id || null, revision: st.data.revision }); },
+      'Not moved.', function () { delete st.drafts[id]; }).then(refocus);
+  }
+  function giftRow(x, g, gi, ro, id) {
     var bkRow = g.role === 'backup';
     var name = g.product ? g.product.name : 'Product #' + g.product_id, s = giftBadge(g.product, bkRow ? 1 : g.quantity);
     var badge = pill(s.cls, s.text);
@@ -1759,13 +1813,18 @@ select.fg-in{padding-inline-end:28px}
       g.quantity = Math.max(1, Math.min(MAX_QTY, Math.floor(Number(n)) || 1));
       q.value = g.quantity; minus.disabled = g.quantity <= 1; plus.disabled = g.quantity >= MAX_QTY;
       var s2 = giftBadge(g.product, g.quantity); badge.className = 'pill ' + s2.cls; badge.textContent = s2.text;
-      row.className = 'fg-gi' + (s2.level === 'in' ? '' : ' ' + s2.level);
+      row.className = 'fg-gi' + (mv ? ' mv' : '') + (s2.level === 'in' ? '' : ' ' + s2.level);
       repaint();
     }
     minus.addEventListener('click', function () { set(g.quantity - 1); });
     plus.addEventListener('click', function () { set(g.quantity + 1); });
     q.addEventListener('change', function () { set(q.value); });
-    var row = el('div', { class: 'fg-gi' + (s.level === 'in' ? '' : ' ' + s.level) }, [
+    var mv = ro || bkRow || id == null ? null : el('span', { class: 'fg-mv', role: 'group', 'aria-label': 'Position of ' + name + ' in its box' }, ['up', 'down'].map(function (dir) {
+      var off = neighbour(x, gi, dir) < 0;
+      return el('button', { type: 'button', 'data-fk': 'mv-' + dir + '-' + gk(g), 'aria-label': (dir === 'up' ? 'Move up: ' : 'Move down: ') + name, title: off ? (dir === 'up' ? 'Already first in this box' : 'Already last in this box') : (dir === 'up' ? 'Move up' : 'Move down'), disabled: off || st.busy, html: ICONS.mv[dir], onclick: function () { moveGift(id, x, gi, dir); } });
+    }));
+    var row = el('div', { class: 'fg-gi' + (mv ? ' mv' : '') + (s.level === 'in' ? '' : ' ' + s.level) }, [
+      mv,
       thumb(g.product),
       el('div', { class: 'fg-gi-n' }, [g.product && g.product.brand ? el('small', { text: g.product.brand }) : null, el('b', { text: name }), badge, el('div', { class: 'fg-row', style: 'gap:6px;flex-wrap:wrap' }, [kindPicker(x, g, ro, name), kindOf(g.kind) ? roleSwitch(g, ro, name) : null]),
         /* (Lane GSX) the owner, 27 Nov 2026, could not see where to put a skipped gift back: its gift stock is
