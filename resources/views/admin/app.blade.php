@@ -25582,7 +25582,6 @@ var KBB_VAT_GCC = @json(\App\Support\Countries::REGIONS['GCC']);
      wraps window.go for 'pagebanners'; its sidebar row is the static NAV entry
      in the Pages group. --}}
 @include('admin.partials.page-banners-screen')
-@include('admin.partials.time-deal-screen')
 
 {{-- Pages -> Page header (Lane PH): the custom pages' title block -- what shows,
      in what order, its picture -- for desktop and phone, globally and per page.
@@ -25609,6 +25608,7 @@ var KBB_VAT_GCC = @json(\App\Support\Countries::REGIONS['GCC']);
 @include('admin.partials.quiqup-screen')
 @include('admin.partials.quiqup-orders')
 @include('admin.partials.ads-autopilot-screen')
+@include('admin.partials.time-deal-screen')
 
 @verbatim
 <script>
