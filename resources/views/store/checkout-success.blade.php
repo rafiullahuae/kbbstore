@@ -152,6 +152,7 @@
                     </dl>
                 </div>
 
+                @if (\App\Http\Controllers\Store\OrderAddressController::offered($order))@include('partials.checkout.address-check')@endif
                 {{-- Next actions, above the summary on purpose: this is what the
                      shopper came here to do, and the summary can be long. --}}
                 <div class="sec">
@@ -253,7 +254,7 @@
                 <div class="sec">
                     <h2><span class="n">⌂</span> {{ __('store.order_received.address_heading') }}</h2>
                     @if ($addressLines)
-                        <p class="co-lead" style="margin-bottom:0">
+                        <p class="co-lead" style="margin-bottom:0"{!! \App\Http\Controllers\Store\OrderAddressController::offered($order) ? ' data-ac-mirror' : '' !!}>
                             @foreach ($addressLines as $line)
                                 {{ $line }}@if (! $loop->last)<br>@endif
                             @endforeach

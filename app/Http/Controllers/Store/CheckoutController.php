@@ -2056,6 +2056,12 @@ class CheckoutController extends Controller
      *
      * @see success() for why the page is gated at all.
      */
+    /** The same gate, for the order-received page's address check (Store\OrderAddressController). */
+    public function mayViewOrder(Request $request, Order $order): bool
+    {
+        return $this->mayView($request, $order);
+    }
+
     private function mayView(Request $request, Order $order): bool
     {
         $customer = $request->user('customer');

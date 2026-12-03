@@ -169,6 +169,7 @@ final class ArabicInterfaceDrafts
             self::uaeNumberRequest(),
             AccountAreaStrings::arabic(),
             DeliveryTimelineStrings::arabic(),
+            AddressCheckStrings::arabic(),
         ));
     }
 

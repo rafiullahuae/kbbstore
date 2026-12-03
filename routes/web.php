@@ -1387,6 +1387,8 @@ Route::fallback(function () {
  * that one ends in a catch-all root-segment route.
  */
 require __DIR__.'/order-received.php';
+// (3 Dec 2026) the order-received page's address check.
+require __DIR__.'/order-address.php';
 
 /*
  * Customer password reset and email verification. Top level, in the web group:

@@ -108,6 +108,8 @@ final class InterfaceStrings
                 AccountAreaStrings::english(),
                 // Quiqup P3: the delivery timeline and its push messages, English and Arabic in one list.
                 DeliveryTimelineStrings::english(),
+                // (3 Dec 2026) the order-received page's "check your delivery address" card.
+                AddressCheckStrings::english(),
                 self::storeAddresses(),
                 self::storeTrack(),
                 self::storeQuiz(),
