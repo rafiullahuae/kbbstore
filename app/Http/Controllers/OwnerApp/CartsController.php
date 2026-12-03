@@ -75,7 +75,7 @@ final class CartsController extends Controller
     }
 
     /** The allowlist: what a phone row shows, and nothing else. */
-    public const ROW_KEYS = ['id', 'first', 'last', 'value', 'value_label', 'items', 'removed', 'country', 'bot', 'customer', 'email', 'order', 'journey', 'gifts'];
+    public const ROW_KEYS = ['id', 'first', 'last', 'value', 'value_label', 'items', 'removed', 'country', 'bot', 'customer', 'email', 'phone', 'order', 'journey', 'gifts'];
 
     /** GET /{app}/api/carts/{id}/journey -- one basket's pages and taps. (Lane CJ) */
     public function journey(Request $request, int $id): JsonResponse
@@ -117,6 +117,8 @@ final class CartsController extends Controller
             'bot' => (bool) $r['bot'],
             'customer' => $c === null ? null : ['id' => (int) $c['id'], 'name' => $c['name']],
             'email' => $r['email'] ?? null,
+            // (3 Dec 2026) the phone typed at checkout, + and digits only
+            'phone' => $r['phone'] ?? null,
             'order' => $o === null ? null : [
                 'id' => (int) $o['id'],
                 'number' => (string) $o['number'],

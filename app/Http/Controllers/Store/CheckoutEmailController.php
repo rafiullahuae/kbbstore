@@ -22,7 +22,13 @@ final class CheckoutEmailController extends Controller
 {
     public function store(Request $request, CheckoutEmailCapture $capture): Response
     {
-        $capture->capture($request, $request->input('email'));
+        // the email and (3 Dec 2026) the phone: each sent alone, when its field is left
+        if ($request->has('email')) {
+            $capture->capture($request, $request->input('email'));
+        }
+        if ($request->has('phone')) {
+            $capture->capturePhone($request, $request->input('phone'));
+        }
 
         return response('', 204);
     }

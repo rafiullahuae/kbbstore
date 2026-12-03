@@ -465,6 +465,8 @@ final class CartTrackingReport
             ...($this->journeyReady() ? ['c.ct_stage', 'c.ct_seen_at', 'c.ct_seen_path', 'c.ct_left_at'] : []),
             // Lane CAP: the email typed at checkout, and the customer row it was filed under.
             ...($this->captureReady() ? ['c.ct_email', 'c.ct_email_customer_id'] : []),
+            // (3 Dec 2026) the phone typed at checkout, once its migration has run (a setting, no schema query)
+            ...(\App\Support\CheckoutEmailCapture::phoneReady() ? ['c.ct_phone'] : []),
             // (2.60.627) The cart's gift box counts, once their migration has run.
             ...(GiftClicks::ready() ? ['c.ct_gifts'] : [])];
     }
@@ -561,6 +563,8 @@ final class CartTrackingReport
                     'email' => $customer?->email ?? $order?->email ?? ($r->ct_email ?? null) ?? $emails->get($id),
                     'order' => $order === null ? null : $this->orderRow($order),
                     'typed' => $typed,
+                    // (3 Dec 2026) the phone typed at checkout: + and digits only (CheckoutEmailCapture::cleanPhone)
+                    'phone' => isset($r->ct_phone) && $r->ct_phone !== '' ? (string) $r->ct_phone : null,
                     'freebies' => $freebies[$id] ?? null,
                 ];
         }

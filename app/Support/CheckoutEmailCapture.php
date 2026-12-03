@@ -244,6 +244,74 @@ final class CheckoutEmailCapture
      * used to ask Schema::hasColumn twice per request, which cost the admin
      * customer page two queries over its budget (AdminCustomersTest).
      */
+    private static ?bool $phoneReady = null;
+
+    /**
+     * (3 Dec 2026) THE PHONE TYPED AT CHECKOUT, beside the email: same switch, same guards (no admin, no signed-in
+     * customer, no bot, an active basket with items), stored on carts.ct_phone. Kept as the shopper typed it, reduced
+     * to a leading + and digits, 7 to 15 digits (E.164's ceiling), so it is a number a person can call and never
+     * markup. A repeat of the stored number writes nothing. Never throws.
+     */
+    public function capturePhone(Request $request, mixed $raw): string
+    {
+        try {
+            if (! $this->enabled()) {
+                return 'off';
+            }
+            if (InstantNav::isSpeculative($request) || $request->cookies->has('kbb_ah') || $request->user('customer') !== null) {
+                return 'skipped';
+            }
+            $ua = (string) $request->userAgent();
+            if ($ua === '' || preg_match(Tracker::BOT_RE, $ua) === 1 || BotSignals::leaveReason($ua) !== null || BotSignals::isGoodCrawler($ua)) {
+                return 'bot';
+            }
+            $phone = self::cleanPhone($raw);
+            if ($phone === null) {
+                return 'invalid';
+            }
+            if (! (self::$phoneReady ??= (string) app(\App\Services\SettingsService::class)->get('checkout_phone_capture_schema', '') === '1')) {
+                return 'unavailable';
+            }
+            $cart = $this->carts->current($request, create: false);
+            if ($cart === null || $cart->status !== 'active' || ! $cart->items()->exists()) {
+                return 'no_cart';
+            }
+            if ((int) $cart->ct_bot_score >= (int) $this->settings->get('bot_threshold')) {
+                return 'bot';
+            }
+            if ((string) ($cart->ct_phone ?? '') === $phone) {
+                return 'same';
+            }
+            DB::table('carts')->where('id', $cart->getKey())->update(['ct_phone' => $phone]);
+
+            return self::STORED;
+        } catch (\Throwable $e) {
+            Log::error('Checkout phone capture failed; the checkout is unaffected.', ['exception' => $e::class]);
+
+            return 'error';
+        }
+    }
+
+    /** A leading + and 7 to 15 digits, or null. */
+    public static function cleanPhone(mixed $raw): ?string
+    {
+        if (! is_string($raw) || strlen($raw) > 40) {
+            return null;
+        }
+        $raw = trim($raw);
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        if (strlen($digits) < 7 || strlen($digits) > 15) {
+            return null;
+        }
+
+        return (str_starts_with($raw, '+') || str_starts_with($raw, '00') ? '+' : '').(str_starts_with($raw, '00') ? substr($digits, 2) : $digits);
+    }
+
+    public static function phoneReady(): bool
+    {
+        return self::$phoneReady ??= (string) app(\App\Services\SettingsService::class)->get('checkout_phone_capture_schema', '') === '1';
+    }
+
     public static function ready(): bool
     {
         return self::$ready ??= (string) app(\App\Services\SettingsService::class)->get('checkout_email_capture_schema', '') === '1';
@@ -253,5 +321,6 @@ final class CheckoutEmailCapture
     public static function forgetReady(): void
     {
         self::$ready = null;
+        self::$phoneReady = null;
     }
 }

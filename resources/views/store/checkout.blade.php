@@ -527,6 +527,7 @@
 --}}@push('scripts')
 @include('partials.checkout.address-autocomplete', ['autocomplete' => \App\Support\AddressAutocomplete::config(app(\App\Services\SettingsService::class))])@include('partials.checkout.inline-validation', ['validation' => \App\Support\InlineValidation::config(app(\App\Services\SettingsService::class))]){!! app(\App\Services\MarketingPixels::class)->beginCheckout((int) $totals['total']) !!}
 @include('partials.checkout.stripe-elements')
+@include('partials.checkout.state-optional')
 {{-- THE PLACE-ORDER OVERLAY, AND IT GOES AFTER stripe-elements ON PURPOSE.
 
      Both register a capture-phase click listener on `document` for

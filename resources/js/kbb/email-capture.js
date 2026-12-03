@@ -51,4 +51,26 @@ export function startEmailCapture(url) {
 
     field.addEventListener('blur', send);
     field.addEventListener('change', () => { if (document.activeElement !== field) send(); });
+
+    /* (3 Dec 2026) the phone too, the same way: once, when the field is left, only a number of 7 to 15 digits, and
+       never the same one twice. The server keeps a + and the digits only. */
+    const phone = document.getElementById('billing_phone');
+    let sentPhone = '';
+    const sendPhone = () => {
+        const v = String(phone.value || '').trim();
+        const digits = v.replace(/\D+/g, '');
+        if (digits.length < 7 || digits.length > 15 || digits === sentPhone) return;
+        sentPhone = digits;
+        const body = new FormData();
+        body.append('_token', K.csrf);
+        body.append('phone', v);
+        fetch(url, {
+            method: 'POST', body, credentials: 'same-origin', keepalive: true,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        }).catch(() => {});
+    };
+    if (phone) {
+        phone.addEventListener('blur', sendPhone);
+        phone.addEventListener('change', () => { if (document.activeElement !== phone) sendPhone(); });
+    }
 }

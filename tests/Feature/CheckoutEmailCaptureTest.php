@@ -788,3 +788,58 @@ it('migrates with literals and framework calls only', function () {
     $m->up();
     expect(\Illuminate\Support\Facades\Schema::hasColumn('customers', 'origin'))->toBeTrue();
 });
+
+/* ═══════════════════ (3 Dec 2026) THE PHONE, BESIDE THE EMAIL ═══════════════════ */
+
+/*
+ * The owner: "along with email from the checkout page when user enter, i want to store / keep record of phone field
+ * too." DEFECT: a cart whose shopper typed a phone and left showed no way to call her. MUTATION: drop the carts update
+ * in CheckoutEmailCapture::capturePhone() -> ct_phone null and the report's phone null.
+ */
+it('keeps the phone typed at checkout on the cart, as + and digits, and shows it in Cart tracking', function () {
+    $cart = capCart();
+
+    capAs($cart)->post('/api/checkout-contact', ['phone' => ' +971 50 123-4567 '])->assertNoContent();
+    expect(DB::table('carts')->where('id', $cart->id)->value('ct_phone'))->toBe('+971501234567');
+
+    // a 00 prefix is the same number; markup and nonsense never land
+    capAs($cart)->post('/api/checkout-contact', ['phone' => '00971501234567'])->assertNoContent();
+    capAs($cart)->post('/api/checkout-contact', ['phone' => '<b>12</b>'])->assertNoContent();
+    capAs($cart)->post('/api/checkout-contact', ['phone' => ['x']])->assertNoContent();
+    expect(DB::table('carts')->where('id', $cart->id)->value('ct_phone'))->toBe('+971501234567');
+
+    // the email call alone does not touch it
+    capPost($cart, 'jovana8b@yahoo.com')->assertNoContent();
+    expect(DB::table('carts')->where('id', $cart->id)->value('ct_phone'))->toBe('+971501234567');
+
+    // a bot is not recorded
+    $other = capCart();
+    capAs($other, 'curl/8.0')->post('/api/checkout-contact', ['phone' => '+971509999999'])->assertNoContent();
+    expect(DB::table('carts')->where('id', $other->id)->value('ct_phone'))->toBeNull();
+
+    $rows = (new ReflectionMethod(\App\Services\CartTracking\CartTrackingReport::class, 'cartColumns'))->invoke(app(\App\Services\CartTracking\CartTrackingReport::class));
+    expect($rows)->toContain('c.ct_phone');
+});
+
+it('sends the phone once when its field is left, never while typing', function () {
+    // MUTATION: listen on `input` for the phone -> sent while typing; drop sentPhone -> sent twice.
+    $mod = json_encode('file://'.resource_path('js/kbb/email-capture.js'));
+    $out = capNode(<<<JS
+        const sent = [];
+        const email = new EventTarget(); email.value = '';
+        const phone = new EventTarget(); phone.value = '';
+        globalThis.document = { cookie: '', activeElement: null, getElementById: (id) => id === 'billing_email' ? email : (id === 'billing_phone' ? phone : null) };
+        globalThis.window = { KBB: { csrf: 'tok' } };
+        globalThis.fetch = (url, o) => { sent.push([url, o.body.get('phone'), o.body.get('email')]); return Promise.resolve({}); };
+        const { startEmailCapture } = await import($mod);
+        startEmailCapture('/api/checkout-contact');
+        document.activeElement = phone;
+        for (const ch of '050 123 4567') { phone.value += ch; phone.dispatchEvent(new Event('input')); }
+        if (sent.length) throw new Error('sent while typing');
+        document.activeElement = null; phone.dispatchEvent(new Event('blur'));
+        phone.dispatchEvent(new Event('blur'));
+        phone.value = '12'; phone.dispatchEvent(new Event('blur'));
+        console.log(JSON.stringify(sent));
+        JS);
+    expect(json_decode(trim($out), true))->toBe([['/api/checkout-contact', '050 123 4567', null]]);
+});

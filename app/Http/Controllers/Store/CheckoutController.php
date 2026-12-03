@@ -430,7 +430,10 @@ class CheckoutController extends Controller
             'billing_address_2' => ['nullable', 'string', 'max:255'],
             'billing_city' => [$listMode ? 'nullable' : 'required', 'string', 'max:120'],
             // A free-text field on the live site, not a fixed list.
-            'billing_state' => ['required', 'string', 'max:120'],
+            // (3 Dec 2026) Required for cash on delivery ONLY, the owner's word: a paid order (card, Apple / Google
+            // Pay, Tabby, Tamara) left without an emirate is placed, not refused (cart #4409 was lost to this).
+            // MUTATION: put 'required' back and CheckoutEmirateOptionalTest's card order is refused.
+            'billing_state' => [\Illuminate\Validation\Rule::requiredIf(fn () => (string) $request->input('payment_method') === 'cod'), 'nullable', 'string', 'max:120'],
             'billing_country' => ['required', 'string', 'size:2'],
             'shipping_method' => ['nullable', 'integer'],
             'payment_method' => ['required', 'string', 'max:40'],
@@ -452,7 +455,12 @@ class CheckoutController extends Controller
          * "refuses an emirate that is not in the list" places an order for
          * "Atlantis".
          */
-        if ($listMode && \App\Support\AddressRegions::has($data['billing_country'])) {
+        // a paid order may leave it empty: read the emirate from the area or the building line when one of them names it
+        if (trim((string) ($data['billing_state'] ?? '')) === '') {
+            $data['billing_state'] = (string) (\App\Support\AddressRegions::guess($data['billing_country'], $data['billing_address_2'] ?? null, $data['billing_city'] ?? null) ?? '');
+        }
+
+        if ($listMode && $data['billing_state'] !== '' && \App\Support\AddressRegions::has($data['billing_country'])) {
             $canonical = \App\Support\AddressRegions::canonical($data['billing_country'], $data['billing_state']);
 
             if ($canonical === null) {
@@ -480,7 +488,11 @@ class CheckoutController extends Controller
             $data['billing_address_2'] = trim((string) ($data['billing_address_2'] ?? '')) !== ''
                 ? $data['billing_address_2']
                 : (string) ($data['billing_city'] ?? '');
-            $data['billing_city'] = $data['billing_state'];
+            // no emirate (a paid order): the city is the area, else the building line, so Tabby and Tamara, which
+            // require a city, are still sent one
+            $data['billing_city'] = $data['billing_state'] !== ''
+                ? $data['billing_state']
+                : (trim((string) $data['billing_address_2']) !== '' ? $data['billing_address_2'] : $data['billing_address_1']);
         }
 
         /*

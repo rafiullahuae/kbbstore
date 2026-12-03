@@ -652,6 +652,8 @@
     return '<div class="ctk-who">'
       + (name ? '<div class="nm">' + (r.typed && r.customer && window.kbbCustomerOpen ? '<a href="#" data-ctk-cust="' + r.customer.id + '" data-stop title="Open this customer" style="color:inherit;text-decoration:underline;text-underline-offset:2px">' + esc(name) + '</a>' : esc(name)) + '</div>' : '')
       + (sub ? '<span class="ctk-sub">' + esc(sub) + '</span>' : '')
+      /* (3 Dec 2026) the phone typed at checkout: + and digits only from the server, a tel: link */
+      + (r.phone ? '<span class="ctk-sub"><a href="tel:' + esc(r.phone) + '" data-stop style="color:inherit">' + esc(r.phone) + '</a> · Phone typed at checkout</span>' : '')
       + '<div class="ctk-ipline">' + (r.country ? '<span class="ctk-cc" title="' + esc(r.country_name) + '"><span class="fl">' + flag(r.country) + '</span>' + esc(r.country) + '</span>' : '<span class="ctk-cc">??</span>')
       + '<span class="ctk-ip">' + esc(r.ip || 'no address') + '</span>' + shield + '</div>'
       + (r.browser ? '<span class="ctk-agent">' + esc(r.browser === r.device ? r.browser : r.browser + ' · ' + r.device) + '</span>' : '')

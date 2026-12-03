@@ -145,8 +145,9 @@ function openCart(r) {
     + '<div id="ctf-' + r.id + '"></div>'
     + (r.gifts && r.gifts.total ? '<section class="card"><h4 class="sh">Free gift box <span class="muted">' + fmt(r.gifts.total) + ' tap' + (r.gifts.total === 1 ? '' : 's') + '</span></h4>' + gifts(r.gifts) + '</section>' : '')
     + '<section class="card"><h4 class="sh">Journey <span class="muted">' + esc(r.journey ? r.journey.stage_label : '') + '</span></h4>' + left(r.journey) + '<div id="ctj-' + r.id + '"><p class="muted">Loading…</p></div></section>'
-    + '<section class="card"><h4 class="sh">Customer</h4><div class="row"><div class="rm"><b>' + esc(who(r)) + '</b>' + (r.email && r.customer ? '<small>' + esc(r.email) + '</small>' : '') + '</div><div class="re">'
+    + '<section class="card"><h4 class="sh">Customer</h4><div class="row"><div class="rm"><b>' + esc(who(r)) + '</b>' + (r.email && r.customer ? '<small>' + esc(r.email) + '</small>' : '') + (r.phone ? '<small>' + esc(r.phone) + '</small>' : '') + '</div><div class="re">'
       + (r.email ? '<a class="tbtn" href="mailto:' + esc(r.email) + '">Email</a>' : '')
+      + (r.phone ? '<a class="tbtn" href="tel:' + esc(r.phone) + '">Call</a><a class="tbtn" href="https://wa.me/' + esc(r.phone.replace(/\D+/g, '')) + '" target="_blank" rel="noopener">WhatsApp</a>' : '')
       + (r.customer && can.customers ? link('#/customers/' + r.customer.id, 'Open') : '') + '</div></div>'
       + (r.bot ? '<p class="muted ct-rm">Looks like a bot.</p>' : '') + '</section>'
     + '<section class="card"><h4 class="sh">Order</h4>' + (r.order
