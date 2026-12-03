@@ -1,0 +1,178 @@
+[
+ {
+  "shop": "before",
+  "w": 1280,
+  "add": 200,
+  "names": [
+   "AXIS-YThe Glow Set",
+   "ShiseidoSenka Perfect Whip Fresh Beauty Face Foam",
+   "haruharu wonderRose PDRN Peptide Glowy Balm Petal Pink",
+   "haruharu wonderBlack Rice Hyaluronic Toner Mini",
+   "Isntree2× Mugwort Calming Clay Mask Mini",
+   "beplain2× Mung Bean Milk Peeling Gel Mini",
+   "Mediheal12× Tea Tree Sheet Mask"
+  ],
+  "scrollW": 1280,
+  "errors": []
+ },
+ {
+  "shop": "before",
+  "w": 390,
+  "add": 200,
+  "names": [
+   "AXIS-YThe Glow Set",
+   "ShiseidoSenka Perfect Whip Fresh Beauty Face Foam",
+   "haruharu wonderRose PDRN Peptide Glowy Balm Petal Pink",
+   "haruharu wonderBlack Rice Hyaluronic Toner Mini",
+   "Isntree2× Mugwort Calming Clay Mask Mini",
+   "beplain2× Mung Bean Milk Peeling Gel Mini",
+   "Mediheal12× Tea Tree Sheet Mask"
+  ],
+  "scrollW": 390,
+  "errors": []
+ },
+ {
+  "admin": 1280,
+  "moved": "Rose PDRN up",
+  "status": 200,
+  "requests": [
+   "POST /admin-api/free-gifts/ranges/5/move"
+  ],
+  "clickable": true,
+  "focusKept": null,
+  "before": {
+   "box": [
+    "The Glow Set",
+    "Senka Perfect Whip Fresh Beauty Face Foam",
+    "Rose PDRN Peptide Glowy Balm Petal Pink"
+   ],
+   "preview": [],
+   "arrows": "-++++-",
+   "rowH": 102,
+   "scrollW": 1280
+  },
+  "after": {
+   "box": [
+    "The Glow Set",
+    "Rose PDRN Peptide Glowy Balm Petal Pink",
+    "Senka Perfect Whip Fresh Beauty Face Foam"
+   ],
+   "preview": [],
+   "arrows": "-++++-",
+   "rowH": 102,
+   "scrollW": 1280
+  },
+  "errors": []
+ },
+ {
+  "admin": 390,
+  "moved": "Black Rice down",
+  "status": 200,
+  "requests": [
+   "POST /admin-api/free-gifts/ranges/5/move"
+  ],
+  "clickable": true,
+  "focusKept": null,
+  "before": {
+   "box": [
+    "Black Rice Hyaluronic Toner Mini",
+    "Mugwort Calming Clay Mask Mini",
+    "Mung Bean Milk Peeling Gel Mini"
+   ],
+   "preview": [],
+   "arrows": "-++++-",
+   "rowH": 191,
+   "scrollW": 390
+  },
+  "after": {
+   "box": [
+    "Mugwort Calming Clay Mask Mini",
+    "Black Rice Hyaluronic Toner Mini",
+    "Mung Bean Milk Peeling Gel Mini"
+   ],
+   "preview": [],
+   "arrows": "-++++-",
+   "rowH": 191,
+   "scrollW": 390
+  },
+  "errors": []
+ },
+ {
+  "shop": "after",
+  "w": 1280,
+  "add": 200,
+  "names": [
+   "AXIS-YThe Glow Set",
+   "haruharu wonderRose PDRN Peptide Glowy Balm Petal Pink",
+   "ShiseidoSenka Perfect Whip Fresh Beauty Face Foam",
+   "Isntree2× Mugwort Calming Clay Mask Mini",
+   "haruharu wonderBlack Rice Hyaluronic Toner Mini",
+   "beplain2× Mung Bean Milk Peeling Gel Mini",
+   "Mediheal12× Tea Tree Sheet Mask"
+  ],
+  "scrollW": 1280,
+  "errors": []
+ },
+ {
+  "shop": "after",
+  "w": 390,
+  "add": 200,
+  "names": [
+   "AXIS-YThe Glow Set",
+   "haruharu wonderRose PDRN Peptide Glowy Balm Petal Pink",
+   "ShiseidoSenka Perfect Whip Fresh Beauty Face Foam",
+   "Isntree2× Mugwort Calming Clay Mask Mini",
+   "haruharu wonderBlack Rice Hyaluronic Toner Mini",
+   "beplain2× Mung Bean Milk Peeling Gel Mini",
+   "Mediheal12× Tea Tree Sheet Mask"
+  ],
+  "scrollW": 390,
+  "errors": []
+ },
+ {
+  "ownerApp": 390,
+  "target": "Move up: Rose PDRN Peptide Glowy Balm Petal Pink",
+  "status": 200,
+  "requests": [
+   "/7w0xgfbmpy_1z1t10154axv/api/gifts/ranges/5/move"
+  ],
+  "clickable": true,
+  "before": {
+   "full": [
+    "The Glow Set",
+    "Rose PDRN Peptide Glowy Balm Petal Pink",
+    "Senka Perfect Whip Fresh Beauty Face Foam"
+   ],
+   "gets": [
+    "The Glow Set",
+    "Rose PDRN Peptide Glowy Balm Petal Pink",
+    "Senka Perfect Whip Fresh Beauty Face Foam",
+    "Mugwort Calming Clay Mask Mini",
+    "Black Rice Hyaluronic Toner Mini",
+    "Mung Bean Milk Peeling Gel Mini",
+    "Tea Tree Sheet Mask",
+    "3 Full Size Products + 5 Mini Products + 12 Masks"
+   ],
+   "scrollW": 390
+  },
+  "after": {
+   "full": [
+    "Rose PDRN Peptide Glowy Balm Petal Pink",
+    "The Glow Set",
+    "Senka Perfect Whip Fresh Beauty Face Foam"
+   ],
+   "gets": [
+    "Rose PDRN Peptide Glowy Balm Petal Pink",
+    "The Glow Set",
+    "Senka Perfect Whip Fresh Beauty Face Foam",
+    "Mugwort Calming Clay Mask Mini",
+    "Black Rice Hyaluronic Toner Mini",
+    "Mung Bean Milk Peeling Gel Mini",
+    "Tea Tree Sheet Mask",
+    "3 Full Size Products + 5 Mini Products + 12 Masks"
+   ],
+   "scrollW": 390
+  },
+  "errors": []
+ }
+]

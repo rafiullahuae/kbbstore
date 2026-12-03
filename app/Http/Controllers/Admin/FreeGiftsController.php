@@ -469,6 +469,86 @@ class FreeGiftsController extends Controller
         return response()->json($this->payload());
     }
 
+    /**
+     * POST /admin-api/free-gifts/ranges/{id}/move {at, dir, product_id, variant_id?, revision}
+     *
+     * (Lane GRD) The owner, 3 December 2026: "the gifts product should move up
+     * and down ... changing the positions inside the boxes." One gift, one step,
+     * inside its own box (its type and Main): it swaps places with the nearest
+     * gift above or below it that shares that box, and nothing else moves.
+     * The stored `sort` IS the shop's order -- compile() reads it, linesFor()
+     * walks it (the higher gift is given first when a box holds more than the
+     * criteria need) and fullFirst() keeps it within each type.
+     *
+     * Fails closed: the revision is REQUIRED here (a move made from an older
+     * list would move the wrong row), the row at `at` must be the product the
+     * screen named, and a backup is not moved (backups give most stock first,
+     * so their order is not used). Only `sort` is written; the range and its
+     * gifts are otherwise untouched, so no wording or type memory moves.
+     */
+    public function move(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate([
+            'at' => ['required', 'integer', 'min:0', 'max:' . (self::MAX_GIFTS - 1)],
+            'dir' => ['required', Rule::in(['up', 'down'])],
+            'product_id' => ['required', 'integer', 'min:1'],
+            'variant_id' => ['nullable', 'integer', 'min:1'],
+            'revision' => ['required', 'string', 'max:64'],
+        ]);
+
+        if (! DB::table('free_gift_ranges')->where('id', $id)->exists()) {
+            return response()->json(['error' => 'not_found'], 404);
+        }
+
+        $refusal = DB::transaction(function () use ($request, $id, $data): ?array {
+            self::guard($request);
+
+            $rows = DB::table('free_gift_range_items')->where('range_id', $id)->orderBy('sort')->orderBy('id')->get()->values();
+            $at = (int) $data['at'];
+            $row = $rows[$at] ?? null;
+
+            if ($row === null || (int) $row->product_id !== (int) $data['product_id'] || (int) ($row->variant_id ?? 0) !== (int) ($data['variant_id'] ?? 0)) {
+                return [409, ['ok' => false, 'code' => 'stale', 'error' => self::STALE, 'message' => self::STALE, 'revision' => FreeGifts::lockedRevision()]];
+            }
+
+            $box = static fn (object $r): string => (FreeGifts::kind($r->kind ?? null) ?? 'none') . '|' . (($r->role ?? 'primary') === 'backup' ? 'backup' : 'primary');
+
+            if (str_ends_with($box($row), '|backup')) {
+                return [422, ['error' => 'Backups are given most stock first, so their order is not used.']];
+            }
+
+            $step = $data['dir'] === 'up' ? -1 : 1;
+            $to = $at + $step;
+            while (isset($rows[$to]) && $box($rows[$to]) !== $box($row)) {
+                $to += $step;
+            }
+
+            if (! isset($rows[$to])) {
+                return [422, ['error' => $data['dir'] === 'up' ? 'This gift is already first in its box.' : 'This gift is already last in its box.']];
+            }
+
+            $order = $rows->all();
+            [$order[$at], $order[$to]] = [$order[$to], $order[$at]];
+
+            // Renumbered 0..n-1 in the new order: one write per row whose place changed.
+            foreach ($order as $sort => $r) {
+                if ((int) $r->sort !== $sort) {
+                    DB::table('free_gift_range_items')->where('id', $r->id)->update(['sort' => $sort]);
+                }
+            }
+
+            return null;
+        });
+
+        if ($refusal !== null) {
+            return response()->json($refusal[1], $refusal[0]);
+        }
+
+        $this->gifts->compile();
+
+        return response()->json($this->payload());
+    }
+
     /** GET /admin-api/free-gifts/products?q= -- the picker: the whole catalogue, gift-only included. */
     public function products(Request $request): JsonResponse
     {

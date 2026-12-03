@@ -60,7 +60,7 @@ declare(strict_types=1);
 |     GET  /{app}/api/carts                               carttracking.view (Lane QK10)
 |     GET  /{app}/api/carts/{id}/journey                  carttracking.view (Lane CJ)
 |     GET  /{app}/api/gifts, /api/gifts/products, /api/gifts/clicks  freegifts.view (Lane OAG; clicks 2.60.628)
-|     POST /{app}/api/gifts/mode, /api/gifts/ranges[/{id}[/delete]]  freegifts.manage
+|     POST /{app}/api/gifts/mode, /api/gifts/ranges[/{id}[/delete|/move]]  freegifts.manage (move: Lane GRD)
 |     POST /{app}/api/gifts/products/{id}/gift-stock  freegifts.manage (Lane GST)
 |     POST /{app}/api/gifts/products/{id}/delete      freegifts.manage (Lane GSX)
 |     GET  /{app}/api/changes                             (filtered per capability)
@@ -172,6 +172,8 @@ if ($ownerAppPath !== null) {
                 Route::post('/gifts/ranges', [\App\Http\Controllers\OwnerApp\GiftsController::class, 'save'])->name('gifts.create');
                 Route::post('/gifts/ranges/{id}', [\App\Http\Controllers\OwnerApp\GiftsController::class, 'save'])->whereNumber('id')->name('gifts.save');
                 Route::post('/gifts/ranges/{id}/delete', [\App\Http\Controllers\OwnerApp\GiftsController::class, 'delete'])->whereNumber('id')->name('gifts.delete');
+                // (Lane GRD) a gift one step up / down inside its box: the console's move(), freegifts.manage
+                Route::post('/gifts/ranges/{id}/move', [\App\Http\Controllers\OwnerApp\GiftsController::class, 'move'])->whereNumber('id')->name('gifts.move');
                 // (Lane GST) a product's own gift stock; shipped with ..._clear_caches_owner_app_gift_stock.php
                 Route::post('/gifts/products/{id}/gift-stock', [\App\Http\Controllers\OwnerApp\GiftsController::class, 'giftStock'])->whereNumber('id')->name('gifts.giftstock');
                 // (Lane GSX) delete a gift-only product; shipped with ..._clear_caches_gift_delete.php

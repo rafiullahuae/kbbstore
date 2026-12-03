@@ -327,7 +327,7 @@ function paintRange() {
     const main = x.gifts.map((g, i) => [g, i]).filter(([g]) => (kindOf(g.kind) || 'none') === kk && g.role !== 'backup');
     const bk = x.gifts.map((g, i) => [g, i]).filter(([g]) => (kindOf(g.kind) || 'none') === kk && g.role === 'backup');
     b += '<section class="card g-box k-' + kk + '"><h4 class="sh"><span><i class="g-kd k-' + kk + '"></i>' + k[1] + '</span><span class="g-cnt' + cls + '">' + esc(cnt) + '</span></h4>'
-      + (main.length ? main.map(([g, i]) => giftRow(g, i, ro)).join('') : '<p class="g-none">None yet.</p>')
+      + (main.length ? main.map(([g, i]) => giftRow(g, i, ro, x)).join('') : '<p class="g-none">None yet.</p>')
       + (undo && (kindOf(undo.g.kind) || 'none') === kk ? '<div class="row g-undo"><div class="rm"><small>Removed ' + esc(undo.g.product ? undo.g.product.name : 'a gift') + '.</small></div><button type="button" class="tbtn" data-gundo>Undo</button></div>' : '')
       + (ro || kk === 'none' ? '' : '<button type="button" class="g-addk" data-gpick="' + kk + '" data-role="primary">' + ic('plus', 's') + 'Add ' + k[4] + '</button>')
       + (kk === 'none' ? '' : '<div class="g-bk"><p class="g-bkh"><b>Backup</b> Used only if a main gift runs out · most stock first</p>'
@@ -367,10 +367,40 @@ function saveBar(id) {
     + '<button type="button" class="btn pri" data-gsavebtn' + (!dirty || G.busy || err ? ' disabled' : '') + '>' + (G.busy ? 'Saving…' : 'Save range') + '</button>';
 }
 
-function giftRow(g, i, ro) {
+/* (Lane GRD) The owner, 3 December 2026: "the gifts product should move up and
+   down ... changing the positions inside the boxes." The gift above / below this
+   one in ITS OWN box (same type, Main), or -1 -- the console's neighbour(). A
+   box's order is the shop's order, and with criteria the higher gift is given first. */
+const boxOf = (g) => (kindOf(g.kind) || 'none') + '|' + (g.role === 'backup' ? 'backup' : 'primary');
+function neighbour(x, i, dir) {
+  const d = dir === 'up' ? -1 : 1;
+  let j = i + d;
+  while (j >= 0 && j < x.gifts.length && boxOf(x.gifts[j]) !== boxOf(x.gifts[i])) j += d;
+  return j >= 0 && j < x.gifts.length ? j : -1;
+}
+/* One tap, one move: a range with no unsaved edits moves on the server at once
+   (one POST); one being edited moves in its draft and goes with its Save. */
+async function moveGift(x, i, dir, btn) {
+  const g = x.gifts[i], j = neighbour(x, i, dir);
+  if (!g || j < 0 || G.busy) return;
+  const refocus = () => { const f = host && host.querySelector('[data-gmv="' + j + '"][data-d="' + dir + '"]'); if (f && !f.disabled) f.focus(); };
+  if (cur === 'new' || isDirty(cur)) { x.gifts[i] = x.gifts[j]; x.gifts[j] = g; redraw(); refocus(); return; }
+  const rev = x.rev || G.d.revision;
+  G.busy = true;
+  const r = await busy(btn, () => api('POST', 'gifts/ranges/' + cur + '/move', { at: i, dir, product_id: g.product_id, variant_id: g.variant_id || null, revision: rev })).finally(() => { G.busy = false; });
+  if (r.status === 409) { conflict(); return; }
+  if (!r.ok) { toast(r.data.message || 'Not moved.', true); redraw(); return; }
+  delete G.drafts[cur];
+  take(r.data, rev);
+  redraw(); refocus();
+}
+
+function giftRow(g, i, ro, x) {
   const p = g.product, name = p ? p.name : 'Product #' + g.product_id, bk = g.role === 'backup', s = stockOf(p, bk ? 1 : g.quantity);
   const k = kindRow(kindOf(g.kind));
-  return '<div class="row g-gi ' + s[0] + '">' + th(p && p.thumb, 'sm')
+  const mv = ro || bk || !x ? '' : '<span class="g-mv" role="group" aria-label="Position of ' + esc(name) + ' in its box">'
+    + ['up', 'down'].map((d) => '<button type="button" data-gmv="' + i + '" data-d="' + d + '" aria-label="' + (d === 'up' ? 'Move up: ' : 'Move down: ') + esc(name) + '"' + (neighbour(x, i, d) < 0 ? ' disabled' : '') + '>' + (d === 'up' ? '▲' : '▼') + '</button>').join('') + '</span>';
+  return '<div class="row g-gi ' + s[0] + '">' + mv + th(p && p.thumb, 'sm')
     + '<button type="button" class="rm g-gn" data-gedit="' + i + '"' + (ro ? ' disabled' : '') + '>' + (p && p.brand ? '<small>' + esc(p.brand) + '</small>' : '') + '<b class="cl2">' + esc(name) + '</b>'
     + '<span class="g-meta">' + spill(s[0] === 'out' ? [s[0], s[1] + ' — skipped'] : s) + (k ? '<span class="tag">' + k[2] + (bk ? ' · Backup' : '') + '</span>' : '') + '</span></button>'
     + (bk ? '<span class="g-asn">As needed</span>' : '<span class="g-step sm"><button type="button" data-gq="' + i + '" data-d="-1" aria-label="One fewer ' + esc(name) + '"' + (ro || g.quantity <= 1 ? ' disabled' : '') + '>−</button><b>' + g.quantity + '</b><button type="button" data-gq="' + i + '" data-d="1" aria-label="One more ' + esc(name) + '"' + (ro || g.quantity >= maxQty() ? ' disabled' : '') + '>+</button></span>')
@@ -681,6 +711,8 @@ export async function giftsClick(e) {
   if (t.closest('[data-gabove]')) { if (x.max == null) x.max = (typeof x.min === 'number' && !isNaN(x.min) ? x.min : 0) + 199; else x.max = null; redraw(); return true; }
   const nd = t.closest('[data-gneed]');
   if (nd) { const k = nd.getAttribute('data-gneed'); if (!x.needs) x.needs = { mask: 0, mini: 0, full: 0 }; x.needs[k] = Math.max(0, Math.min(maxNeed(), (Number(x.needs[k]) || 0) + (+nd.getAttribute('data-d')))); redraw(); return true; }
+  const mvb = t.closest('[data-gmv]');
+  if (mvb) { await moveGift(x, +mvb.getAttribute('data-gmv'), mvb.getAttribute('data-d') === 'up' ? 'up' : 'down', mvb); return true; }
   const q = t.closest('[data-gq]');
   if (q) { const g = x.gifts[+q.getAttribute('data-gq')]; if (g) { g.quantity = Math.max(1, Math.min(maxQty(), g.quantity + (+q.getAttribute('data-d')))); redraw(); } return true; }
   const ed = t.closest('[data-gedit]');

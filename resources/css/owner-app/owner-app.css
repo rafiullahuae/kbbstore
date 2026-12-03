@@ -828,6 +828,10 @@ details summary::-webkit-details-marker { display: none; }
 .g-cnt.ok { background: #DCFCE7; color: #166534; } .g-cnt.short { background: #FEF3C7; color: #92400E; } .g-cnt.over { background: #FEE2E2; color: #991B1B; }
 .g-gi { align-items: center; gap: 10px; }
 .g-gi.out .th { opacity: .5; }
+/* (Lane GRD) up / down inside a box */
+.g-mv { display: flex; flex-direction: column; gap: 4px; flex: none; }
+.g-mv button { width: 30px; height: 26px; border-radius: 8px; background: var(--inp-bg); color: var(--acc); font: 600 11px/1 var(--font); }
+.g-mv button[disabled] { opacity: .3; }
 .g-gn { text-align: start; padding: 0; min-width: 0; }
 .g-gn small { margin: 0 0 1px; }
 .g-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; align-items: center; font-size: 12px; }

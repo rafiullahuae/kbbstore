@@ -150,6 +150,27 @@ class GiftsController extends Controller
         return $this->answer($this->delegate(fn () => $this->desk()->deleteRange($sub, $id)));
     }
 
+    /**
+     * POST /{app}/api/gifts/ranges/{id}/move {at, dir, product_id, variant_id?, revision} -- (Lane GRD) the console's
+     * move(): one gift one step up or down inside its box, freegifts.manage like a range save. Only those five fields
+     * reach the console; the answer is the same allowlisted payload as every other write here.
+     */
+    public function move(Request $request, int $id): JsonResponse
+    {
+        if ($r = $this->refuse($request, 'freegifts.manage')) {
+            return $r;
+        }
+
+        $input = [];
+        foreach (['at', 'dir', 'product_id', 'variant_id', 'revision'] as $k) {
+            if ($request->exists($k)) {
+                $input[$k] = $request->input($k);
+            }
+        }
+
+        return $this->answer($this->delegate(fn () => $this->desk()->move($this->sub($request, $input), $id)));
+    }
+
     /** GET /{app}/api/gifts/products?q=&filter=&kind= -- the console's picker, its own rules. */
     /**
      * POST /{app}/api/gifts/products/{id}/gift-stock {stock: int|null} -- (Lane GST) a product's own gift stock, from
