@@ -441,6 +441,11 @@ class AdminOrderController extends Controller
             ],
             // (3 Dec) when the customer corrected the delivery address on the order-received page; '' when never.
             'address_updated_label' => \App\Support\StoreTime::display($order->address_updated_at)?->format('j M Y, g:i A') ?? '',
+            // (4 Dec 2026) "Ask to confirm address" under Shipping: when it was last sent, whether the order can
+            // still change. Its ability rides here, not in `can`, which is pinned whole.
+            'address_request' => \App\Http\Controllers\Admin\OrderAddressRequestController::panel($order) + [
+                'can' => self::may('orders.manage'),
+            ],
             // (Lane TM) what the shopper did before paying, and every email sent
             // for the order. One query each; see the two classes.
             'customer_journey' => \App\Support\CustomerJourney::for($order),

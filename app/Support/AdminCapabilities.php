@@ -1501,6 +1501,7 @@ final class AdminCapabilities
         // confirmation, so it is held by the same capability -- anyone who can
         // send that one can send this one, with no grant to add to old roles.
         ['POST', 'admin-api/orders/*/phone-request', 'orders.manage'],
+        ['POST', 'admin-api/orders/*/address-request', 'orders.manage'],
         ['*', 'admin-api/order-pay-link-settings', 'orders.paylink.settings'],
         ['PUT', 'admin-api/orders/*/customer', 'orders.customer'],
         ['GET', 'admin-api/order-customer-search', 'orders.customer'],

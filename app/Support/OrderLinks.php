@@ -42,6 +42,9 @@ final class OrderLinks
     /** "Update my number" in the UAE number email (2.60.562): add a UAE mobile to the order. */
     public const PHONE = 'order.phone';
 
+    /** "Update my address" in the address request email (4 Dec 2026): correct the order's delivery address. */
+    public const ADDRESS = 'order.address';
+
     public const TRACK_TTL = 30 * 86400;
 
     public const PHONE_TTL = 14 * 86400;
@@ -75,6 +78,15 @@ final class OrderLinks
         return Url::external('/order-phone') . '?' . http_build_query([
             'order' => (string) $order->order_number,
             't' => self::token(self::PHONE, $order, self::PHONE_TTL),
+        ]);
+    }
+
+    /** 14 days, like the UAE number link: long enough for a reply, short of the order leaving the shop for good. */
+    public static function addressUrl(Order $order): string
+    {
+        return Url::external('/order-address') . '?' . http_build_query([
+            'order' => (string) $order->order_number,
+            't' => self::token(self::ADDRESS, $order, self::PHONE_TTL),
         ]);
     }
 

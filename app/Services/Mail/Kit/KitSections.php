@@ -326,6 +326,20 @@ final class KitSections
                 'heading' => 'email.phone_request.heading',
             ],
         ],
+        // (4 Dec 2026) "Ask to confirm address" under Shipping on the order screen.
+        'order_address_request' => [
+            'name' => 'Address request', 'header' => true,
+            'sections' => [
+                'hero' => ['"Almost on its way" line + headline', true], 'chip' => ['Order number box', true],
+                'before' => ['Address on the order', true], 'button' => ['Button · Update my address', true],
+                'help' => ['Help box (WhatsApp · email · Instagram)', true], 'signoff' => ['Signature', true],
+            ],
+            'words' => [
+                'subject' => 'email.address_request.subject',
+                'preheader' => 'email.address_request.preheader',
+                'heading' => 'email.address_request.heading',
+            ],
+        ],
         'new_order_alert' => [
             'name' => 'New order alert', 'header' => false,
             'sections' => [

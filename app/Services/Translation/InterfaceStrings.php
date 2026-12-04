@@ -110,6 +110,8 @@ final class InterfaceStrings
                 DeliveryTimelineStrings::english(),
                 // (3 Dec 2026) the order-received page's "check your delivery address" card.
                 AddressCheckStrings::english(),
+                // (4 Dec 2026) the "Update my address" page the address request email opens.
+                AddressRequestStrings::english(),
                 self::storeAddresses(),
                 self::storeTrack(),
                 self::storeQuiz(),
@@ -132,6 +134,8 @@ final class InterfaceStrings
                 self::emailKit(),
                 self::emailMarketing(),
                 self::emailLaneAe(),
+                // (4 Dec 2026) "Ask to confirm address" -> Email, sent by hand from the order screen.
+                AddressRequestStrings::emailEnglish(),
             ),
             'invoice' => array_merge(
                 self::invoiceDocuments(),

@@ -15535,6 +15535,61 @@ var KBB_VAT_GCC = @json(\App\Support\Countries::REGIONS['GCC']);
     };
   }
 
+  /*
+   * (4 Dec 2026) "Ask to confirm address" under Shipping -- the "Ask for UAE number" button's twin. The owner: "I can
+   * not see here Address update request button". Drawn from the detail payload (o.address_request); the one
+   * request is the send itself, with the same never-twice-by-accident rules on the server.
+   */
+  function odAddrReq(o){
+    var ar = o.address_request;
+    if(!ar || !ar.can) return '';
+    var chip = 'display:inline-flex;align-items:center;gap:4px;margin:6px 6px 0 0;border-radius:7px;padding:3px 8px;font-size:11.5px;font-weight:600;';
+    var h = '<div id="odAddrReq" style="margin-top:10px">';
+    if(ar.sent_label) h += '<span style="'+chip+'color:#2E7D4F;background:#E9F6EE">&#10003; Address email sent · '+sesc(ar.sent_label)+'</span>';
+    if(!ar.open){
+      h += '<div style="margin-top:6px;font-size:11.5px;color:var(--ink-faint)">The order has left the shop; the address can no longer change here.</div></div>';
+      return h;
+    }
+    h += '<div style="margin-top:6px">';
+    h += ar.has_email
+      ? (ar.sent_label
+          ? '<button type="button" class="odlinkbtn" id="odAddrReqGo" data-again="1">Send a reminder</button>'
+          : '<button type="button" id="odAddrReqGo" style="font:inherit;font-size:12.5px;font-weight:600;color:#fff;background:#D98A2B;border:0;border-radius:9px;padding:6px 12px;cursor:pointer">&#128205; Ask to confirm address</button>')
+      : '<span style="font-size:11.5px;color:var(--ink-faint)">No email on this order to ask for the address.</span>';
+    h += '</div><div id="odAddrReqAsk" hidden style="margin-top:8px;border:1px solid #EFE2D2;background:#FFFBF6;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5"></div></div>';
+    return h;
+  }
+
+  function odAddrReqWire(o){
+    var go = document.getElementById('odAddrReqGo'), ask = document.getElementById('odAddrReqAsk');
+    if(!go || !ask) return;
+    var ar = o.address_request || {};
+    go.onclick = function(){
+      var again = go.dataset.again === '1';
+      ask.innerHTML = (again
+          ? '<b>Already sent on '+sesc(ar.sent_label)+'.</b><br>Send a reminder to '+sesc(o.email)+'?'
+          : '<b>Email '+sesc(o.email)+' to confirm the delivery address?</b><br>They see the address on the order and get a secure link to correct it; this order updates when they do.')+
+        '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="odAddrReqSend" style="font:inherit;font-size:12.5px;font-weight:600;color:#fff;background:#D98A2B;border:0;border-radius:9px;padding:6px 12px;cursor:pointer">'+(again ? 'Send reminder' : 'Send email')+'</button>'+
+        '<button type="button" class="odlinkbtn" id="odAddrReqNo">Cancel</button></div>';
+      ask.hidden = false;
+      document.getElementById('odAddrReqNo').onclick = function(){ ask.hidden = true; ask.innerHTML = ''; };
+      var send = document.getElementById('odAddrReqSend');
+      send.onclick = async function(){
+        send.disabled = true; send.textContent = 'Sending…';
+        var msg, ok = false;
+        try{
+          var d = await api('/admin-api/orders/'+o.id+'/address-request', {method:'POST', body: JSON.stringify({again: again})});
+          ok = !!(d && d.ok); msg = (d && d.message) || 'Sent.';
+        }catch(e){
+          msg = (e.body && e.body.message) || 'Could not send. Check the connection and try again.';
+        }
+        toast(sesc(msg), ok ? '' : 'bad');
+        // Still on this order? A late answer must not paint over another screen.
+        if(document.getElementById('odAddrReq')) renderOrderDetail(o.id);
+      };
+    };
+  }
+
   function odOverviewAddressesCard(o){
     var c = o.customer||{};
     var b = o.billing_address||{}, s = o.shipping_address||{};
@@ -15575,6 +15630,7 @@ var KBB_VAT_GCC = @json(\App\Support\Countries::REGIONS['GCC']);
         '<div class="odaddr" id="odShipView"><span class="odname">'+sesc(odAddrName(s))+'</span><br>'+(odAddrLines(s, countries)||'—')+'</div>'+
         (o.address_updated_label ? '<span style="display:inline-flex;align-items:center;gap:4px;margin:8px 6px 0 0;border-radius:7px;padding:3px 8px;font-size:11.5px;font-weight:600;color:#2E7D4F;background:#E9F6EE">&#10003; Address updated by customer · '+sesc(o.address_updated_label)+'</span>' : '')+
         '<div class="odfld" style="margin-top:14px;margin-bottom:0"><label>Phone</label>'+((s.phone||o.phone)?'<a href="tel:'+sesc(s.phone||o.phone)+'" style="font-size:11.5px">'+sesc(s.phone||o.phone)+'</a>':'—')+'</div>'+
+        odAddrReq(o)+
       '</div>'+
       '</div></div>';
   }
@@ -16060,6 +16116,7 @@ var KBB_VAT_GCC = @json(\App\Support\Countries::REGIONS['GCC']);
 
     // 2.60.562: Billing -> Phone -> "Ask for UAE number".
     odPhoneReqWire(o);
+    odAddrReqWire(o);
 
     // (Lane OL) "Send order link".
     var payLinkGo = document.getElementById('odPayLinkGo');

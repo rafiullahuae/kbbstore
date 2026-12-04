@@ -60,6 +60,7 @@ class Order extends Model
             'phone_request_sent_at' => 'datetime',
             'phone_updated_at' => 'datetime',
             'address_updated_at' => 'datetime',
+            'address_request_sent_at' => 'datetime',
             'deleted_at' => 'datetime',
             'subtotal' => 'int',
             'discount_total' => 'int',

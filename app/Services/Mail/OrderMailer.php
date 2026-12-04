@@ -558,6 +558,39 @@ class OrderMailer
     }
 
     /**
+     * "Ask to confirm address", pressed under Shipping on the order screen (4 Dec 2026). Reports, like
+     * phoneRequest(), and for the same reasons: no module switch, the ORDER's language, the signed link built
+     * inside that render (OrderAddressRequest's constructor).
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function addressRequest(Order $order): array
+    {
+        if ($this->isSample($order)) {
+            return $this->sampleRefusal();
+        }
+
+        $to = trim((string) $order->email);
+
+        if ($to === '' || ! str_contains($to, '@')) {
+            return ['ok' => false, 'message' => 'This order has no email address on it.'];
+        }
+
+        $deferring = self::$deferring;
+        self::$deferring = false;
+
+        try {
+            $sent = $this->send(static fn () => new \App\Mail\OrderAddressRequest($order), $to, $order, 'address_request');
+        } finally {
+            self::$deferring = $deferring;
+        }
+
+        return $sent
+            ? ['ok' => true, 'message' => 'Address request emailed to ' . $to . '.']
+            : ['ok' => false, 'message' => 'The email could not be sent. Store → Emails → Sent mail has the reason.'];
+    }
+
+    /**
      * "Send on-hold email", pressed on the order screen — Lane RL.
      *
      * The owner keeps the on-hold email OFF and sends it by hand, so this does

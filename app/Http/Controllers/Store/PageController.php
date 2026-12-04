@@ -92,6 +92,8 @@ class PageController extends Controller
         'my-account', 'track-my-order', 'my-wishlist', 'wishlist',
         // 2.60.562: "Update my number", opened from the UAE number email.
         'order-phone',
+        // (4 Dec 2026) "Update my address", opened from the address request email.
+        'order-address',
         // Standalone storefront pages
         // 'routines' is Phase 10's pair of pages (Lane FM). Reserved even
         // though the module ships OFF and both addresses 404 until it is turned

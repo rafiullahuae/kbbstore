@@ -65,6 +65,7 @@ final class KitSamples
             $template === 'review_request' => new \App\Mail\ReviewRequestMail($order),
             $template === 'order_invoice' => new OrderInvoice($order),
             $template === 'order_phone_request' => new \App\Mail\OrderPhoneRequest($order),
+            $template === 'order_address_request' => new \App\Mail\OrderAddressRequest($order),
             $template === 'new_order_alert' => new NewOrderAlert($order),
             $template === 'back_in_stock' => self::stock($url),
             $template === 'cart_recovery' => self::cart($url),

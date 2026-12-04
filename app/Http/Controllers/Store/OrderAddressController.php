@@ -48,35 +48,55 @@ final class OrderAddressController extends Controller
             return response()->json(['ok' => false], 404);
         }
 
+        $new = self::apply($order, $request->all(), 'on the order-received page');
+
+        if ($new === null) {
+            return response()->json(['ok' => false, 'message' => __('store.order_received.check_failed')], 422);
+        }
+
+        return response()->json(['ok' => true, 'lines' => self::lines($new), 'message' => __('store.order_received.check_done')]);
+    }
+
+    /**
+     * Validate and write a corrected delivery address -- the one rule for the order-received page's card and the
+     * "Update my address" page the address request email opens (OrderAddressLinkController). Returns the new
+     * shipping address, or null (nothing written) when a field is missing or wrong. $where finishes the order
+     * note's sentence ("on the order-received page").
+     *
+     * @param  array<string, mixed>  $input  line1, line2, state, phone
+     * @return array<string, mixed>|null
+     */
+    public static function apply(Order $order, array $input, string $where): ?array
+    {
         $ship = is_array($order->shipping_address) ? $order->shipping_address : [];
         $country = strtoupper((string) ($ship['country'] ?? 'AE')) ?: 'AE';
         $listed = AddressRegions::has($country);
 
-        $v = Validator::make($request->all(), [
+        $v = Validator::make($input, [
             'line1' => ['required', 'string', 'max:255'],
             'line2' => ['nullable', 'string', 'max:255'],
             'state' => [$listed ? 'required' : 'nullable', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:40'],
         ]);
-        $digits = preg_replace('/\D+/', '', (string) $request->input('phone', '')) ?? '';
-        $state = trim((string) $request->input('state', ''));
+        $digits = preg_replace('/\D+/', '', (string) ($input['phone'] ?? '')) ?? '';
+        $state = trim((string) ($input['state'] ?? ''));
         $canonical = $listed ? AddressRegions::canonical($country, $state) : ($state !== '' ? $state : null);
 
         if ($v->fails() || strlen($digits) < 7 || strlen($digits) > 15 || ($listed && $canonical === null)) {
-            return response()->json(['ok' => false, 'message' => __('store.order_received.check_failed')], 422);
+            return null;
         }
 
         $old = self::oneLine($ship);
         $new = array_merge($ship, [
-            'line1' => trim((string) $request->input('line1')),
-            'line2' => trim((string) $request->input('line2', '')),
+            'line1' => trim((string) ($input['line1'] ?? '')),
+            'line2' => trim((string) ($input['line2'] ?? '')),
             'state' => (string) ($canonical ?? ''),
             // the emirate is the city on this shop (the checkout's list mode); a country with no list keeps its city
             'city' => $listed ? (string) $canonical : (string) ($ship['city'] ?? ''),
-            'phone' => trim((string) $request->input('phone')),
+            'phone' => trim((string) ($input['phone'] ?? '')),
         ]);
 
-        DB::transaction(function () use ($order, $new, $old) {
+        DB::transaction(function () use ($order, $new, $old, $where) {
             $order->shipping_address = $new;
             if (OrderEmirate::ready()) {
                 $order->ship_emirate = OrderEmirate::read($new, $order->billing_address);
@@ -98,11 +118,11 @@ final class OrderAddressController extends Controller
             $order->notes()->create([
                 'author' => 'system',
                 'is_customer_note' => false,
-                'content' => 'The customer updated the delivery address on the order-received page. Was: '.$old.' -- Now: '.self::oneLine($new),
+                'content' => 'The customer updated the delivery address '.$where.'. Was: '.$old.' -- Now: '.self::oneLine($new),
             ]);
         });
 
-        return response()->json(['ok' => true, 'lines' => self::lines($new), 'message' => __('store.order_received.check_done')]);
+        return $new;
     }
 
     /** @return list<string> the address as the page prints it (plain text; the page sets textContent) */

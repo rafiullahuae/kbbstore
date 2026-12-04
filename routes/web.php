@@ -211,6 +211,7 @@ require __DIR__.'/checkout-return.php';
 require __DIR__.'/order-pay.php';   // "Complete your order" from the reminder and payment-failed emails (Lane RL)
 require __DIR__.'/gift-offers.php';   // Marketing -> Gift offers: an email's claim link, its moving clock, the exit popup (Lane GO)
 require __DIR__.'/order-phone.php';   // "Update my number" from the UAE number email (2.60.562)
+require __DIR__.'/order-address-link.php';   // "Update my address" from the address request email (4 Dec 2026)
 Route::get('/skin-quiz',   [PageController::class, 'skinQuiz'])->name('skin-quiz');
 Route::get('/reviews',     [PageController::class, 'reviewWall'])->name('review-wall');
 
@@ -664,6 +665,7 @@ Route::middleware('auth:admin')->group(function () use ($adminPath) {
         require __DIR__.'/order-payment-edit.php';
         require __DIR__.'/order-pay-link-admin.php';   // Store -> Orders -> (order) -> Send order link (Lane OL)
         require __DIR__.'/order-phone-request-admin.php';   // Store -> Orders -> (order) -> Billing -> Phone -> Ask for UAE number (2.60.562)
+        require __DIR__.'/order-address-request-admin.php';   // Store -> Orders -> (order) -> Shipping -> Ask to confirm address (4 Dec 2026)
 
         // Store → New Order: creating an order on a customer's behalf for the
         // WhatsApp and Instagram orders that never touch the website. Paths are

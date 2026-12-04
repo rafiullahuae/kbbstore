@@ -170,6 +170,7 @@ final class ArabicInterfaceDrafts
             AccountAreaStrings::arabic(),
             DeliveryTimelineStrings::arabic(),
             AddressCheckStrings::arabic(),
+            AddressRequestStrings::arabic(),
         ));
     }
 

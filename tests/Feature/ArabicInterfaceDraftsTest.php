@@ -760,7 +760,9 @@ it('counts them as drafts awaiting review and not as work already done', functio
     // +22 (Quiqup P3): the delivery timeline and its two push messages
     // (DeliveryTimelineStrings::ROWS). Published live by
     // 2028_02_14_100000_delivery_timeline_arabic; drafts on a fresh install.
-    expect($ui['drafts'])->toBe(1625 + count(\App\Support\ArabicWording::ENGLISH) - 1 + 10 + 2 + 1 + 24 + 2 + count(\App\Services\Translation\AccountAreaStrings::ROWS) + count(\App\Services\Translation\DeliveryTimelineStrings::ROWS), 'the shipped Arabic is not showing as drafts to review')
+    // + the order-received address card (AddressCheckStrings, 3 Dec 2026) and the address request email and page
+    // (AddressRequestStrings, 4 Dec 2026). Published live by their own migrations; drafts on a fresh install.
+    expect($ui['drafts'])->toBe(1625 + count(\App\Support\ArabicWording::ENGLISH) - 1 + 10 + 2 + 1 + 24 + 2 + count(\App\Services\Translation\AccountAreaStrings::ROWS) + count(\App\Services\Translation\DeliveryTimelineStrings::ROWS) + count(\App\Services\Translation\AddressCheckStrings::ROWS) + count(\App\Services\Translation\AddressRequestStrings::rows()), 'the shipped Arabic is not showing as drafts to review')
         ->and($ui['translated'])->toBe(0, 'unreviewed Arabic is being counted as translated work')
         ->and($ui['total'])->toBe(count(InterfaceStrings::flat()));
 });
