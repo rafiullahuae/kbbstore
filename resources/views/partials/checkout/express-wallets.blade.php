@@ -390,6 +390,16 @@
     return out;
   }
 
+  /* What the wallet sheet handed over fills a box the shopper left empty (or an email that is not one); a box the
+     shopper typed in is never overwritten. The sheet's name goes into the name box, its phone and email likewise. */
+  function fromSheet(out, b) {
+    var ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (b.email && !ok.test(out.billing_email || '')) out.billing_email = b.email;
+    if (b.phone && !(out.billing_phone || '').trim()) out.billing_phone = b.phone;
+    if (b.name && !(out.billing_first_name || '').trim()) out.billing_first_name = b.name;
+    return out;
+  }
+
   /* ------------------------------------------------------------ the amount */
 
   /*
@@ -433,23 +443,6 @@
   }
 
   /* --------------------------------------------------------------- the flow */
-
-  function formReady() {
-    var invalid = FORM.querySelector(':invalid');
-
-    if (!invalid) return true;
-
-    /* The same handling the card path uses: the express row is at the TOP of
-       the payment step, so whatever needs attention is far above it and
-       reportValidity() alone neither scrolls to it nor focuses it at a phone
-       viewport. */
-    invalid.scrollIntoView({ block: 'center', behavior: 'instant' });
-    invalid.focus({ preventScroll: true });
-    FORM.reportValidity();
-    say(TEXT.details);
-
-    return false;
-  }
 
   async function release(order) {
     /* Give the basket back: cancel the intent at Stripe, return the stock and
@@ -565,9 +558,12 @@
     ece.on('click', function (event) {
       quiet();
 
-      if (!formReady()) return;
-
-      event.resolve();
+      /* NEVER STOPPED BY THE FORM (the owner, 4 Dec 2026: "if for apple pay, for sure the system should not stop in
+         any case, just collect the payment and on thank you customer can update the details"). The sheet is asked
+         for the shopper's email and phone instead -- the wallet already holds both -- and confirm() below writes them
+         into any box the shopper left empty. The server asks a card order for nothing but the email.
+         MUTATION: put `if (!formReady()) return;` back and WalletPaidFirstTest is red. */
+      event.resolve({ emailRequired: true, phoneNumberRequired: true });
     });
 
     /*
@@ -613,7 +609,7 @@
           return;
         }
 
-        var placed = await post(PLACE_URL, payload());
+        var placed = await post(PLACE_URL, fromSheet(payload(), event.billingDetails || {}));
 
         if (!placed.ok || !placed.body || placed.body.ok !== true
             || placed.body.action !== 'confirm' || !placed.body.client_secret) {

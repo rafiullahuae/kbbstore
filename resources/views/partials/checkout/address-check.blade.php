@@ -10,6 +10,9 @@
     $kbbAcCountry = strtoupper((string) ($kbbAcShip['country'] ?? 'AE')) ?: 'AE';
     $kbbAcListed = \App\Support\AddressRegions::has($kbbAcCountry);
     $kbbAcState = (string) (\App\Support\AddressRegions::canonical($kbbAcCountry, (string) ($kbbAcShip['state'] ?? '')) ?? '');
+    // Paid by card / Apple Pay with no address yet (4 Dec 2026: "collect the payment and on thank you customer can
+    // update the details"): nothing to confirm, so the boxes open at once and there is no "Yes, it's correct".
+    $kbbAcEmpty = trim((string) ($kbbAcShip['line1'] ?? '')) === '';
 @endphp
 <style>
 .kbb-checkout .co-addr{border:2px solid var(--pink);border-radius:16px;background:var(--pink-soft);margin:14px 0;padding:18px 18px 16px}
@@ -30,12 +33,12 @@
 <div class="sec co-addr" id="kbb-addr-check">
     <h2><span class="n">⌂</span> {{ __('store.order_received.check_heading') }}</h2>
     <p class="co-lead">{{ __('store.order_received.check_lead') }}</p>
-    <div class="co-addr-box" data-ac-lines>@foreach (\App\Http\Controllers\Store\OrderAddressController::lines($kbbAcShip) as $kbbAcLine)<span>{{ $kbbAcLine }}</span>@if (! $loop->last)<br>@endif @endforeach</div>
-    <div class="co-addr-acts" data-ac-acts>
+    <div class="co-addr-box" data-ac-lines{{ $kbbAcEmpty ? ' hidden' : '' }}>@foreach (\App\Http\Controllers\Store\OrderAddressController::lines($kbbAcShip) as $kbbAcLine)<span>{{ $kbbAcLine }}</span>@if (! $loop->last)<br>@endif @endforeach</div>
+    <div class="co-addr-acts" data-ac-acts{{ $kbbAcEmpty ? ' hidden' : '' }}>
         <button type="button" class="is-main" data-ac-ok>{{ __('store.order_received.check_ok') }}</button>
         <button type="button" class="is-soft" data-ac-edit>{{ __('store.order_received.check_edit') }}</button>
     </div>
-    <form class="co-addr-f" data-ac-form hidden novalidate>
+    <form class="co-addr-f" data-ac-form{{ $kbbAcEmpty ? '' : ' hidden' }} novalidate>
         <label>{{ __('store.order_received.check_line1') }}<input name="line1" maxlength="255" autocomplete="shipping address-line1" value="{{ $kbbAcShip['line1'] ?? '' }}" required></label>
         <label>{{ __('store.order_received.check_line2') }}<input name="line2" maxlength="255" autocomplete="shipping address-line2" value="{{ $kbbAcShip['line2'] ?? '' }}"></label>
 @if ($kbbAcListed)
@@ -46,7 +49,7 @@
         <label>{{ __('store.order_received.check_phone') }}<input name="phone" type="tel" maxlength="40" autocomplete="tel" dir="ltr" value="{{ $kbbAcShip['phone'] ?? '' }}" required></label>
         <div class="co-addr-acts">
             <button type="submit" class="is-main">{{ __('store.order_received.check_save') }}</button>
-            <button type="button" class="is-soft" data-ac-cancel>{{ __('store.order_received.check_cancel') }}</button>
+            <button type="button" class="is-soft" data-ac-cancel{{ $kbbAcEmpty ? ' hidden' : '' }}>{{ __('store.order_received.check_cancel') }}</button>
         </div>
         <p class="co-addr-err" data-ac-err role="alert" hidden>{{ __('store.order_received.check_failed') }}</p>
     </form>
@@ -59,6 +62,6 @@ c.querySelector('[data-ac-edit]').addEventListener('click',function(){a.hidden=t
 c.querySelector('[data-ac-cancel]').addEventListener('click',function(){f.hidden=true;e.hidden=true;a.hidden=false;});
 f.addEventListener('submit',function(ev){ev.preventDefault();if(busy)return;busy=true;e.hidden=true;var b=new FormData(f);b.append('order',@json((string) $order->order_number));b.append('_token',(window.KBB&&window.KBB.csrf)||@json(csrf_token()));
 fetch(@json(\App\Support\Url::to('/checkout/success/address')),{method:'POST',body:b,credentials:'same-origin',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}}).then(function(r){return r.json().then(function(j){return [r.ok,j];});}).then(function(x){busy=false;if(!x[0]||!x[1].ok){e.hidden=false;return;}
-box.textContent='';(x[1].lines||[]).forEach(function(l,i){if(i)box.appendChild(document.createElement('br'));var s=document.createElement('span');s.textContent=l;box.appendChild(s);});
+box.hidden=false;box.textContent='';(x[1].lines||[]).forEach(function(l,i){if(i)box.appendChild(document.createElement('br'));var s=document.createElement('span');s.textContent=l;box.appendChild(s);});
 var m=document.querySelector('[data-ac-mirror]');if(m){m.textContent='';(x[1].lines||[]).forEach(function(l,i){if(i)m.appendChild(document.createElement('br'));m.appendChild(document.createTextNode(l));});}
 done();}).catch(function(){busy=false;e.hidden=false;});});})();</script>

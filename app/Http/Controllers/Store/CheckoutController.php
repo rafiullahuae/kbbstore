@@ -372,6 +372,22 @@ class CheckoutController extends Controller
         // whatever shape was actually posted.
         $lastNameRule = $this->settings->get('checkout_single_name', true) ? 'nullable' : 'required';
 
+        /*
+         * PAID BY CARD, APPLE PAY OR GOOGLE PAY: ONLY THE EMAIL IS ASKED FOR (4 Dec 2026, the owner's word: "nothing
+         * should stop if the payment method is selected except COD ... the rest of the details can be added later,
+         * specially when customer press apple pay"). The money is collected first and the shopper adds the phone and
+         * the address on the order-received page (its address and phone boxes). Stripe needs none of them to take a
+         * payment. Cash on delivery keeps every field; Tabby and Tamara keep theirs because their own APIs refuse a
+         * session without them (Tabby: buyer name, email, phone, shipping address and city; Tamara: consumer first
+         * and last name and phone, shipping city).
+         * MUTATION: make $byCard false and CheckoutPaidFirstTest's Apple Pay order with only an email is refused.
+         */
+        $byCard = (string) $request->input('payment_method') === 'stripe';
+        $askedRule = $byCard ? 'nullable' : 'required';
+        if ($byCard) {
+            $lastNameRule = 'nullable';
+        }
+
         // Lane AD's list mode: Appearance -> Checkout page -> Fields &
         // attention -> "Emirate / state as a list", with the typed fields
         // (not the picker row) as the form.
@@ -410,10 +426,10 @@ class CheckoutController extends Controller
              * suggestion that a script can skip, and the card door at
              * /checkout/place takes the same rules.
              */
-            'billing_phone' => ['required', 'string', 'max:40'],
-            'billing_first_name' => ['required', 'string', 'max:120'],
+            'billing_phone' => [$askedRule, 'string', 'max:40'],
+            'billing_first_name' => [$askedRule, 'string', 'max:120'],
             'billing_last_name' => [$lastNameRule, 'string', 'max:120'],
-            'billing_address_1' => ['required', 'string', 'max:255'],
+            'billing_address_1' => [$askedRule, 'string', 'max:255'],
             // The list mode (Lane AD) posts Area / Street as line 2 and has no
             // city box: the Emirate is the city. A page rendered before the
             // switch (an open tab, a cached copy, a script) still posts the old
@@ -428,7 +444,7 @@ class CheckoutController extends Controller
             // MUTATION: put 'required_without:billing_city' back and
             // LaneCkStreetOptionalTest's empty-street orders are refused.
             'billing_address_2' => ['nullable', 'string', 'max:255'],
-            'billing_city' => [$listMode ? 'nullable' : 'required', 'string', 'max:120'],
+            'billing_city' => [$listMode ? 'nullable' : $askedRule, 'string', 'max:120'],
             // A free-text field on the live site, not a fixed list.
             // (3 Dec 2026) Required for cash on delivery ONLY, the owner's word: a paid order (card, Apple / Google
             // Pay, Tabby, Tamara) left without an emirate is placed, not refused (cart #4409 was lost to this).
@@ -439,6 +455,11 @@ class CheckoutController extends Controller
             'payment_method' => ['required', 'string', 'max:40'],
             'billing_kbb_whatsapp' => ['nullable'],
         ], [], self::FIELD_NAMES);
+
+        // A card order may leave these empty (see $byCard above); everything below reads them as text.
+        foreach (['billing_first_name', 'billing_address_1', 'billing_city'] as $kbbAsked) {
+            $data[$kbbAsked] = (string) ($data[$kbbAsked] ?? '');
+        }
 
         /*
          * THE EMIRATE IS ONE OF ITS COUNTRY'S LIST (Lane AD), while Appearance
