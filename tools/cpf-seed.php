@@ -13,3 +13,6 @@ foreach (['stripe' => ['secret_key' => 'sk_test_preview000', 'publishable_key' =
 $o = \App\Models\Order::where('order_number', trim((string) file_get_contents(storage_path('framework/testing/oac-order.txt'))))->firstOrFail();
 $o->forceFill(['phone' => null, 'shipping_address' => ['first_name' => 'Aisha', 'last_name' => 'Khan', 'line1' => '', 'line2' => '', 'city' => '', 'state' => '', 'country' => 'AE', 'phone' => null]])->save();
 file_put_contents(storage_path('framework/testing/cpf-pid.txt'), (string) \App\Models\Product::where('status', 'publish')->where('stock_status', 'instock')->value('id'));
+// Apple Pay and Google Pay offered, and the Apple Pay row in the payment list on, so tools/cpf-wallet-run.cjs drives both copies.
+app(\App\Services\SettingsService::class)->set(\App\Services\Payments\Wallets::SETTING_KEY, 'apple_pay,google_pay');
+app(\App\Services\CheckoutPage::class)->save(['lo_apple_row' => '1']);

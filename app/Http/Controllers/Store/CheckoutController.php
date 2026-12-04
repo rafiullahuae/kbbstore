@@ -373,19 +373,36 @@ class CheckoutController extends Controller
         $lastNameRule = $this->settings->get('checkout_single_name', true) ? 'nullable' : 'required';
 
         /*
-         * PAID BY CARD, APPLE PAY OR GOOGLE PAY: ONLY THE EMAIL IS ASKED FOR (4 Dec 2026, the owner's word: "nothing
-         * should stop if the payment method is selected except COD ... the rest of the details can be added later,
-         * specially when customer press apple pay"). The money is collected first and the shopper adds the phone and
-         * the address on the order-received page (its address and phone boxes). Stripe needs none of them to take a
-         * payment. Cash on delivery keeps every field; Tabby and Tamara keep theirs because their own APIs refuse a
-         * session without them (Tabby: buyer name, email, phone, shipping address and city; Tamara: consumer first
-         * and last name and phone, shipping city).
-         * MUTATION: make $byCard false and CheckoutPaidFirstTest's Apple Pay order with only an email is refused.
+         * APPLE PAY / GOOGLE PAY: ONLY THE EMAIL IS ASKED OF THE FORM (4 Dec 2026, the owner's word: "if for apple pay,
+         * for sure the system should not stop in any case, just collect the payment and on thank you customer can
+         * update the details" -- then "apply it only for apple pay / google pay, for the rest, the phone and email will
+         * be required. as before"). The wallet sheet supplies the email and the phone (express-wallets asks it for
+         * both); the shopper adds the address on the order-received page. The typed card, Tabby, Tamara and cash on
+         * delivery keep every rule they had. express_wallet is posted by express-wallets' fromSheet() only, and it can
+         * only loosen which boxes a card payment needs, never what is charged.
+         * MUTATION: make $byWallet false and CheckoutWalletFirstTest's Apple Pay order with only an email is refused.
          */
-        $byCard = (string) $request->input('payment_method') === 'stripe';
-        $askedRule = $byCard ? 'nullable' : 'required';
-        if ($byCard) {
+        $byWallet = (string) $request->input('payment_method') === 'stripe'
+            && in_array((string) $request->input('express_wallet'), ['apple_pay', 'google_pay'], true);
+        $askedRule = $byWallet ? 'nullable' : 'required';
+        if ($byWallet) {
             $lastNameRule = 'nullable';
+
+            /* The sheet has already been authorised when this runs, so nothing the shopper typed may refuse it now:
+               an over-long box is cut to the length its rule below allows, and an account asked for without a usable
+               password (8-72) is left for the thank-you page, which offers it again. Card, Tabby, Tamara and cash on
+               delivery are untouched. MUTATION: delete this block and CheckoutWalletFirstTest's "over-long" case is 422. */
+            foreach (['billing_phone' => 40, 'billing_first_name' => 120, 'billing_last_name' => 120, 'billing_address_1' => 255,
+                'billing_address_2' => 255, 'billing_city' => 120, 'billing_state' => 120, 'customer_note' => 600, 'gift_note' => 600] as $kbbKey => $kbbMax) {
+                $kbbVal = $request->input($kbbKey);
+                if (is_string($kbbVal) && mb_strlen($kbbVal) > $kbbMax) {
+                    $request->merge([$kbbKey => mb_substr($kbbVal, 0, $kbbMax)]);
+                }
+            }
+            $kbbPw = $request->input('account_password');
+            if ($request->boolean('create_account') && (! is_string($kbbPw) || mb_strlen($kbbPw) < 8 || mb_strlen($kbbPw) > 72)) {
+                $request->merge(['create_account' => null, 'account_password' => null]);
+            }
         }
 
         // Lane AD's list mode: Appearance -> Checkout page -> Fields &
@@ -456,7 +473,7 @@ class CheckoutController extends Controller
             'billing_kbb_whatsapp' => ['nullable'],
         ], [], self::FIELD_NAMES);
 
-        // A card order may leave these empty (see $byCard above); everything below reads them as text.
+        // An Apple Pay / Google Pay order may leave these empty (see $byWallet above); everything below reads them as text.
         foreach (['billing_first_name', 'billing_address_1', 'billing_city'] as $kbbAsked) {
             $data[$kbbAsked] = (string) ($data[$kbbAsked] ?? '');
         }

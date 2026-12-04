@@ -392,11 +392,24 @@
 
   /* What the wallet sheet handed over fills a box the shopper left empty (or an email that is not one); a box the
      shopper typed in is never overwritten. The sheet's name goes into the name box, its phone and email likewise. */
-  function fromSheet(out, b) {
-    var ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (b.email && !ok.test(out.billing_email || '')) out.billing_email = b.email;
+  /* App\Rules\StorefrontEmail::passes(), line for line, so a typed email the server would refuse is replaced by the
+     sheet's before the order is placed -- never refused after the shopper has authorised the payment. */
+  function emailOk(v) {
+    if (typeof v !== 'string' || v === '' || v.length > 254 || /[^\x21-\x7E]/.test(v)) return false;
+    var parts = v.split('@');
+    if (parts.length !== 2 || /["(),:;<>\[\]\\]/.test(v)) return false;
+    var local = parts[0], domain = parts[1];
+    if (local === '' || local.length > 64 || local.charAt(0) === '.' || local.slice(-1) === '.' || local.indexOf('..') !== -1) return false;
+    return /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(domain);
+  }
+
+  function fromSheet(out, b, wallet) {
+    var typed = (out.billing_email || '').trim();
+    out.billing_email = (b.email && (!emailOk(typed) || typed.length > 160)) ? b.email : typed;
     if (b.phone && !(out.billing_phone || '').trim()) out.billing_phone = b.phone;
     if (b.name && !(out.billing_first_name || '').trim()) out.billing_first_name = b.name;
+    /* tells place() the order came from the Apple Pay / Google Pay sheet, which asks the form for the email only */
+    out.express_wallet = wallet === 'google_pay' ? 'google_pay' : 'apple_pay';
     return out;
   }
 
@@ -479,6 +492,9 @@
     elements = stripe.elements(groupOptions);
 
     var eceOptions = {
+      /* The sheet collects the shopper's email and phone: the form is not asked for them (see the click handler). */
+      emailRequired: true,
+      phoneNumberRequired: true,
       /*
        * 'never' is not the same as leaving one out. It tells Stripe not to
        * offer that wallet even where the browser has it, which is what makes
@@ -558,12 +574,16 @@
     ece.on('click', function (event) {
       quiet();
 
-      /* NEVER STOPPED BY THE FORM (the owner, 4 Dec 2026: "if for apple pay, for sure the system should not stop in
-         any case, just collect the payment and on thank you customer can update the details"). The sheet is asked
-         for the shopper's email and phone instead -- the wallet already holds both -- and confirm() below writes them
-         into any box the shopper left empty. The server asks a card order for nothing but the email.
-         MUTATION: put `if (!formReady()) return;` back and WalletPaidFirstTest is red. */
-      event.resolve({ emailRequired: true, phoneNumberRequired: true });
+      /* APPLE PAY AND GOOGLE PAY ARE NEVER STOPPED BY THE FORM (the owner, 4 Dec 2026: "if for apple pay, for sure
+         the system should not stop in any case, just collect the payment and on thank you customer can update the
+         details" -- then: "apply it only for apple pay / google pay, for the rest, the phone and email will be
+         required. as before."). The sheet is asked for the shopper's email and phone instead -- the wallet already
+         holds both -- and confirm() below writes them into any box left empty. The card form, Tabby, Tamara and cash
+         on delivery keep every check they had.
+         The two are asked for in eceOptions (emailRequired / phoneNumberRequired), where @stripe/stripe-js 10.5
+         declares them; the same keys on event.resolve() are marked @deprecated there.
+         MUTATION: put `if (!formReady()) return;` back here and CheckoutWalletFirstTest is red. */
+      event.resolve();
     });
 
     /*
@@ -609,7 +629,7 @@
           return;
         }
 
-        var placed = await post(PLACE_URL, fromSheet(payload(), event.billingDetails || {}));
+        var placed = await post(PLACE_URL, fromSheet(payload(), event.billingDetails || {}, event.expressPaymentType));
 
         if (!placed.ok || !placed.body || placed.body.ok !== true
             || placed.body.action !== 'confirm' || !placed.body.client_secret) {
