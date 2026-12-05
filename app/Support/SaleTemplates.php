@@ -53,6 +53,12 @@ final class SaleTemplates
         'n1' => ['New Year · Midnight Gold', 'New Year', 'radial-gradient(55% 90% at 55% 30%,rgba(245,201,105,.35),transparent 65%),linear-gradient(120deg,#0b1026,#231a3d)'],
         'n2' => ['New Year · Champagne Blush', 'New Year', 'linear-gradient(118deg,#fde4ec,#fff6f1 50%,#fbe7d8)'],
         'n3' => ['New Year · Fireworks', 'New Year', 'linear-gradient(120deg,#1d0b3a,#3a1466 55%,#6a1f6e)'],
+        // Winter (2.60.691, the owner, 5 Dec 2026: "need some more banners, related to winter. and need full
+        // controls"): four looks, every word, size, colour, coupon, gift and picture his to edit like the rest.
+        'w1' => ['Winter Mega Sale · Frost', 'Winter', 'radial-gradient(70% 100% at 80% 30%,#fff,transparent 60%),linear-gradient(118deg,#dceaf7,#eef5fc 50%,#cfe0f1)'],
+        'w2' => ['Winter Mega Sale · Midnight Snow', 'Winter', 'radial-gradient(45% 80% at 80% 35%,rgba(255,240,210,.35),transparent 65%),linear-gradient(120deg,#0c1431,#1c2a57 55%,#2b3f78)'],
+        'w3' => ['Winter Mega Sale · Blush Frost', 'Winter', 'radial-gradient(70% 100% at 80% 25%,#fff,transparent 60%),linear-gradient(118deg,#fff4f7,#fbe1ea 55%,#f4c6d6)'],
+        'w4' => ['Winter Mega Sale · Berry Velvet', 'Winter', 'radial-gradient(50% 80% at 80% 30%,rgba(232,72,120,.5),transparent 62%),linear-gradient(120deg,#3a0a1c,#5e1230 55%,#7d1a3c)'],
         // Black Friday (2.60.662): designs A, B and C of docs/plans/black-friday, the owner's picks.
         'b1' => ['Black Friday · Black & Gold', 'Black Friday', 'radial-gradient(60% 90% at 78% 35%,rgba(233,196,106,.45),transparent 62%),linear-gradient(120deg,#050505,#241b0c)'],
         'b2' => ['Black Friday · Neon Night', 'Black Friday', 'radial-gradient(60% 90% at 80% 30%,rgba(255,61,139,.6),transparent 62%),linear-gradient(120deg,#000,#1b0a16)'],
@@ -75,6 +81,10 @@ final class SaleTemplates
         'n1' => ['title' => ['NEW YEAR SALE', 'تخفيضات العام الجديد'], 'tagline' => ['NEW YEAR, NEW GLOW', 'عام جديد، إشراقة جديدة'], 'num' => ['2027', '2027']],
         'n2' => ['title' => ['NEW YEAR SALE', 'تخفيضات العام الجديد'], 'tagline' => ['CHEERS TO GLOWING SKIN', 'احتفلي ببشرة متوهّجة'], 'num' => ['2027', '2027']],
         'n3' => ['title' => ['NEW YEAR SALE', 'تخفيضات العام الجديد'], 'tagline' => ['START THE YEAR GLOWING', 'ابدئي العام بإشراقة'], 'num' => ['2027', '2027']],
+        'w1' => ['title' => ['WINTER MEGA SALE', 'تخفيضات الشتاء الكبرى'], 'tagline' => ['THE WINTER EVENT', 'حدث الشتاء'], 'num' => ['', '']],
+        'w2' => ['title' => ['WINTER MEGA SALE', 'تخفيضات الشتاء الكبرى'], 'tagline' => ['COSY NIGHTS, GLOWING SKIN', 'ليالٍ دافئة وبشرة متوهّجة'], 'num' => ['', '']],
+        'w3' => ['title' => ['WINTER MEGA SALE', 'تخفيضات الشتاء الكبرى'], 'tagline' => ['SOFT SKIN SEASON', 'موسم البشرة الناعمة'], 'num' => ['', '']],
+        'w4' => ['title' => ['WINTER MEGA SALE', 'تخفيضات الشتاء الكبرى'], 'tagline' => ['WINTER GLOW, BIGGER SAVINGS', 'إشراقة الشتاء وتوفير أكبر'], 'num' => ['', '']],
         // The UAE's Arabic name for the day is "White Friday" (الجمعة البيضاء); every word stays his to edit.
         'b1' => ['title' => ['BLACK FRIDAY', 'الجمعة البيضاء'], 'tagline' => ['THE BIGGEST SALE OF THE YEAR', 'أكبر تخفيضات العام'], 'num' => ['', '']],
         'b2' => ['title' => ['BLACK FRIDAY', 'الجمعة البيضاء'], 'tagline' => ['', ''], 'num' => ['27.11', '27.11']],
@@ -102,6 +112,7 @@ final class SaleTemplates
         'u' => ['title' => [6.6, 4.2], 'tag' => 2.7, 'g' => [0.9, 0.55]],
         'n' => ['title' => [6.2, 4.4], 'tag' => 2.7, 'g' => [0.9, 0.55]],
         'b' => ['title' => [6.4, 5.0], 'tag' => 2.7, 'g' => [0.9, 0.55]],
+        'w' => ['title' => [5.6, 4.2], 'tag' => 2.7, 'g' => [0.9, 0.55]],
     ];
 
     /**
@@ -109,7 +120,7 @@ final class SaleTemplates
      * الجديد" is a third wider than "NEW YEAR SALE" and ran under the picture
      * on a phone of 390px and narrower at the English size (the sweep).
      */
-    private const SIZES_AR = ['n' => ['m' => ['title' => 5.5]]];
+    private const SIZES_AR = ['n' => ['m' => ['title' => 5.5]], 'w' => ['m' => ['title' => 5.2], 'd' => ['title' => 4.0]]];
 
     /** Each template's text colours (both devices), as the approved designs drew them. */
     private const COLOURS = [
@@ -122,6 +133,10 @@ final class SaleTemplates
         'n1' => ['tag' => '#F5D78E', 'pay' => '#FFFFFF', 'title' => '#FFFFFF', 'clabel' => '#FFFFFF', 'cvalue' => '#9A6B12'],
         'n2' => ['tag' => '#9A6B12', 'title' => '#E2336F', 'cvalue' => '#9A6B12'],
         'n3' => ['tag' => '#FFD1E6', 'pay' => '#FFFFFF', 'title' => '#F5C969', 'clabel' => '#FFFFFF', 'cvalue' => '#C3306A'],
+        'w1' => ['tag' => '#5F7A9E', 'title' => '#1E2F4D', 'cvalue' => '#1E2F4D'],
+        'w2' => ['tag' => '#B9C6E6', 'pay' => '#FFFFFF', 'title' => '#F3D79B', 'clabel' => '#FFFFFF', 'cvalue' => '#1B2546'],
+        'w3' => ['tag' => '#A2587B', 'title' => '#5B1C3C', 'cvalue' => '#C2185B'],
+        'w4' => ['tag' => '#F6C9D6', 'pay' => '#FFFFFF', 'title' => '#FFFFFF', 'clabel' => '#FFFFFF', 'cvalue' => '#7D1A3C'],
         'b1' => ['tag' => '#E7D3A1', 'pay' => '#FFFFFF', 'title' => '#F1CF7A', 'clabel' => '#FFFFFF', 'cvalue' => '#1A1408'],
         'b2' => ['tag' => '#F8D7E6', 'pay' => '#FFFFFF', 'title' => '#FFFFFF', 'clabel' => '#FFFFFF', 'cvalue' => '#E8306F'],
         'b3' => ['tag' => '#FF5A5F', 'pay' => '#FFFFFF', 'title' => '#FFFFFF', 'clabel' => '#FFFFFF', 'cvalue' => '#D7192F'],
@@ -138,6 +153,10 @@ final class SaleTemplates
         'n1' => 'radial-gradient(55% 90% at 55% 30%,rgba(245,201,105,.22),transparent 65%),linear-gradient(120deg,#0b1026 0%,#141a3a 55%,#231a3d 100%)',
         'n2' => '{CONFETTI} 0 0/300px 200px,radial-gradient(80% 110% at 85% 10%,#fff,transparent 55%),linear-gradient(118deg,#fde4ec 0%,#fff6f1 50%,#fbe7d8 100%)',
         'n3' => 'linear-gradient(120deg,#1d0b3a 0%,#3a1466 55%,#6a1f6e 100%)',
+        'w1' => 'radial-gradient(70% 100% at 80% 30%,#ffffff,transparent 60%),linear-gradient(118deg,#dceaf7 0%,#eef5fc 50%,#cfe0f1 100%)',
+        'w2' => 'radial-gradient(45% 80% at 80% 35%,rgba(255,240,210,.3),transparent 65%),linear-gradient(120deg,#0c1431 0%,#1c2a57 55%,#2b3f78 100%)',
+        'w3' => 'radial-gradient(70% 100% at 80% 25%,#ffffff,transparent 60%),linear-gradient(118deg,#fff4f7 0%,#fbe1ea 55%,#f4c6d6 100%)',
+        'w4' => 'radial-gradient(50% 80% at 80% 30%,rgba(232,72,120,.45),transparent 62%),linear-gradient(120deg,#3a0a1c 0%,#5e1230 55%,#7d1a3c 100%)',
         'b1' => 'radial-gradient(55% 90% at 78% 35%,rgba(233,196,106,.28),transparent 62%),radial-gradient(40% 70% at 10% 100%,rgba(233,196,106,.16),transparent 60%),linear-gradient(120deg,#050505 0%,#14110b 55%,#241b0c 100%)',
         'b2' => 'radial-gradient(55% 90% at 80% 30%,rgba(255,61,139,.42),transparent 62%),radial-gradient(45% 80% at 5% 110%,rgba(255,61,139,.22),transparent 60%),linear-gradient(120deg,#000000 0%,#0d0a10 55%,#1b0a16 100%)',
         'b3' => 'repeating-linear-gradient(125deg,transparent 0 26px,rgba(215,25,47,.22) 26px 40px) 62% 0/60% 100% no-repeat,linear-gradient(120deg,#070707 0%,#121212 60%,#1d0b0d 100%)',
@@ -240,6 +259,56 @@ final class SaleTemplates
             ],
             'm' => ['& .ssb-hero::before{inset-inline-start:52%;opacity:.8}'],
         ],
+        'w1' => ['a' => [
+                '& .ssb-hero{position:relative}',
+                '& .ssb-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:{SNOW_B} 0 0/300px 220px}',
+                '& .ssb-hero::after{content:"";position:absolute;top:0;inset-inline-start:38%;width:calc(var(--u)*24);height:calc(var(--u)*17.6);pointer-events:none;background:{FLAKES_B} center/contain no-repeat;opacity:.9}',
+                '& .ssb-copy,& .ssb-model{position:relative;z-index:1}',
+                '& .ssb-model picture{position:relative}',
+                '& .ssb-super{text-shadow:0 calc(var(--u)*.3) 0 rgba(255,255,255,.9)}',
+                '& .ssb-model::before{content:"";position:absolute;left:6%;right:6%;bottom:0;height:84%;border-radius:50% 50% 0 0;border:calc(var(--u)*.35) solid rgba(255,255,255,.95);border-bottom:0;background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.15))}',
+                '& .ssb-coupon b{border-color:#7FA6CF;background:#f7fbff}',
+                '& .ssb-gifts{background:#fff;border-top-color:#9CBBE0}',
+            ],
+            'm' => ['& .ssb-hero::after{inset-inline-start:auto;inset-inline-end:0;width:calc(var(--u)*20);height:calc(var(--u)*14.7);opacity:.75}'],
+        ],
+        'w2' => ['a' => [
+                '& .ssb-hero{position:relative}',
+                '& .ssb-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:{SNOW_W} 0 0/300px 220px}',
+                '& .ssb-hero::after{content:"";position:absolute;top:0;inset-inline-start:38%;width:calc(var(--u)*24);height:calc(var(--u)*17.6);pointer-events:none;background:{FLAKES_G} center/contain no-repeat;opacity:.9}',
+                '& .ssb-copy,& .ssb-model{position:relative;z-index:1}',
+                '& .ssb-model picture{position:relative}',
+                '& .ssb-super{text-shadow:0 0 calc(var(--u)*1.4) rgba(243,215,155,.45)}',
+                '& .ssb-model::before{content:"";position:absolute;left:4%;right:4%;bottom:0;height:86%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,240,210,.42),rgba(255,240,210,.1) 60%,transparent)}',
+                '& .ssb-coupon b{border-color:#E2B86B;background:#fff8e8}',
+                '& .ssb-gifts{background:#fff;border-top-color:#E2B86B}',
+            ],
+            'm' => ['& .ssb-hero::after{inset-inline-start:auto;inset-inline-end:0;width:calc(var(--u)*20);height:calc(var(--u)*14.7);opacity:.75}'],
+        ],
+        'w3' => ['a' => [
+                '& .ssb-hero{position:relative}',
+                '& .ssb-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:{SNOW_W} 0 0/300px 220px}',
+                '& .ssb-hero::after{content:"";position:absolute;top:0;inset-inline-start:38%;width:calc(var(--u)*24);height:calc(var(--u)*17.6);pointer-events:none;background:{FLAKES_W} center/contain no-repeat;opacity:.9}',
+                '& .ssb-copy,& .ssb-model{position:relative;z-index:1}',
+                '& .ssb-model picture{position:relative}',
+                '& .ssb-model::before{content:"";position:absolute;left:4%;right:4%;bottom:0;height:86%;border-radius:50% 50% 0 0;border:calc(var(--u)*.45) solid #fff;border-bottom:0;background:radial-gradient(80% 60% at 50% 25%,#fff,#f9e3eb 60%,rgba(241,205,219,.6));box-shadow:0 calc(var(--u)*1.2) calc(var(--u)*2.4) rgba(160,60,100,.15)}',
+                '& .ssb-gifts{background:#fff;border-top-color:#F0B9CC}',
+            ],
+            'm' => ['& .ssb-hero::after{inset-inline-start:auto;inset-inline-end:0;width:calc(var(--u)*20);height:calc(var(--u)*14.7);opacity:.75}'],
+        ],
+        'w4' => ['a' => [
+                '& .ssb-hero{position:relative}',
+                '& .ssb-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:{SNOW_W} 0 0/300px 220px}',
+                '& .ssb-hero::after{content:"";position:absolute;top:0;inset-inline-start:38%;width:calc(var(--u)*24);height:calc(var(--u)*17.6);pointer-events:none;background:{FLAKES_G} center/contain no-repeat;opacity:.9}',
+                '& .ssb-copy,& .ssb-model{position:relative;z-index:1}',
+                '& .ssb-model picture{position:relative}',
+                '& .ssb-super{text-shadow:0 0 calc(var(--u)*1.4) rgba(255,255,255,.35)}',
+                '& .ssb-model::before{content:"";position:absolute;left:6%;right:6%;bottom:0;height:80%;border-radius:50% 50% 0 0;background:radial-gradient(60% 60% at 50% 42%,rgba(255,150,185,.5),transparent 72%)}',
+                '& .ssb-coupon b{border-color:#F3D79B;background:#fff8e8}',
+                '& .ssb-gifts{background:#fff;border-top-color:#F3D79B}',
+            ],
+            'm' => ['& .ssb-hero::after{inset-inline-start:auto;inset-inline-end:0;width:calc(var(--u)*20);height:calc(var(--u)*14.7);opacity:.75}'],
+        ],
         'b1' => [
             'a' => [
                 '& .ssb-copy{position:relative}',
@@ -298,6 +367,13 @@ final class SaleTemplates
 
     private const LAYERS = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1000 120\' preserveAspectRatio=\'none\'%3E%3Cpath fill=\'%230000002e\' transform=\'translate%280 4%29\' d=\'M0 56L20 56L40 57L60 57L80 57L100 56L120 54L140 53L160 50L180 48L200 45L220 42L240 38L260 35L280 33L300 30L320 28L340 27L360 26L380 25L400 26L420 26L440 27L460 28L480 29L500 29L520 30L540 30L560 29L580 28L600 27L620 25L640 23L660 20L680 18L700 15L720 12L740 10L760 9L780 7L800 7L820 6L840 7L860 8L880 9L900 10L920 12L940 13L960 15L980 16L1000 17L1000 120H0z\'/%3E%3Cpath fill=\'%2300732F\' d=\'M0 56L20 56L40 57L60 57L80 57L100 56L120 54L140 53L160 50L180 48L200 45L220 42L240 38L260 35L280 33L300 30L320 28L340 27L360 26L380 25L400 26L420 26L440 27L460 28L480 29L500 29L520 30L540 30L560 29L580 28L600 27L620 25L640 23L660 20L680 18L700 15L720 12L740 10L760 9L780 7L800 7L820 6L840 7L860 8L880 9L900 10L920 12L940 13L960 15L980 16L1000 17L1000 120H0z\'/%3E%3Cpath fill=\'%230000002e\' transform=\'translate%280 4%29\' d=\'M0 92L20 91L40 89L60 87L80 84L100 82L120 79L140 76L160 73L180 70L200 67L220 65L240 64L260 63L280 62L300 62L320 62L340 62L360 62L380 63L400 63L420 64L440 64L460 63L480 62L500 61L520 59L540 57L560 55L580 52L600 50L620 47L640 45L660 43L680 42L700 41L720 40L740 40L760 41L780 41L800 42L820 43L840 44L860 45L880 46L900 47L920 47L940 46L960 46L980 45L1000 43L1000 120H0z\'/%3E%3Cpath fill=\'%23fff\' d=\'M0 92L20 91L40 89L60 87L80 84L100 82L120 79L140 76L160 73L180 70L200 67L220 65L240 64L260 63L280 62L300 62L320 62L340 62L360 62L380 63L400 63L420 64L440 64L460 63L480 62L500 61L520 59L540 57L560 55L580 52L600 50L620 47L640 45L660 43L680 42L700 41L720 40L740 40L760 41L780 41L800 42L820 43L840 44L860 45L880 46L900 47L920 47L940 46L960 46L980 45L1000 43L1000 120H0z\'/%3E%3Cpath fill=\'%230000002e\' transform=\'translate%280 4%29\' d=\'M0 121L20 118L40 115L60 112L80 110L100 107L120 105L140 103L160 102L180 101L200 100L220 100L240 100L260 100L280 100L300 100L320 100L340 100L360 99L380 98L400 97L420 95L440 94L460 91L480 89L500 87L520 84L540 82L560 80L580 79L600 78L620 77L640 76L660 76L680 77L700 77L720 78L740 79L760 79L780 80L800 80L820 80L840 79L860 79L880 78L900 76L920 75L940 73L960 71L980 70L1000 69L1000 120H0z\'/%3E%3Cpath fill=\'%23000\' d=\'M0 121L20 118L40 115L60 112L80 110L100 107L120 105L140 103L160 102L180 101L200 100L220 100L240 100L260 100L280 100L300 100L320 100L340 100L360 99L380 98L400 97L420 95L440 94L460 91L480 89L500 87L520 84L540 82L560 80L580 79L600 78L620 77L640 76L660 76L680 77L700 77L720 78L740 79L760 79L780 80L800 80L820 80L840 79L860 79L880 78L900 76L920 75L940 73L960 71L980 70L1000 69L1000 120H0z\'/%3E%3C/svg%3E")';
 
+    // Winter (2.60.691), the same generator: snowfall tiles (white, ice blue) and three snow crystals (white, ice blue, gold).
+    private const SNOW_W = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 300 220\'%3E%3Cg fill=\'%23fff\'%3E%3Ccircle cx=\'49\' cy=\'183\' r=\'1.2\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'65\' cy=\'9\' r=\'1.8\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'108\' cy=\'18\' r=\'1.8\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'181\' cy=\'106\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'109\' cy=\'134\' r=\'1.2\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'80\' cy=\'201\' r=\'1.8\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'86\' cy=\'204\' r=\'1.8\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'195\' cy=\'135\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'185\' cy=\'170\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'158\' cy=\'198\' r=\'1.2\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'97\' cy=\'107\' r=\'1.8\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'169\' cy=\'15\' r=\'1.8\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'165\' cy=\'128\' r=\'1.2\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'253\' cy=\'202\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'116\' cy=\'57\' r=\'1.8\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'215\' cy=\'68\' r=\'1.8\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'11\' cy=\'218\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'230\' cy=\'209\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'182\' cy=\'83\' r=\'1.2\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'290\' cy=\'88\' r=\'1.8\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'172\' cy=\'141\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'174\' cy=\'185\' r=\'1.8\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'92\' cy=\'56\' r=\'1.2\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'31\' cy=\'165\' r=\'2.6\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'198\' cy=\'29\' r=\'1.2\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'157\' cy=\'19\' r=\'1.2\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'240\' cy=\'68\' r=\'1.8\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'58\' cy=\'123\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'137\' cy=\'177\' r=\'1.8\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'93\' cy=\'155\' r=\'1.2\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'269\' cy=\'107\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'133\' cy=\'136\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'218\' cy=\'24\' r=\'1.8\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'214\' cy=\'206\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3C/g%3E%3C/svg%3E")';
+    private const SNOW_B = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 300 220\'%3E%3Cg fill=\'%239fbfe0\'%3E%3Ccircle cx=\'77\' cy=\'32\' r=\'2.6\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'203\' cy=\'215\' r=\'2.6\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'84\' cy=\'169\' r=\'1.2\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'229\' cy=\'172\' r=\'2.6\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'189\' cy=\'22\' r=\'1.2\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'98\' cy=\'48\' r=\'2.6\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'52\' cy=\'132\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'130\' cy=\'137\' r=\'1.2\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'137\' cy=\'28\' r=\'2.6\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'29\' cy=\'128\' r=\'1.8\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'97\' cy=\'190\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'137\' cy=\'14\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'287\' cy=\'3\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'143\' cy=\'163\' r=\'1.2\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'94\' cy=\'80\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'295\' cy=\'126\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'40\' cy=\'139\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'248\' cy=\'174\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'107\' cy=\'43\' r=\'1.8\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'133\' cy=\'100\' r=\'2.6\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'119\' cy=\'171\' r=\'1.8\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'223\' cy=\'1\' r=\'1.2\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'253\' cy=\'88\' r=\'2.6\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'263\' cy=\'83\' r=\'1.8\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'44\' cy=\'133\' r=\'1.8\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'219\' cy=\'23\' r=\'1.2\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'299\' cy=\'3\' r=\'1.2\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'187\' cy=\'99\' r=\'1.8\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'64\' cy=\'203\' r=\'1.8\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'15\' cy=\'111\' r=\'1.2\' fill-opacity=\'.75\'/%3E%3Ccircle cx=\'274\' cy=\'52\' r=\'1.8\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'267\' cy=\'170\' r=\'1.8\' fill-opacity=\'.95\'/%3E%3Ccircle cx=\'88\' cy=\'24\' r=\'2.6\' fill-opacity=\'.55\'/%3E%3Ccircle cx=\'296\' cy=\'116\' r=\'1.8\' fill-opacity=\'.75\'/%3E%3C/g%3E%3C/svg%3E")';
+    private const FLAKES_W = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 300 220\'%3E%3Cg fill=\'none\' stroke=\'%23fff\' stroke-linecap=\'round\'%3E%3Cpath stroke-width=\'4\' d=\'M150 70L202 70M179 70L190 81M179 70L190 59M192 70L199 77M192 70L199 63M150 70L176 115M164 95L160 110M164 95L179 99M171 106L168 116M171 106L181 109M150 70L124 115M136 95L121 99M136 95L140 110M129 106L119 109M129 106L132 116M150 70L98 70M121 70L110 59M121 70L110 81M108 70L101 63M108 70L101 77M150 70L124 25M136 45L140 30M136 45L121 41M129 34L132 24M129 34L119 31M150 70L176 25M164 45L179 41M164 45L160 30M171 34L181 31M171 34L168 24\'/%3E%3Cpath stroke-width=\'3\' d=\'M60 150L86 150M74 150L80 156M74 150L80 144M81 150L84 154M81 150L84 146M60 150L73 173M67 162L65 170M67 162L75 164M70 168L69 173M70 168L75 169M60 150L47 173M53 162L45 164M53 162L55 170M50 168L45 169M50 168L51 173M60 150L34 150M46 150L40 144M46 150L40 156M39 150L36 146M39 150L36 154M60 150L47 127M53 138L55 130M53 138L45 136M50 132L51 127M50 132L45 131M60 150L73 127M67 138L75 136M67 138L65 130M70 132L75 131M70 132L69 127\'/%3E%3Cpath stroke-width=\'3\' d=\'M250 165L270 165M261 165L265 169M261 165L265 161M266 165L269 168M266 165L269 162M250 165L260 182M256 175L254 180M256 175L261 176M258 179L257 183M258 179L262 180M250 165L240 182M244 175L239 176M244 175L246 180M242 179L238 180M242 179L243 183M250 165L230 165M239 165L235 161M239 165L235 169M234 165L231 162M234 165L231 168M250 165L240 148M244 155L246 150M244 155L239 154M242 151L243 147M242 151L238 150M250 165L260 148M256 155L261 154M256 155L254 150M258 151L262 150M258 151L257 147\'/%3E%3C/g%3E%3C/svg%3E")';
+    private const FLAKES_B = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 300 220\'%3E%3Cg fill=\'none\' stroke=\'%23a9c4e2\' stroke-linecap=\'round\'%3E%3Cpath stroke-width=\'4\' d=\'M150 70L202 70M179 70L190 81M179 70L190 59M192 70L199 77M192 70L199 63M150 70L176 115M164 95L160 110M164 95L179 99M171 106L168 116M171 106L181 109M150 70L124 115M136 95L121 99M136 95L140 110M129 106L119 109M129 106L132 116M150 70L98 70M121 70L110 59M121 70L110 81M108 70L101 63M108 70L101 77M150 70L124 25M136 45L140 30M136 45L121 41M129 34L132 24M129 34L119 31M150 70L176 25M164 45L179 41M164 45L160 30M171 34L181 31M171 34L168 24\'/%3E%3Cpath stroke-width=\'3\' d=\'M60 150L86 150M74 150L80 156M74 150L80 144M81 150L84 154M81 150L84 146M60 150L73 173M67 162L65 170M67 162L75 164M70 168L69 173M70 168L75 169M60 150L47 173M53 162L45 164M53 162L55 170M50 168L45 169M50 168L51 173M60 150L34 150M46 150L40 144M46 150L40 156M39 150L36 146M39 150L36 154M60 150L47 127M53 138L55 130M53 138L45 136M50 132L51 127M50 132L45 131M60 150L73 127M67 138L75 136M67 138L65 130M70 132L75 131M70 132L69 127\'/%3E%3Cpath stroke-width=\'3\' d=\'M250 165L270 165M261 165L265 169M261 165L265 161M266 165L269 168M266 165L269 162M250 165L260 182M256 175L254 180M256 175L261 176M258 179L257 183M258 179L262 180M250 165L240 182M244 175L239 176M244 175L246 180M242 179L238 180M242 179L243 183M250 165L230 165M239 165L235 161M239 165L235 169M234 165L231 162M234 165L231 168M250 165L240 148M244 155L246 150M244 155L239 154M242 151L243 147M242 151L238 150M250 165L260 148M256 155L261 154M256 155L254 150M258 151L262 150M258 151L257 147\'/%3E%3C/g%3E%3C/svg%3E")';
+    private const FLAKES_G = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 300 220\'%3E%3Cg fill=\'none\' stroke=\'%23e9cf96\' stroke-linecap=\'round\'%3E%3Cpath stroke-width=\'4\' d=\'M150 70L202 70M179 70L190 81M179 70L190 59M192 70L199 77M192 70L199 63M150 70L176 115M164 95L160 110M164 95L179 99M171 106L168 116M171 106L181 109M150 70L124 115M136 95L121 99M136 95L140 110M129 106L119 109M129 106L132 116M150 70L98 70M121 70L110 59M121 70L110 81M108 70L101 63M108 70L101 77M150 70L124 25M136 45L140 30M136 45L121 41M129 34L132 24M129 34L119 31M150 70L176 25M164 45L179 41M164 45L160 30M171 34L181 31M171 34L168 24\'/%3E%3Cpath stroke-width=\'3\' d=\'M60 150L86 150M74 150L80 156M74 150L80 144M81 150L84 154M81 150L84 146M60 150L73 173M67 162L65 170M67 162L75 164M70 168L69 173M70 168L75 169M60 150L47 173M53 162L45 164M53 162L55 170M50 168L45 169M50 168L51 173M60 150L34 150M46 150L40 144M46 150L40 156M39 150L36 146M39 150L36 154M60 150L47 127M53 138L55 130M53 138L45 136M50 132L51 127M50 132L45 131M60 150L73 127M67 138L75 136M67 138L65 130M70 132L75 131M70 132L69 127\'/%3E%3Cpath stroke-width=\'3\' d=\'M250 165L270 165M261 165L265 169M261 165L265 161M266 165L269 168M266 165L269 162M250 165L260 182M256 175L254 180M256 175L261 176M258 179L257 183M258 179L262 180M250 165L240 182M244 175L239 176M244 175L246 180M242 179L238 180M242 179L243 183M250 165L230 165M239 165L235 161M239 165L235 169M234 165L231 162M234 165L231 168M250 165L240 148M244 155L246 150M244 155L239 154M242 151L243 147M242 151L238 150M250 165L260 148M256 155L261 154M256 155L254 150M258 151L262 150M258 151L257 147\'/%3E%3C/g%3E%3C/svg%3E")';
+
     /** @var array<string,string> */
     private static array $memo = [];
 
@@ -307,7 +383,7 @@ final class SaleTemplates
         return is_string($key) && in_array($key, SuperSaleBanner::TEMPLATES, true) && isset(self::TEMPLATES[$key]);
     }
 
-    /** The family: 'm' (11.11), 'u' (National Day), 'n' (New Year), 'b' (Black Friday), or '' for Super Sale. */
+    /** The family: 'm' (11.11), 'u' (National Day), 'n' (New Year), 'w' (Winter), 'b' (Black Friday), or '' for Super Sale. */
     public static function family(string $key): string
     {
         return $key === self::DEFAULT || ! self::has($key) ? '' : $key[0];
@@ -578,7 +654,8 @@ final class SaleTemplates
 
     private static function art(string $rule): string
     {
-        return str_replace(['{CONFETTI}', '{FIREWORKS}'], [self::CONFETTI, self::FIREWORKS], $rule);
+        return str_replace(['{CONFETTI}', '{FIREWORKS}', '{SNOW_W}', '{SNOW_B}', '{FLAKES_W}', '{FLAKES_B}', '{FLAKES_G}'],
+            [self::CONFETTI, self::FIREWORKS, self::SNOW_W, self::SNOW_B, self::FLAKES_W, self::FLAKES_B, self::FLAKES_G], $rule);
     }
 
     /** @param list<string> $rules */

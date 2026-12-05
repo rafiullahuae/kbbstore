@@ -22,7 +22,7 @@ const WIDTHS = [320, 360, 390, 414, 600, 768, 900, 901, 1024, 1280, 1440, 1920];
 const SHOTS = [390, 1280];
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const results = {};
   for (const tpl of TEMPLATES) {
     execSync(`sh ${path.join(APP, 'tools', 'sot-tinker.sh')}`, { env: { ...process.env, SOT_TPL: tpl }, stdio: 'ignore' });

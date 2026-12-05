@@ -141,7 +141,7 @@ final class SuperSaleBanner
      * was) or one of the occasion templates App\Support\SaleTemplates draws.
      * The config's `template` is one of these or the default.
      */
-    public const TEMPLATES = ['super', 'm1', 'm2', 'm3', 'u1', 'u2', 'u3', 'n1', 'n2', 'n3', 'b1', 'b2', 'b3'];
+    public const TEMPLATES = ['super', 'm1', 'm2', 'm3', 'u1', 'u2', 'u3', 'n1', 'n2', 'n3', 'w1', 'w2', 'w3', 'w4', 'b1', 'b2', 'b3'];
 
     /** Every property of an element, in the order styleAttr() prints them. */
     public const PROPS = ['s', 'w', 'c', 'x', 'y', 'v'];

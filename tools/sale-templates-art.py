@@ -107,8 +107,52 @@ for y, amp, ph, col in ((10, 7, 0.0, '#00732F'), (40, 6, 1.3, '#fff'), (72, 5, 2
     layers += '<path fill="#0000002e" transform="translate(0 4)" d="%s"/><path fill="%s" d="%s"/>' % (d, col, d)
 LAYERS = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 120" preserveAspectRatio="none">' + layers + '</svg>')
 
+
+# ---------------------------------------------------------------- Winter (2.60.691)
+def snowfall(col, seed):
+    """A 300x220 tile of soft snow: dots of three sizes, fixed by the seed, so the tile is the same on every run."""
+    x, out = seed, ''
+    for i in range(34):
+        x = x * 16807 % 2147483647
+        cx = x % 300
+        x = x * 16807 % 2147483647
+        cy = x % 220
+        x = x * 16807 % 2147483647
+        rad = (1.2, 1.8, 2.6)[x % 3]
+        op = ('.55', '.75', '.95')[(x // 3) % 3]
+        out += '<circle cx="%d" cy="%d" r="%s" fill-opacity="%s"/>' % (cx, cy, rad, op)
+    return uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220"><g fill="%s">%s</g></svg>' % (col, out))
+
+
+def crystal(cx, cy, rad, sw):
+    arms = ''
+    for i in range(6):
+        a = math.pi / 3 * i
+        ca, sa = math.cos(a), math.sin(a)
+        ex, ey = cx + ca * rad, cy + sa * rad
+        arms += 'M' + r(cx) + ' ' + r(cy) + 'L' + r(ex) + ' ' + r(ey)
+        for f, l in ((.55, .3), (.8, .2)):
+            bx, by = cx + ca * rad * f, cy + sa * rad * f
+            for s in (1, -1):
+                b = a + s * math.pi / 4
+                arms += 'M' + r(bx) + ' ' + r(by) + 'L' + r(bx + math.cos(b) * rad * l) + ' ' + r(by + math.sin(b) * rad * l)
+    return '<path stroke-width="%s" d="%s"/>' % (sw, arms)
+
+
+def flakes(col):
+    """Three snow crystals for the hero's top corner: one large, two small."""
+    body = crystal(150, 70, 52, 4) + crystal(60, 150, 26, 3) + crystal(250, 165, 20, 3)
+    return uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220"><g fill="none" stroke="%s" stroke-linecap="round">%s</g></svg>' % (col, body))
+
+
+SNOW_W = snowfall('#fff', 7)
+SNOW_B = snowfall('#9fbfe0', 11)
+FLAKES_W = flakes('#fff')
+FLAKES_B = flakes('#a9c4e2')
+FLAKES_G = flakes('#e9cf96')
+
 if __name__ == '__main__':
-    for name in ('FIREWORKS', 'CONFETTI', 'CITY_A', 'CITY_B', 'CITY_C', 'LAYERS'):
+    for name in ('FIREWORKS', 'CONFETTI', 'CITY_A', 'CITY_B', 'CITY_C', 'LAYERS', 'SNOW_W', 'SNOW_B', 'FLAKES_W', 'FLAKES_B', 'FLAKES_G'):
         v = globals()[name]
         assert '\\' not in v and '"' not in v[5:-2]
         print("    public const %s = '%s';\n" % (name, v.replace("'", "\\'")))
