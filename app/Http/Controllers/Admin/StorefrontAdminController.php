@@ -189,6 +189,15 @@ class StorefrontAdminController extends Controller
                 : null;
         }
 
+        // (Lane MBB) A brand, likewise, only once it HAS a sale banner.
+        if ($page['kind'] === 'brand' && $page['model'] instanceof Brand) {
+            $all = app(\App\Services\SettingsService::class)->all();
+
+            return \App\Support\BrandSaleBanner::config($all, (int) $page['model']->getKey()) !== null
+                ? \App\Support\BrandSaleBanner::editorContext($all, $page['model'], $request)
+                : null;
+        }
+
         return null;
     }
 

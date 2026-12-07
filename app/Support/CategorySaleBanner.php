@@ -87,7 +87,19 @@ final class CategorySaleBanner
     /** Every stored entry, as stored: [id => raw config]. Read off the settings map: no query. */
     public static function stored(array $all): array
     {
-        $raw = $all[self::KEY] ?? null;
+        return self::storedUnder($all, self::KEY);
+    }
+
+    /**
+     * (Lane MBB) The same reading for any id-keyed sale-banner row -- here
+     * `category_sale_banners`, and BrandSaleBanner's `brand_sale_banners`.
+     * Only positive integer ids with an array config survive.
+     *
+     * @return array<int,array>
+     */
+    public static function storedUnder(array $all, string $key): array
+    {
+        $raw = $all[$key] ?? null;
         if (! is_array($raw)) {
             return [];
         }

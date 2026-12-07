@@ -500,19 +500,33 @@ class BrandController extends Controller
         $banner = \App\Support\PageBanner::forModel($brand, $brand->t('name'));
         $hero = self::hero($layout->get('brand_hero'));
 
+        /*
+         * THE BRAND SALE BANNER (Lane MBB): the Medicube sale banner and gifts
+         * strip on a brand that has one of its own (the owner, 7 December: "i
+         * need the same banner on .../brands/medicube/ medicube brand too").
+         * It takes the brand header's place -- panel, hero, page banner and
+         * title header -- as on the category page. Null, and the page exactly
+         * as it was, for every brand without an entry: read off the settings
+         * map the request already holds, so no query unless it is on and its
+         * gifts row asks FreeGifts for its photos (the category banner's one).
+         */
+        $saleBanner = \App\Support\BrandSaleBanner::view(app(\App\Services\SettingsService::class)->all(), $brand, $request);
+        $plain = $saleBanner === null;
+
         return view('store.brands', [
+            'saleBanner' => $saleBanner,
             // Lane BR4: under the Panel the banner is not drawn on its own --
             // its picture is the panel's background (BrandPanel::forBrand), so
             // there is one header, one <h1> and no second banner.
-            'banner' => $hero === 'panel' ? null : $banner,
+            'banner' => $hero === 'panel' || ! $plain ? null : $banner,
             // The old shop's title header for this brand, when its import
             // carried a banner and the owner's own banner is off. (Lane PT)
             // Not under the Panel header, which draws the banner itself.
-            'titleHeader' => $hero === 'panel' ? null : \App\Support\TitleHeader::forModel($brand, (string) $brand->t('name'), $banner, true),
+            'titleHeader' => $hero === 'panel' || ! $plain ? null : \App\Support\TitleHeader::forModel($brand, (string) $brand->t('name'), $banner, true),
             // Lane BR2: the Panel header, resolved off the row already loaded
             // and the settings map -- no query. Lane BR4: with the page
             // banner, whose picture it draws when the brand has one.
-            'brandPanel' => $hero === 'panel' ? \App\Support\BrandPanel::forBrand($brand, $layout->all(), $banner) : null,
+            'brandPanel' => $hero === 'panel' && $plain ? \App\Support\BrandPanel::forBrand($brand, $layout->all(), $banner) : null,
             'seoCtx' => $this->seoCtx($brand, $banner, $products, $page, $perPage),
             // The pager under the grid (Lane PR). See partials/listing-pager.
             'page' => $page,
