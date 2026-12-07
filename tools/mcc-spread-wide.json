@@ -1,0 +1,18 @@
+{
+ "kbb-medicube-banner-wide": {
+  "size": [1760, 400],
+  "items": [
+   {"p": "one-day-exosome-shot-pore-ampoule-2000", "cx": 330, "base": 380, "h": 285, "shade": 0.98, "strip": 1},
+   {"p": "pdrn-pink-collagen-glow-jelly-mist-serum", "cx": 640, "base": 378, "h": 330, "shade": 0.97, "rect": [0, 150, 2]},
+   {"p": "vanilla-pistachio-deodorant", "cx": 1210, "base": 380, "h": 275, "strip": 1, "lift": 30, "rot": -7},
+   {"p": "coconut-rose-deodrant-83g", "cx": 1480, "base": 382, "h": 265, "shade": 0.98, "strip": 1},
+   {"p": "age-r-booster-pro-x2-pink", "cx": 790, "base": 392, "h": 388},
+   {"p": "vita-a-retinal-volume-booster-serum-15ml", "cx": 140, "base": 392, "h": 300, "strip": 1, "rot": 8},
+   {"p": "pdrn-pink-cica-soothing-toner", "cx": 480, "base": 394, "h": 250, "rect": [0, 108, 3]},
+   {"p": "kojic-acid-turmeric-niacinamide-serum", "cx": 935, "base": 395, "h": 262, "strip": 1},
+   {"p": "age-r-glutathione-glow-capsule-facial-cream", "cx": 1050, "base": 397, "h": 112, "strip": 1},
+   {"p": "pdrn-hydrating-uv-serum", "cx": 1640, "base": 396, "h": 270},
+   {"p": "kojic-acid-turmeric-vita-eye-gel-serum", "cx": 1340, "base": 397, "h": 225, "strip": 1}
+  ]
+ }
+}

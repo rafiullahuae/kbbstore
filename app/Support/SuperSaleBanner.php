@@ -141,7 +141,7 @@ final class SuperSaleBanner
      * was) or one of the occasion templates App\Support\SaleTemplates draws.
      * The config's `template` is one of these or the default.
      */
-    public const TEMPLATES = ['super', 'm1', 'm2', 'm3', 'u1', 'u2', 'u3', 'n1', 'n2', 'n3', 'w1', 'w2', 'w3', 'w4', 'b1', 'b2', 'b3'];
+    public const TEMPLATES = ['super', 'm1', 'm2', 'm3', 'u1', 'u2', 'u3', 'n1', 'n2', 'n3', 'w1', 'w2', 'w3', 'w4', 'b1', 'b2', 'b3', 'c1'];
 
     /** Every property of an element, in the order styleAttr() prints them. */
     public const PROPS = ['s', 'w', 'c', 'x', 'y', 'v'];
@@ -894,6 +894,20 @@ final class SuperSaleBanner
 
         $cls = 'ssb-shm-'.$shape('m');
         $cls .= $d === null ? ' ssb-shd-'.$shape('d') : ' ssb-mode-rect'.($c['fit_d'] === 'contain' ? ' ssb-fit-contain' : '');
+
+        // (Lane MCC) A template that draws its pictures wider than the banner's
+        // own boxes says how wide (a constant), and its computer spread offers
+        // its original too: an 800w copy is soft on a 2x screen at ~640px.
+        // Every other banner gets exactly the attributes it had.
+        $sizes = SaleTemplates::PICTURE_SIZES[$c['template']] ?? null;
+        if ($sizes !== null) {
+            $m['sizes'] = $sizes['m'];
+            if ($d !== null) {
+                $wide = ImageVariants::detailSrcsetFor($d['url']);
+                $d['srcset'] = $wide !== '' ? $wide : $d['srcset'];
+                $d['sizes'] = $sizes['d'];
+            }
+        }
 
         return ['m' => $m, 'd' => $d, 'two' => $d !== null, 'cls' => $cls];
     }

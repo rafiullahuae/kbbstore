@@ -1,0 +1,27 @@
+{
+ "kbb-medicube-banner-wide": {
+  "size": [1500, 460],
+  "items": [
+   {"p": "pdrn-pink-collagen-glow-jelly-mist-serum", "cx": 650, "base": 436, "h": 360, "shade": 0.97, "rect": [0, 150, 2]},
+   {"p": "one-day-exosome-shot-pore-ampoule-2000", "cx": 395, "base": 438, "h": 320, "shade": 0.98, "strip": 1},
+   {"p": "vanilla-pistachio-deodorant", "cx": 1130, "base": 440, "h": 300, "strip": 1, "lift": 34, "rot": -7},
+   {"p": "pdrn-hydrating-uv-serum", "cx": 1300, "base": 446, "h": 300},
+   {"p": "age-r-booster-pro-x2-pink", "cx": 780, "base": 450, "h": 440},
+   {"p": "vita-a-retinal-volume-booster-serum-15ml", "cx": 250, "base": 452, "h": 330, "strip": 1, "rot": 8},
+   {"p": "pdrn-pink-cica-soothing-toner", "cx": 520, "base": 454, "h": 270, "rect": [0, 108, 3]},
+   {"p": "kojic-acid-turmeric-niacinamide-serum", "cx": 915, "base": 455, "h": 285, "strip": 1},
+   {"p": "age-r-glutathione-glow-capsule-facial-cream", "cx": 1010, "base": 457, "h": 120, "strip": 1}
+  ]
+ },
+ "kbb-medicube-banner-phone": {
+  "size": [760, 900],
+  "items": [
+   {"p": "pdrn-pink-collagen-glow-jelly-mist-serum", "cx": 470, "base": 820, "h": 590, "shade": 0.97, "rect": [0, 150, 2]},
+   {"p": "one-day-exosome-shot-pore-ampoule-2000", "cx": 150, "base": 830, "h": 470, "shade": 0.98, "strip": 1},
+   {"p": "age-r-booster-pro-x2-pink", "cx": 345, "base": 862, "h": 840},
+   {"p": "vita-a-retinal-volume-booster-serum-15ml", "cx": 600, "base": 862, "h": 500, "strip": 1, "rot": -8},
+   {"p": "pdrn-pink-cica-soothing-toner", "cx": 205, "base": 885, "h": 400, "rect": [0, 108, 3]},
+   {"p": "kojic-acid-turmeric-niacinamide-serum", "cx": 480, "base": 890, "h": 380, "strip": 1}
+  ]
+ }
+}
