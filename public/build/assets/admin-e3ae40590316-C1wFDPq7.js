@@ -297,7 +297,51 @@
     var sb = data.sale_banner;
     if (!sb) return '<p class="pbs-help">This server does not have the live Super Sale banner yet.</p>';
     return '<p class="pbs-sub" style="margin-top:0">The live banner at the top of <a href="' + esc(sb.url) + '" target="_blank" rel="noopener">/super-sale/</a> (and <a href="' + esc(sb.url_ar) + '" target="_blank" rel="noopener">/ar/super-sale/</a>), in the place of the header picture. The same controls are on the page itself: open it signed in and press <b>Edit banner</b>.</p>'
-      + '<div data-pbs-ssbhost style="margin-top:12px"><div class="pbs-empty">Loading the banner controls…</div></div>';
+      + '<div data-pbs-ssbhost style="margin-top:12px"><div class="pbs-empty">Loading the banner controls…</div></div>'
+      + csbList();
+  }
+
+  /* (Lane MCB) Category sale banners: the same banner on a category page,
+     each with its own config (App\Support\CategorySaleBanner). Edited on the
+     page itself -- open it signed in and press Edit banner. Every name and
+     address is escaped; the address is the server's own. */
+  function csbList() {
+    var rows = Array.isArray(data.category_sale_banners) ? data.category_sale_banners : [];
+    var body = rows.length
+      ? '<ul style="margin:6px 0 0;padding-inline-start:18px">' + rows.map(function (r) {
+          return '<li><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.name) + '</a> · ' + esc(r.template) + ' · ' + (r.on ? '<b>On</b>' : 'Off') + '</li>';
+        }).join('') + '</ul>'
+      : '<p class="pbs-help" style="margin:6px 0 0">None yet.</p>';
+    var add = Array.isArray(data.category_sale_addable) ? data.category_sale_addable : [];
+    return '<div class="pbs-card" style="margin-top:14px"><div class="pbs-title">Category sale banners</div>'
+      + '<p class="pbs-sub">This banner, gifts strip included, on a category page, with its own words, template and pictures. To change one, open the category page signed in and press <b>Edit banner</b> (top-left of the banner).</p>'
+      + body
+      + (add.length ? '<div class="pbs-actions" style="margin-top:10px"><select data-pbs-csbpick aria-label="Category"><option value="">Add one to a category…</option>'
+        + add.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('')
+        + '</select><button type="button" class="pbs-btn" data-pbs-csbadd' + (csbBusy ? ' disabled' : '') + '>' + (csbBusy ? 'Adding…' : 'Add') + '</button></div>'
+        + '<p class="pbs-help">Starts as this banner with your Super Sale coupon, on. Then open the category page and press Edit banner to make it its own.</p>' : '')
+      + '</div>';
+  }
+
+  var csbBusy = false;
+  async function csbAdd() {
+    var pick = document.querySelector('[data-pbs-csbpick]');
+    var id = pick ? String(pick.value) : '';
+    if (csbBusy || !/^[1-9]\d{0,9}$/.test(id) || !data || !data.sale_banner) return;
+    csbBusy = true; render();
+    try {
+      var opts = { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': cookie('XSRF-TOKEN') }, credentials: 'same-origin',
+        body: JSON.stringify({ super_sale_banner: { on: true, code: String(data.sale_banner.config.code || '') } }) };
+      var r = await fetch(root() + '/admin-api/page-banners?category=' + id, opts);
+      var body = null; try { body = await r.json(); } catch (e) {}
+      if (!r.ok) { say((body && (body.message || body.error)) || 'The sale banner could not be added.'); return; }
+      say('Added. Open the category page and press Edit banner.');
+    } catch (e) {
+      say('The sale banner could not be added.');
+    } finally {
+      csbBusy = false;
+      load();
+    }
   }
 
   function mountSsb() {
@@ -407,6 +451,7 @@
     if (e.target.closest('[data-pbs-reload]')) { load(); return; }
     if (e.target.closest('[data-pbs-copyorder]')) { copyOrder('copy'); return; }
     if (e.target.closest('[data-pbs-clearorder]')) { copyOrder('clear'); return; }
+    if (e.target.closest('[data-pbs-csbadd]')) { csbAdd(); return; }
     if (!data) return;
     var x = b();
     if ((el = e.target.closest('[data-pbs-pickb]'))) { cur = Number(el.getAttribute('data-pbs-pickb')); render(); return; }

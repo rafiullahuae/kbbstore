@@ -40,6 +40,12 @@ class PageBannersApiController extends Controller
         // (Lane SSB) The on-page "Edit banner" saves the Super Sale banner
         // alone, through this same endpoint and capability.
         if (! $request->exists('banners') && $request->exists('super_sale_banner')) {
+            // (Lane MCB) ?category=<id>: that category's own sale banner, from
+            // the same editor on its page. Same capability, same cleaner.
+            if ($request->query->has('category')) {
+                return $this->saveCategorySaleBanner($request);
+            }
+
             return $this->saveSaleBanner($request);
         }
 
@@ -174,6 +180,10 @@ class PageBannersApiController extends Controller
             'devices' => array_map(static fn (string $v, string $l): array => ['value' => $v, 'label' => $l], array_keys(PageBanners::DEVICES), PageBanners::DEVICES),
             'super_sale' => $this->superSale(),
             'sale_banner' => $this->saleBanner(),
+            // (Lane MCB) Which categories carry a sale banner of their own:
+            // one query, on this screen only.
+            'category_sale_banners' => \App\Support\CategorySaleBanner::listing($this->settings->all()),
+            'category_sale_addable' => \App\Support\CategorySaleBanner::addable($this->settings->all()),
         ];
     }
 
@@ -206,6 +216,55 @@ class PageBannersApiController extends Controller
     }
 
     /**
+     * (Lane MCB) POST /admin-api/page-banners?category=<id> with only
+     * `super_sale_banner`: one category's sale banner (App\Support\
+     * CategorySaleBanner), saved into `category_sale_banners` under that id
+     * and no other. All or nothing, and every check the Super Sale banner's
+     * save makes. A category that does not exist, a malformed id, or one more
+     * category than CategorySaleBanner::MAX is refused and nothing is written.
+     */
+    private function saveCategorySaleBanner(Request $request): JsonResponse
+    {
+        $raw = $request->query('category');
+        $category = is_string($raw) && preg_match('/^[1-9]\d{0,9}$/', $raw) === 1
+            ? Category::query()->find((int) $raw)
+            : null;
+
+        if (! $category instanceof Category) {
+            return response()->json(['ok' => false, 'error' => 'Unknown category.', 'message' => 'Unknown category.'], 422);
+        }
+
+        $data = $request->validate(['super_sale_banner' => ['required', 'array']]);
+        [$clean, $rejected] = $this->cleanSaleBanner($data['super_sale_banner'], 'Sale banner');
+
+        $id = (int) $category->getKey();
+        $all = $this->settings->all();
+        $map = \App\Support\CategorySaleBanner::stored($all);
+
+        if (! isset($map[$id]) && count($map) >= \App\Support\CategorySaleBanner::MAX) {
+            $rejected['category'] = 'at most '.\App\Support\CategorySaleBanner::MAX.' categories can have a sale banner';
+        }
+
+        if ($rejected !== []) {
+            return response()->json([
+                'ok' => false,
+                'error' => 'Not saved — check: '.implode(', ', array_unique(array_values($rejected))),
+                'message' => 'Not saved — check: '.implode(', ', array_unique(array_values($rejected))),
+                'rejected' => array_keys($rejected),
+            ], 422);
+        }
+
+        $map[$id] = $clean;
+        ksort($map);
+        $this->settings->set(\App\Support\CategorySaleBanner::KEY, $map);
+
+        return response()->json([
+            'ok' => true,
+            'sale_banner' => \App\Support\CategorySaleBanner::editorContext($this->settings->all(), $category, $request),
+        ]);
+    }
+
+    /**
      * The banner as it will be stored, and what was refused. Two checks only
      * the server can make, both on save so the page spends nothing on them:
      * the coupon code must be one of this shop's coupons (a public page never
@@ -215,16 +274,16 @@ class PageBannersApiController extends Controller
      *
      * @return array{0: array, 1: array<string,string>}
      */
-    private function cleanSaleBanner(array $in): array
+    private function cleanSaleBanner(array $in, string $name = 'Super Sale banner'): array
     {
         [$clean, $bad] = SuperSaleBanner::sanitize($in, true);
         $rejected = [];
         foreach ($bad as $k => $label) {
-            $rejected['super_sale_banner.'.$k] = 'Super Sale banner: '.$label;
+            $rejected['super_sale_banner.'.$k] = $name.': '.$label;
         }
 
         if ($clean['code'] !== '' && ! \App\Models\Coupon::query()->code($clean['code'])->exists()) {
-            $rejected['super_sale_banner.code'] = 'Super Sale banner: coupon code '.$clean['code'].' is not one of this shop\'s coupons';
+            $rejected['super_sale_banner.code'] = $name.': coupon code '.$clean['code'].' is not one of this shop\'s coupons';
         }
 
         $clean['alpha'] = [];

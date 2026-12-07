@@ -384,14 +384,16 @@ function drawHeaderPill(ph) {
  */
 function drawSaleBannerPill(sb) {
     const banner = document.querySelector('.kbb-ssb[data-ssb]');
-    const host = banner ? banner.parentNode : (document.querySelector('.kbb-ph>picture.kbb-ph-i')?.parentNode || document.querySelector('[data-kbb-ph]'));
+    // (Lane MCB) A category page with no banner yet: beside its breadcrumb.
+    const anchor = typeof sb.anchor === 'string' && sb.anchor ? document.querySelector(sb.anchor) : null;
+    const host = banner ? banner.parentNode : (document.querySelector('.kbb-ph>picture.kbb-ph-i')?.parentNode || document.querySelector('[data-kbb-ph]') || anchor?.parentNode);
     if (!host) return;
 
     const pill = h('button', {
         type: 'button',
         class: 'kbb-qe-pill kbb-qe-pill--start',
         'aria-haspopup': 'dialog',
-        'aria-label': 'Edit the Super Sale banner',
+        'aria-label': `Edit the ${typeof sb.label === 'string' && sb.label ? sb.label : 'Super Sale banner'}`,
         onclick: () => {
             import('./super-sale-banner-editor.js')
                 .then((m) => m.openPanel(sb, state.ctx.csrf, pill, toast))

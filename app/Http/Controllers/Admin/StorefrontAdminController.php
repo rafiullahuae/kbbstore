@@ -158,10 +158,38 @@ class StorefrontAdminController extends Controller
             'categoryheader' => $catHeader && $page['kind'] === 'category' && $page['model'] instanceof Category
                 ? CategoryHeaderApiController::editorContext($page['model'])
                 : null,
-            'salebanner' => $saleBanner && ($page['key'] ?? '') === 'collection:super-sale'
-                ? \App\Support\SuperSaleBanner::editorContext(app(\App\Services\SettingsService::class)->all(), $request)
-                : null,
+            'salebanner' => $saleBanner ? $this->saleBannerContext($page, $request) : null,
         ])->withCookie(StorefrontAdminHint::refresh($request));
+    }
+
+    /**
+     * "Edit banner" (Lane SSB, Lane MCB): /super-sale/'s live banner on
+     * /super-sale/, and a category's own sale banner on a category page
+     * (App\Support\CategorySaleBanner) that has one -- except one whose
+     * custom header area is on, which draws no sale banner. Null everywhere else. The caller has
+     * already checked pagebanners.manage.
+     *
+     * @param  array{kind:string, model:mixed, key?:string}  $page
+     */
+    private function saleBannerContext(array $page, Request $request): ?array
+    {
+        if (($page['key'] ?? '') === 'collection:super-sale') {
+            return \App\Support\SuperSaleBanner::editorContext(app(\App\Services\SettingsService::class)->all(), $request);
+        }
+
+        // A category only once it HAS a sale banner (added in Pages → Page
+        // banners → Super Sale banner → Category sale banners), so every other
+        // category page's tools are exactly as they were.
+        if ($page['kind'] === 'category' && $page['model'] instanceof Category
+            && (\App\Support\TitleHeader::sanitizeStyle($page['model']->getAttribute('header_style'))['mode'] ?? null) !== 'custom') {
+            $all = app(\App\Services\SettingsService::class)->all();
+
+            return \App\Support\CategorySaleBanner::config($all, (int) $page['model']->getKey()) !== null
+                ? \App\Support\CategorySaleBanner::editorContext($all, $page['model'], $request)
+                : null;
+        }
+
+        return null;
     }
 
     /**

@@ -152,8 +152,11 @@
     @if ($crumbShop ?? null){{-- (Lane BC) A category: Home / Shop / [parents /] this category, each step a link
      but the last, which is this page -- the trail its BreadcrumbList gives Google.
      /shop/ and search keep their trail. --}}<nav class="crumb" aria-label="{{ __('store.breadcrumb.label') }}"><a href="{{ \App\Support\Url::to('/') }}"><b>{{ __('store.breadcrumb.home') }}</b></a> / <a href="{{ $crumbShop }}">{{ __('store.breadcrumb.shop') }}</a> / @foreach (($crumbParents ?? []) as $cp)<a href="{{ $cp['url'] }}">{{ $cp['name'] }}</a> / @endforeach<span aria-current="page">{{ $crumb }}</span></nav>@else<div class="crumb"><b>{{ __('store.breadcrumb.home') }}</b> / @foreach (($crumbParents ?? []) as $cp)<a href="{{ $cp['url'] }}">{{ $cp['name'] }}</a> / @endforeach{{ $crumb }}</div>@endif
+{{-- (Lane MCB) A category's sale banner: /super-sale/'s live banner and gifts strip (App\Support\CategorySaleBanner), in the picture header's place, with the page's <h1> clipped to a pixel as /super-sale/'s is. At column 0 so a category without one prints byte for byte as before. --}}@if ($saleBanner ?? null)
+<style id="kbb-csb-css">{!! \App\Support\CategorySaleBanner::CSS !!}</style><h1 class="kbb-csb-h">{{ $title }}</h1><div class="kbb-csbw">@include('partials.super-sale-banner', ['ssb' => $saleBanner])</div>
+@endif
 
-    @unless (($banner ?? null) || ($titleHeader ?? null) || ($catPanel ?? null))
+    @unless (($banner ?? null) || ($titleHeader ?? null) || ($catPanel ?? null) || ($saleBanner ?? null))
         <div class="eyebrow">{{ __('store.shop.eyebrow') }}</div>
         <h1 class="ptitle">{{ $title }}</h1>
 {{-- No generic line under a one-brand listing's name (2.60.346). The directives

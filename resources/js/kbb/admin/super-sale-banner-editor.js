@@ -605,11 +605,15 @@ const CSS = '@media (min-width:1100px){html.ssb-ed-open body{margin-inline-end:4
 
 let openPanelState = null;
 
+// (Lane MCB) A category's sale banner keeps its own draft (ctx.draft_key,
+// "kbb_ssb_draft_c<id>"), so an unsaved Super Sale draft never opens on
+// /collections/medicube/ and the other way round.
+let draftKey = DRAFT_KEY;
 function readDraft() {
-    try { const v = window.localStorage.getItem(DRAFT_KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+    try { const v = window.localStorage.getItem(draftKey); return v ? JSON.parse(v) : null; } catch (e) { return null; }
 }
 function writeDraft(c) {
-    try { if (c) window.localStorage.setItem(DRAFT_KEY, JSON.stringify(c)); else window.localStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage blocked: the draft lives until the tab closes */ }
+    try { if (c) window.localStorage.setItem(draftKey, JSON.stringify(c)); else window.localStorage.removeItem(draftKey); } catch (e) { /* storage blocked: the draft lives until the tab closes */ }
 }
 
 /**
@@ -618,6 +622,8 @@ function writeDraft(c) {
  */
 export function openPanel(ctx, csrf, opener, toast) {
     if (openPanelState) return;
+    draftKey = typeof ctx.draft_key === 'string' && /^kbb_ssb_draft_c\d+$/.test(ctx.draft_key) ? ctx.draft_key : DRAFT_KEY;
+    const label = typeof ctx.label === 'string' && ctx.label ? ctx.label : 'Super Sale banner';
     if (!document.getElementById('kbb-ssb-ed-css')) {
         const st = document.createElement('style');
         st.id = 'kbb-ssb-ed-css';
@@ -635,7 +641,9 @@ export function openPanel(ctx, csrf, opener, toast) {
     const hadBanner = !!current;
     if (!current) {
         current = h('div', { 'data-ssb-holder': '' });
-        const at = document.querySelector('[data-kbb-ph] > nav') || document.querySelector('.kbb-home .sec > .wrap > *');
+        // A category page (Lane MCB) names its own place: after its breadcrumb.
+        const at = (typeof ctx.anchor === 'string' && ctx.anchor ? document.querySelector(ctx.anchor) : null)
+            || document.querySelector('[data-kbb-ph] > nav') || document.querySelector('.kbb-home .sec > .wrap > *');
         if (at) at.after(current);
         else document.querySelector('.kbb-home')?.prepend(current);
     }
@@ -659,14 +667,14 @@ export function openPanel(ctx, csrf, opener, toast) {
         type: 'button', 'aria-pressed': String(k === current()), text: l,
         onclick: (e) => { set(k); e.currentTarget.parentNode.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(Object.keys(options)[i] === current()))); redraw(); preview(); },
     })));
-    const panel = h('aside', { class: 'ssb-ed', role: 'dialog', 'aria-label': 'Edit the Super Sale banner' },
-        h('div', { class: 'ssb-ed-head' }, h('b', { text: 'Super Sale banner' }), h('button', { type: 'button', class: 'ssb-ed-x', 'aria-label': 'Close', text: '×', onclick: () => close() })),
+    const panel = h('aside', { class: 'ssb-ed', role: 'dialog', 'aria-label': `Edit the ${label}` },
+        h('div', { class: 'ssb-ed-head' }, h('b', { text: label }), h('button', { type: 'button', class: 'ssb-ed-x', 'aria-label': 'Close', text: '×', onclick: () => close() })),
         h('div', { class: 'ssb-ed-bar' },
             seg(LANGS, () => st.lang, (v) => { st.lang = v; }),
             seg(DEVS, () => st.dev, (v) => { st.dev = v; })),
         scroll,
         h('div', { class: 'ssb-ed-foot' }, msg, saveBtn, discardBtn,
-            h('small', { class: 'ssb-ed-help', text: 'Also in the console: Pages › Page banners › Super Sale banner.' })));
+            h('small', { class: 'ssb-ed-help', text: ctx.target ? 'Listed in the console: Pages › Page banners › Super Sale banner › Category sale banners.' : 'Also in the console: Pages › Page banners › Super Sale banner.' })));
 
     const headers = () => ({ 'X-CSRF-TOKEN': st.token });
 
@@ -722,7 +730,7 @@ export function openPanel(ctx, csrf, opener, toast) {
         msg.textContent = 'Saved. It is on the shop now.';
         redraw();
         preview();
-        if (toast) toast('Super Sale banner saved.');
+        if (toast) toast(`${label} saved.`);
     }
 
     function discard() {

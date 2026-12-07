@@ -791,8 +791,19 @@ final class SuperSaleBanner
      */
     public static function view(array $all, ?Request $request): ?array
     {
-        $c = self::config($all);
+        return self::viewOf(self::config($all), $request);
+    }
 
+    /**
+     * (Lane MCB) What a banner draws from ONE cleaned config -- /super-sale/'s
+     * through view(), a category's through CategorySaleBanner::view(). One
+     * code path, so a category banner is this banner, byte for byte.
+     *
+     * @param  array<string,mixed>  $c  a config as config() / sanitize() return it
+     * @return array<string,mixed>|null
+     */
+    public static function viewOf(array $c, ?Request $request): ?array
+    {
         if (! $c['on']) {
             return null;
         }

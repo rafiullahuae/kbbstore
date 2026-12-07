@@ -309,6 +309,26 @@ class ShopController extends Controller
         }
 
         /*
+         * THE CATEGORY SALE BANNER (Lane MCB): /super-sale/'s live banner and
+         * gifts strip on a category that has one of its own (the owner, 7
+         * December: "i need the medicube banner, same like we have on super
+         * sale page, along with the gifts strip"). It takes the category's
+         * picture header's place, as it takes the header picture's on
+         * /super-sale/. Null -- and the page exactly as it was -- for every
+         * category without an entry: read off the settings map the request
+         * has already loaded, so no query unless it is on and its gifts row
+         * asks FreeGifts for its photos (one query, the Super Sale banner's).
+         */
+        $saleBanner = $category && $categoryHeader === null
+            ? \App\Support\CategorySaleBanner::view(app(\App\Services\SettingsService::class)->all(), $category, $request)
+            : null;
+
+        if ($saleBanner !== null) {
+            $titleHeader = null;
+            $catPanel = null;
+        }
+
+        /*
          * A ONE-BRAND LISTING IS NAMED FOR ITS BRAND.              (2.60.346)
          *
          * The owner, on /shop/?filter_brands=celimax: "it showin one default
@@ -434,8 +454,9 @@ class ShopController extends Controller
             'filtersM' => $filtersM,
             // Under the category banner the Catalog banner is not drawn on its
             // own -- its picture is the panel's background (Lane CB).
-            'banner' => $catPanel === null ? $banner : null,
+            'banner' => $catPanel === null && $saleBanner === null ? $banner : null,
             'titleHeader' => $titleHeader,
+            'saleBanner' => $saleBanner,
             'catPanel' => $catPanel,
             'categoryHeader' => $categoryHeader,
             /*
