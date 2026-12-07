@@ -37,8 +37,9 @@ export function render(S, el) {
 }
 export async function load(S) {
   const need = [];
-  if (!S.cache.has('|research')) need.push(api('/api/brain/x/research').catch(() => ({ notes: [] })).then((x) => S.cache.set('|research', x)));
-  if (!S.cache.has('|trending')) need.push(api('/api/brain/x/trending').catch(() => ({ items: [] })).then((x) => S.cache.set('|trending', x)));
+  // a failed read is not kept as "no notes": the screen says why, with Try again (main.js)
+  if (!S.cache.has('|research')) need.push(api('/api/brain/x/research').then((x) => S.cache.set('|research', x || { notes: [] })));
+  if (!S.cache.has('|trending')) need.push(api('/api/brain/x/trending').then((x) => S.cache.set('|trending', x || { items: [] })));
   if (!need.length) return false;
   await Promise.all(need);
   return location.hash.startsWith('#/research');

@@ -27,9 +27,16 @@ export function cloudLine() {
   if (n) h += `<div class="cc-req cloud" data-cloud-busy><span class="cc-ico">☁️</span><div><b>${esc(tt(`${n} ads are being made in the cloud`, `${n} إعلانات قيد الإنشاء في السحابة`))}</b><br><span class="small muted">${esc(tt('On your Max plan, even while this Mac is closed. They come back here when they are ready.', 'على باقة Max، حتى وجهازكِ مغلق. تعود هنا عندما تجهز.'))}</span></div></div>`;
   for (const x of back.slice(0, 2)) {
     const local = x.kind === 'local_done';
-    h += `<div class="cc-req cloud done ${local ? 'local' : ''}" ${local ? 'data-local-done' : 'data-cloud-done'}><span class="cc-ico">${local ? '💻' : '☁️'}</span><div><span class="chip acc">${esc(local ? tt('Made by Claude Code on this Mac', 'صنعها Claude Code على هذا الجهاز') : tt('Made in the cloud on your Max plan', 'صُنعت في السحابة على باقة Max'))}</span><br><span class="small">${txt(ar ? x.body_ar : x.body)}</span></div><div class="row"><a class="btn small" href="#/creatives">${esc(tt('Review', 'راجعي'))}</a>${xBtn(x)}</div></div>`;
+    h += `<div class="cc-req cloud done ${local ? 'local' : ''}" ${local ? 'data-local-done' : 'data-cloud-done'}><span class="cc-ico">${local ? '💻' : '☁️'}</span><div><span class="chip acc">${esc(local ? tt('Made by Claude Code on this Mac', 'صنعها Claude Code على هذا الجهاز') : tt('Made in the cloud on your Max plan', 'صُنعت في السحابة على باقة Max'))}</span><br><span class="small">${txt(ar ? x.body_ar : x.body)}</span></div><div class="row"><a class="btn small" data-review href="${esc(reviewHref(x))}">${esc(tt('Review', 'راجعي'))}</a>${xBtn(x)}</div></div>`;
   }
   return h;
+}
+
+// reviewHref: Review on "Made by Claude Code on this Mac" / "Made in the cloud" opens Creatives → Made with Claude on
+// THAT request's ads (screens/creatives.js reads tab= and req=). It was "#/creatives": the Images tab, where the ads
+// the notice names are not (the owner, 7 Dec 2026: "i can't see the creatives when i click").
+export function reviewHref(x) {
+  return '#/creatives?tab=claude' + (x && x.request ? '&req=' + encodeURIComponent(x.request) : '');
 }
 
 // Claude Code on this Mac (engine/claudecode.go): the request's live line instead of needing Start.

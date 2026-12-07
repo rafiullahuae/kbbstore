@@ -8,6 +8,7 @@ import { score, shipDesign } from '../creative/quality.js';
 import { generateBackground } from '../creative/gen-ui.js';
 import { openCreate } from '../create/create.js';
 import { repriceCard, wireRepriceCard } from '../create/reprice.js';
+import { CS } from '../create/banner.js';
 
 let tab = 'images', langF = 'all', busy = '';
 const thumbs = new Map();
@@ -16,7 +17,19 @@ let lastMotion = null;
 const TPL = Object.assign({ clean: FAMILY_LABELS.hero }, FAMILY_LABELS);
 const still = () => location.hash.startsWith('#/creatives');
 
+// Review on a "ready" notice links here as #/creatives?tab=claude&req=<request id> (create/banner.js reviewHref): the
+// Made with Claude tab, that request's session marked and opened. Read once, then the address is plain again.
+let want = '';
+function fromHash() {
+  const q = new URLSearchParams((location.hash.split('?')[1]) || '');
+  if (!q.has('tab') && !q.has('req')) return;
+  if (['images', 'motion', 'claude'].includes(q.get('tab'))) tab = q.get('tab');
+  want = q.get('req') || '';
+  try { history.replaceState(null, '', '#/creatives'); } catch {}
+}
+
 export function render(S, el) {
+  fromHash();
   const designs = S.cache.get(`${getAccount()}|designs`);
   const lib = S.cache.get(`${getAccount()}|creatives`);
   el.innerHTML = `<div class="page"><div class="page-h"><div><h1>${esc(tt('Creatives', 'الإعلانات'))}</h1><p>${esc(tt('Every idea ships as an Arabic + English pair in 1:1, 4:5 and 9:16. Original art from the shop\'s own photos.', 'كل فكرة بنسختين عربية وإنجليزية بثلاثة مقاسات، من صور المتجر نفسها.'))}</p></div>
@@ -204,14 +217,22 @@ function madeWithClaude(S, v) {
       <p class="small muted" style="margin:4px 0 0">${txt(d0.headline || '')}</p></div>`; }).join('')}</div>`;
   wireRepriceCard(v, () => { const id = getAccount(); S.cache.delete(`${id}|ccsessions`); S.cache.delete(`${id}|creatives`); S.cache.delete(`${id}|designs`); dropList('creatives'); });
   v.querySelectorAll('[data-sess]').forEach((n) => { n.onclick = () => openCreate({ session: ss.find((s) => s.id === n.dataset.sess) }); n.onkeydown = (e) => { if (e.key === 'Enter') n.click(); }; });
+  if (want) { // from Review: that request's session(s), marked; the newest opened with its ads
+    const req = ((CS.view && CS.view.requests) || []).find((r) => r.id === want);
+    const hit = ss.filter((s) => s.request_id === want || (req && req.session_id && s.id === req.session_id));
+    want = '';
+    for (const s of hit) { const n = v.querySelector(`[data-sess="${CSS.escape(s.id)}"]`); if (n) n.classList.add('cc-hit'); }
+    if (hit.length) { const n = v.querySelector('.cc-hit'); if (n.scrollIntoView) n.scrollIntoView({ block: 'center' }); openCreate({ session: hit[0] }); }
+  }
 }
 
 export async function load(S) {
   const id = getAccount();
   const need = [];
-  if (tab === 'claude' && !S.cache.has(`${id}|ccsessions`)) need.push(api('/api/brain/x/create').catch(() => []).then((x) => S.cache.set(`${id}|ccsessions`, x || [])));
-  if (!S.cache.has(`${id}|designs`)) need.push(api('/api/brain/x/designs').catch(() => []).then((x) => S.cache.set(`${id}|designs`, x)));
-  if (!S.cache.has(`${id}|creatives`)) need.push(api('/api/creatives').catch(() => []).then((x) => S.cache.set(`${id}|creatives`, x || [])));
+  // a read that failed is NOT "nothing made yet": it is not kept, and the screen says why with Try again (main.js)
+  if (tab === 'claude' && !S.cache.has(`${id}|ccsessions`)) need.push(api('/api/brain/x/create').then((x) => S.cache.set(`${id}|ccsessions`, x || [])));
+  if (!S.cache.has(`${id}|designs`)) need.push(api('/api/brain/x/designs').then((x) => S.cache.set(`${id}|designs`, x || [])));
+  if (!S.cache.has(`${id}|creatives`)) need.push(api('/api/creatives').then((x) => S.cache.set(`${id}|creatives`, x || [])));
   if (!need.length) return false;
   await Promise.all(need);
   return still();

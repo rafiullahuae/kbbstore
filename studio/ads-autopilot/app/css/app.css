@@ -280,6 +280,7 @@ dialog.cc { max-width: 1180px; width: 94vw; max-height: 92vh; }
 .cc-brief { white-space: pre-wrap; max-height: 260px; overflow: auto; font-size: 12px; }
 .cc-hist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .cc-hist .card { cursor: pointer; }
+.cc-hist .card.cc-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cc-guide { margin: 0; padding-inline-start: 18px; color: var(--ink2); }
 .page-h.cc-ov { margin-bottom: 4px; }
 [data-mcp] > header, [data-onekey] > header, [data-creation-mode] > header { flex-direction: column; align-items: flex-start; gap: 4px; }

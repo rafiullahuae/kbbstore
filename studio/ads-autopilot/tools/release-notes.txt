@@ -2,6 +2,11 @@
 # "notes"), and Settings → Updates shows them before he installs. One short line per change, his words, no jargon.
 # A package is not built without a block for its version. Newest first.
 
+## 0.6.28
+- Fixed: pages could keep loading for good (Creatives, Campaigns, Portfolio …). Every open tab of the app kept a line to it open, and with six tabs the browser had no line left for the pages. Now only the newest tab keeps it; an older tab says "Open in another tab · Use here", and switching to it takes it back.
+- A page that cannot load now says why, with Try again, instead of spinning.
+- Review on "Made by Claude Code on this Mac" now opens Creatives → Made with Claude on exactly those ads.
+
 ## 0.6.27
 - Fixed: KBB24 could still show "context deadline exceeded". The app was making it wait behind its checks of your other businesses; each ad account now has its own request allowance, as Meta counts it, so KBB24 is read at once.
 

@@ -29,6 +29,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -59,10 +60,10 @@ type Write struct {
 type Server struct {
 	// HideAccounts: me/adaccounts and the business edges list no ad account, while GET act_… still answers.
 	HideAccounts bool
-	Token   string
-	Account string // act_123
-	Version string
-	Now     func() time.Time
+	Token        string
+	Account      string // act_123
+	Version      string
+	Now          func() time.Time
 
 	mu        sync.Mutex
 	nextID    int64
@@ -94,6 +95,9 @@ type Server struct {
 	// the way Meta refused the owner's (10/3858749). AssignRefused: POST /{page}/assigned_users is refused too.
 	NoPageRole    map[string]bool
 	AssignRefused bool
+	// DelayMs: every Graph request waits this long before it is answered (POST /__mock/delay {"ms"}) -- a slow or
+	// paced Meta, so the checks can prove no screen waits on it (0.6.28).
+	DelayMs atomic.Int64
 }
 
 type idemRec struct {
@@ -311,6 +315,22 @@ func (s *Server) ok(w http.ResponseWriter, v any) {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/__mock/delay" && r.Method == http.MethodPost {
+		var in struct {
+			Ms int64 `json:"ms"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		s.DelayMs.Store(in.Ms)
+		_, _ = w.Write([]byte(`{"ok":true}`))
+		return
+	}
+	if d := s.DelayMs.Load(); d > 0 && !strings.HasPrefix(r.URL.Path, "/__mock/") {
+		select {
+		case <-time.After(time.Duration(d) * time.Millisecond):
+		case <-r.Context().Done():
+			return
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.calls++
