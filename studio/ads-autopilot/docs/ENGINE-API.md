@@ -17,7 +17,7 @@ SSE events carry `{"account": "act_…" | "" (app-wide), "data": …}`.
 | Method + path | Body → answer |
 |---|---|
 | GET /api/info | `{app, version, folderVersion, apiLevel, build, token, dataDir}` (same origin only). `version` = what the engine started as, `folderVersion` = the app folder's VERSION now: when they differ (the folder was replaced while it ran) or `apiLevel` < the app's `APP_API_LEVEL` (app/js/api.js, 2), the page shows “the old engine is still running” and runs nothing. |
-| GET /api/events?t= | SSE: `hello`, `heartbeat` (15 s), `connections`, `cycle.start`, `cycle.end`, `action.execution`, `action.safety`, `action.kill`, `action.alert`, `alert`, `metrics.updated`, `research.updated`, `backfill.progress`, `update` (the health check after an update). The engine stops 20 s after the last stream closes. |
+| GET /api/events?t= | SSE: `hello`, `heartbeat` (15 s), `connections`, `cycle.start`, `cycle.end`, `action.execution`, `action.safety`, `action.kill`, `action.alert`, `alert`, `metrics.updated`, `research.updated`, `backfill.progress`, `update` (the health check after an update), `superseded` (0.6.28: only the newest 2 tabs keep a stream -- a browser has 6 connections per host and each open stream holds one; an older tab gets `superseded` with `retry: 3600000` and is let go, and reconnects when it is shown again). The engine stops 20 s after the last stream closes. Every GET from the page times out after 15 s with an error + Try again (app/js/api.js `readTimeout`). |
 | GET /api/connections | `{meta:{ok, error, auth, token:{set,last4}, app_secret:{set,last4}, app_id, api_version, token_type, token_expires_at, token_days_left (-1 none), token_scopes, warning, access_tier, ad_accounts, usage}, claude:{ok,model,error,key,usage}, shop:{ok,products,orders_source,error,feed_url}, secret_store}` |
 | PUT /api/connections/meta | `{auth:"system_user"\|"user_token", token, app_id, app_secret, api_version}` (+ legacy one-account `account_id, page_id, pixel_id`) → the meta block. A user token is exchanged for a 60-day one. |
 | PUT /api/connections/claude | `{api_key, model}` → claude block |
@@ -72,7 +72,7 @@ picture, or the frame the video analysis saved (`videos/<name>.jpg`). The brain'
 
 ## -mock (checks only)
 Three ad accounts (`MockAccounts`), each with an owner campaign; the fake Claude answers with scripted tool calls
-(`metamock/claude.go`). Test endpoints: `/api/test/meta-inject`, `meta-writes`, `meta-tag` `{id, tag: WINNER|LOSER}`,
+(`metamock/claude.go`). Test endpoints: `/api/test/meta-inject`, `meta-writes`, `meta-delay` `{ms}` (every fake-Meta answer waits; tools/tabs-check.cjs), `meta-tag` `{id, tag: WINNER|LOSER}`,
 `clock` `{advance_hours}` (moves the engine's and the fake Meta's clock), `claude-calls`.
 
 ## Create with Claude + the Claude-app connector (Nov 2026)

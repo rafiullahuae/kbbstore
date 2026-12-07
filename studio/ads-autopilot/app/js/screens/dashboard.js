@@ -189,8 +189,10 @@ function why(st) {
 export async function load(S) {
   const id = getAccount();
   let changed = false;
-  if (!S.cache.has('|trending')) { S.cache.set('|trending', await api('/api/brain/x/trending').catch(() => ({ items: [] }))); changed = true; }
-  if (!S.cache.has(`${id}|designs`)) { S.cache.set(`${id}|designs`, await api('/api/brain/x/designs').catch(() => [])); changed = true; }
+  // a failed read is not kept as "none": Creatives shares the designs list and would show it empty for good
+  const [tr, ds] = await Promise.all([S.cache.has('|trending') ? null : api('/api/brain/x/trending').catch(() => null), S.cache.has(`${id}|designs`) ? null : api('/api/brain/x/designs').catch(() => null)]);
+  if (tr) { S.cache.set('|trending', tr); changed = true; }
+  if (ds) { S.cache.set(`${id}|designs`, ds); changed = true; }
   if (await loadToday(S)) changed = true; // the daily plan + watching now (today-ui.js)
   return changed && /#\/(overview|dashboard)?$/.test(location.hash || '#/overview');
 }

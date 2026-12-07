@@ -908,6 +908,8 @@ func (s *server) testAPI(w http.ResponseWriter, r *http.Request, p string) {
 		target = mockURL + "/__mock/writes"
 	case "/api/test/meta-tag": // {"id", "tag": WINNER|LOSER}: seeded results for one Meta object
 		target = mockURL + "/__mock/tag"
+	case "/api/test/meta-delay": // {"ms": n}: every fake-Meta answer takes this long (a slow / paced Meta)
+		target = mockURL + "/__mock/delay"
 	case "/api/test/claude-calls": // the fake Claude's scripted answers, by kind
 		target = mockClaudeURL + "/__mock/claude-calls"
 	case "/api/test/offline": // {"on": bool, "pause_ms": n}: Meta stops answering (no internet) / answers again; pause_ms

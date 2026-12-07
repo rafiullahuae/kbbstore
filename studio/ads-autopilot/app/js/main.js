@@ -61,7 +61,12 @@ export async function loadList(key, path) {
 export function dropList(...keys) { for (const k of keys) S.cache.delete(`${getAccount()}|${k}`); }
 
 export async function refreshState(id = getAccount()) {
-  const st = await loadState(id);
+  let st;
+  try { st = await loadState(id); } catch (e) {
+    if (id === getAccount() && !S.states.get(id)) { S.stateErr = e; rerender(); } // no state yet: say why, Try again
+    throw e;
+  }
+  if (id === getAccount()) S.stateErr = null;
   S.states.set(id, st);
   if (id === getAccount() && st.raw && st.raw.live) { window.__kaaLive = st.raw.live; paintPill(st.raw.live); }
   if (id === getAccount()) { paintTop(); paintNav(); rerender(); schedulePending(); }
@@ -82,11 +87,21 @@ export function rerender() {
   if (!mod) return;
   const gen = ++renderGen;
   const t0 = performance.now();
-  if (!['welcome', 'portfolio'].includes(S.route) && !S.state) { view.innerHTML = skeleton(); return; }
+  if (!['welcome', 'portfolio'].includes(S.route) && !S.state) {
+    if (S.stateErr) failed(S.stateErr, () => { S.stateErr = null; view.innerHTML = skeleton(); refreshState().catch(() => {}); });
+    else view.innerHTML = skeleton();
+    return;
+  }
   mod.render(S, view);
   decorate();
   S.lastRender = performance.now() - t0;
-  if (mod.load) mod.load(S).then((changed) => { if (changed && gen === renderGen) rerender(); }).catch((e) => toast(e.message));
+  // a screen whose data did not come (an error, or no answer within api.js readTimeout) says so with Try again --
+  // never a skeleton that spins for good (7 Dec 2026)
+  if (mod.load) mod.load(S).then((changed) => { if (changed && gen === renderGen) rerender(); }).catch((e) => { if (gen === renderGen && view.querySelector('.sk')) failed(e, rerender); else toast(e.message); });
+}
+function failed(e, retry) {
+  view.innerHTML = `<div class="page"><div class="card empty" data-failed role="alert"><b>${esc(tt('This page could not load.', 'تعذّر تحميل هذه الصفحة.'))}</b><span>${esc(tt('Nothing is lost. ', 'لم يضع شيء. ') + ((e && e.message) || ''))}</span><div style="margin-top:12px"><button type="button" data-retry>${esc(tt('Try again', 'حاولي مرة أخرى'))}</button></div></div></div>`;
+  view.querySelector('[data-retry]').onclick = retry;
 }
 
 // decorate: the Create-with-Claude button on Overview + Creatives, and the creation banner on Overview + Approvals
@@ -195,6 +210,7 @@ document.addEventListener('click', async (e) => {
   if (!(e.target instanceof Element)) return;
   const menu = document.getElementById('acct-menu');
   if (e.target.closest('#acct-btn')) { menu.hidden = !menu.hidden; return; }
+  if (e.target.closest('#use-here')) { ensureEvents(); return; } // this tab takes the live stream back
   if (e.target.closest('#cc-top, [data-cc-open]')) { openCreate(); return; }
   const pick = e.target.closest('[data-acct]');
   if (pick) { menu.hidden = true; switchAccount(pick.dataset.acct); return; }
@@ -387,10 +403,23 @@ window.addEventListener('online', () => warmNow('online'));
   api('/api/warmup', { noAccount: true }).then((w) => { S.warm = w; paintWarm(); }).catch(() => {}); // an older engine has none: no bar
   onEv = (type, d) => {
     if (type === 'warmup') { const was = S.warm && S.warm.running; S.warm = d.data; paintWarm(); if (was && !d.data.running) refreshAccounts().catch(() => {}); return; }
-    if (type === 'disconnected') { S.connHTML = `<span class="dot bad"></span><span>${esc(tt('Reconnecting…', 'إعادة الاتصال…'))}</span>`; paintNav(); return; }
+    if (type === 'superseded') { // a newer tab has the live stream (engine maxStreams): this one lets go of its
+      // connection, so open tabs never fill the browser's 6 and leave every screen spinning; shown again → it takes it back
+      if (es) es.close();
+      S.superseded = true;
+      S.connHTML = `<span class="dot warn"></span><span>${esc(tt('Open in another tab · ', 'مفتوح في تبويب آخر · '))}<button type="button" class="link" id="use-here">${esc(tt('Use here', 'استخدميه هنا'))}</button></span>`; paintNav();
+      return;
+    }
+    if (type === 'disconnected') { if (S.superseded) return; S.connHTML = `<span class="dot bad"></span><span>${esc(tt('Reconnecting…', 'إعادة الاتصال…'))}</span>`; paintNav(); return; }
     if (type === 'hello') { // (re)connected: anything pushed while the stream was down is read once, then pushes take over
       S.sseAt = Date.now();
       const id = getAccount();
+      if (S.superseded) { // back from another tab: what changed meanwhile is read once
+        S.superseded = false;
+        S.connHTML = `<span class="dot ok"></span><span>${esc(tt('Connected', 'متصل'))}</span>`; paintNav();
+        S.cache.forEach((_, k) => { if (k.startsWith(id + '|')) S.cache.delete(k); });
+        refreshState(id).catch(() => {}); refreshAccounts().catch(() => {});
+      }
       loadCreation(id).then(() => { CS.seen = true; if (id === getAccount() && ['overview', 'approvals'].includes(S.route)) rerender(); }).catch(() => {});
       return;
     }

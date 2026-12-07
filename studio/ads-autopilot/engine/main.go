@@ -75,6 +75,7 @@ type server struct {
 	mu         sync.Mutex
 	clients    int
 	subs       map[chan []byte]bool
+	streams    []*sseStream // the open SSE streams, oldest first (maxStreams)
 	idleT      *time.Timer
 	idle       time.Duration
 	shutdown   chan struct{}
@@ -459,6 +460,18 @@ func (s *server) publish(name string, v any) {
 	s.mu.Unlock()
 }
 
+// maxStreams: how many tabs keep a live stream at once. A browser opens at most 6 connections to one host (HTTP/1.1)
+// and every open tab's stream holds one for as long as the tab is open. The owner, 7 Dec 2026: "i can't see the
+// creatives when i click ... now mostly pages are just loading" -- the launcher opens a new tab on every start (five
+// updates in a week), the old tabs stayed open, and once six streams were open every screen's request queued in the
+// browser behind them and never left: an endless spinner on Portfolio, Campaigns, Creatives … while Overview still
+// showed what it had. The engine was not slow (every screen answers in < 5 ms during a slow 293 s cycle); the
+// browser never sent the request.
+const maxStreams = 2
+
+// sseStream: one open /api/events stream; kick is closed when a newer tab takes its place.
+type sseStream struct{ kick chan struct{} }
+
 func (s *server) events(w http.ResponseWriter, r *http.Request) {
 	fl, ok := w.(http.Flusher)
 	if !ok {
@@ -468,13 +481,28 @@ func (s *server) events(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
 	ch := make(chan []byte, 64)
+	me := &sseStream{kick: make(chan struct{})}
 	s.mu.Lock()
 	s.subs[ch] = true
 	s.clients++
-	s.idleT.Stop()
+	if s.idleT != nil {
+		s.idleT.Stop()
+	}
+	// the newest tab gets the live stream; the oldest beyond maxStreams are told so and let go (see maxStreams)
+	s.streams = append(s.streams, me)
+	for len(s.streams) > maxStreams {
+		close(s.streams[0].kick)
+		s.streams = s.streams[1:]
+	}
 	s.mu.Unlock()
 	defer func() {
 		s.mu.Lock()
+		for i, x := range s.streams {
+			if x == me {
+				s.streams = append(s.streams[:i:i], s.streams[i+1:]...)
+				break
+			}
+		}
 		delete(s.subs, ch)
 		s.clients--
 		if s.clients <= 0 {
@@ -492,6 +520,11 @@ func (s *server) events(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case <-s.shutdown:
+			return
+		case <-me.kick: // a newer tab took the stream. retry: an old page (no "superseded" handler) waits an hour
+			// before it tries again; this app's page reconnects the moment it is shown again (main.js)
+			_, _ = io.WriteString(w, "retry: 3600000\nevent: superseded\ndata: {}\n\n")
+			fl.Flush()
 			return
 		case msg, ok := <-ch:
 			if !ok {
