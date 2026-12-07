@@ -110,6 +110,13 @@ final class SaleTemplates
         'b2' => [11.0, 13.0, '#FF4F9A'], 'b3' => [7.4, 10.0, '#FFFFFF'],
     ];
 
+    /**
+     * (Lane MCC) The `sizes` a template's pictures are drawn at, where they are
+     * not the banner's own boxes: c1's phone picture is about a third of the
+     * screen, its computer spread up to ~830px (18.7u high at 4.4:1).
+     */
+    public const PICTURE_SIZES = ['c1' => ['m' => '(max-width: 900px) 36vw, 200px', 'd' => '(min-width: 1280px) 830px, 66vw']];
+
     /** Each family's sizes, in u: the title per device, the tagline on a phone, the copy's line gap per device. */
     private const SIZES = [
         'm' => ['title' => [6.4, 5.0], 'tag' => 2.7, 'g' => [0.9, 0.55]],
@@ -168,8 +175,8 @@ final class SaleTemplates
         'b1' => 'radial-gradient(55% 90% at 78% 35%,rgba(233,196,106,.28),transparent 62%),radial-gradient(40% 70% at 10% 100%,rgba(233,196,106,.16),transparent 60%),linear-gradient(120deg,#050505 0%,#14110b 55%,#241b0c 100%)',
         'b2' => 'radial-gradient(55% 90% at 80% 30%,rgba(255,61,139,.42),transparent 62%),radial-gradient(45% 80% at 5% 110%,rgba(255,61,139,.22),transparent 60%),linear-gradient(120deg,#000000 0%,#0d0a10 55%,#1b0a16 100%)',
         'b3' => 'repeating-linear-gradient(125deg,transparent 0 26px,rgba(215,25,47,.22) 26px 40px) 62% 0/60% 100% no-repeat,linear-gradient(120deg,#070707 0%,#121212 60%,#1d0b0d 100%)',
-        // White under the words, the softest pink on the picture's side, and a pink glow behind the arch.
-        'c1' => 'radial-gradient(42% 75% at 82% 52%,rgba(248,190,213,.55),transparent 70%),linear-gradient(118deg,#ffffff 0%,#fff6f9 50%,#fde6ee 100%)',
+        // White under the words, the softest pink on the pictures' side, and a soft pink glow under the products.
+        'c1' => 'radial-gradient(60% 95% at 70% 62%,rgba(248,190,213,.45),transparent 72%),linear-gradient(118deg,#ffffff 0%,#fff6f9 50%,#fde6ee 100%)',
     ];
 
     /** A plain ground printed first, for a browser that cannot read the one after it. */
@@ -355,21 +362,29 @@ final class SaleTemplates
             ],
             'm' => ['& .ssb-num{transform:rotate(-3deg)}', '&[dir=rtl] .ssb-num{transform:rotate(3deg)}'],
         ],
-        // Medicube · Signature. The arch is the packaging's soft pink (the toner #fbd6d9,
-        // the UV serum tube #fac9da), light at its crown where the AGE-R device's head
-        // stands, with a white rim so the device's own dusty pink (#edd3d5) never melts
-        // into it. The gold "arch" line, where it is on, turns Medicube pink.
+        // Medicube · Signature (the owner, 7 Dec: "remove the background box type. just spread the
+        // products in beautiful style"). No arch and no box: the products stand straight on the
+        // banner. The phone's picture stands beside the words and reaches the banner's top edge; on
+        // a computer the "Rectangle design" picture is one wide transparent spread that takes every
+        // pixel the words leave, out to the banner's edges -- the rectangle's frame, clip and fill go.
         'c1' => ['a' => [
                 '& .ssb-copy,& .ssb-model{position:relative;z-index:1}',
                 '& .ssb-model picture{position:relative}',
                 '& .ssb-super{text-shadow:none;letter-spacing:.01em}',
                 '& .ssb-tag{letter-spacing:.16em;font-weight:700}',
                 '&[dir=rtl] .ssb-tag{letter-spacing:0}',
-                '& .ssb-model::before{content:"";position:absolute;left:3%;right:3%;bottom:0;height:84%;border-radius:50% 50% 0 0;border:calc(var(--u)*.4) solid #fff;border-bottom:0;background:radial-gradient(70% 45% at 50% 18%,#fff6f9,transparent 75%),linear-gradient(180deg,#fde4ee 0%,#f9d0df 60%,#f5bfd3 100%);box-shadow:0 calc(var(--u)*1.2) calc(var(--u)*3) rgba(200,22,94,.14)}',
-                '&.ssb-arch .ssb-model::before{left:3%;right:3%;height:84%;border-width:calc(var(--u)*.4);border-color:#fff}',
                 '& .ssb-coupon b{border-color:#e8609a;background:#fff}',
                 '& .ssb-gic{color:#e8609a}',
                 '& .ssb-gifts{background:#fff;border-top-color:#f6bcd2}',
+            ],
+            'm' => [
+                '& .ssb-model{width:calc(var(--u)*44);height:calc(100% + var(--u)*1.6);margin-top:calc(var(--u)*-1.6);margin-inline-end:calc(var(--u)*-3)}',
+            ],
+            'd' => [
+                '& .ssb-copy{flex:0 1 auto}',
+                '& .ssb-model.ssb-mode-rect{flex:1 1 auto;width:auto;align-self:stretch;height:auto;overflow:visible;border-radius:0;background:none;'
+                    .'margin-block:calc(var(--u)*var(--ssb-ptd,2.5)*-1) calc(var(--u)*var(--ssb-pbd,2.3)*-1);margin-inline-end:calc(var(--u)*-4)}',
+                '& .ssb-model.ssb-mode-rect img{object-position:var(--ssb-fpd,50% 100%)}',
             ],
         ],
     ];

@@ -12,40 +12,42 @@ use Illuminate\Support\Facades\Schema;
 
 /*
  * Lane MCC: Medicube's banner in Medicube's own look, with the latest Medicube
- * products instead of the Super Sale's model photo -- ON, because the owner
- * asked for it (7 December: "on medicube, i don't need the girl, i want the
- * latest products from medicube" and "follow the Medicube color scheme for the
- * banner").
+ * products spread across it instead of the Super Sale's model photo -- ON,
+ * because the owner asked for it (7 December: "on medicube, i don't need the
+ * girl, i want the latest products from medicube", "follow the Medicube color
+ * scheme for the banner", and on the preview: "the products images can come
+ * over the banner too ... remove the background box type. just spread the
+ * products in beautiful style").
  *
- * 1. Ships the three product pictures (resources/banners/kbb-medicube-banner
- *    {,-b,-c}.webp) to the web root's uploads/appearance/, records them in
- *    the Media Library and makes their img-cache copies, as 2027_12_26_100000
- *    did for the Super Sale's cutout.
+ * 1. Ships the four product pictures (CategorySaleBanner::MEDICUBE_PICTURES)
+ *    from resources/banners/ to the web root's uploads/appearance/, records
+ *    them in the Media Library and makes their img-cache copies, as
+ *    2027_12_26_100000 did for the Super Sale's cutout.
  *
  * 2. DEFAULTS THAT MOVED, on Medicube's entry in category_sale_banners only,
- *    and each one ONLY where it is still exactly what 2.60.693 seeded
- *    (2028_03_04_100000) -- anything he changed in Edit banner stays his:
- *      template   'w3' (Blush Frost)                 -> 'c1' (Medicube · Signature)
- *      tagline    'UNWRAP YOUR PINK GLOW WITH' / AR  -> 'THE LATEST FROM' / 'أحدث إصدارات'
- *      title      'MEDICUBE' / 'ميديكوب'              -> the same (c1's own words)
- *      picture    the Super Sale's (or the shipped)  -> the Medicube products, transparent
- *    The Super Sale's Arabic and computer pictures copied by 2.60.693 are
- *    cleared only where they are still the Super Sale's, so Arabic and the
- *    computer show the products too. Gifts, logos, coupon, arch, band, sizes
- *    and colours he set are not touched. Every other category is not touched.
+ *    each ONLY where it is still exactly what 2028_03_04_100000 seeded --
+ *    anything he changed in Edit banner stays his:
+ *      template   'w3' (Blush Frost)                -> 'c1' (Medicube · Signature)
+ *      tagline    'UNWRAP YOUR PINK GLOW WITH' / AR -> 'THE LATEST FROM' / 'أحدث إصدارات'
+ *      arch       on                                -> off (no box behind the products)
+ *      pictures   the Super Sale's (or the shipped) -> the Medicube spreads: phone and
+ *                 computer ("Rectangle design", whole picture), English and Arabic,
+ *                 all transparent
+ *    The pictures move together, and only when the phone picture is still the
+ *    Super Sale's; a slot he filled himself is never replaced. Gifts, logos,
+ *    coupon, band, sizes and colours are not touched, nor any other category.
  *
- * Idempotent: a second run finds 'c1' and the Medicube picture, which match
+ * Idempotent: a second run finds 'c1' and the Medicube pictures, which match
  * nothing it replaces, and writes nothing.
  */
 return new class extends Migration
 {
-    /** What 2.60.693 seeded, field by field: [old => new]. */
+    /** What the Medicube seed wrote, field by field: [old => new]. */
     private const MOVE = [
         'template' => ['w3', 'c1'],
         'tagline_en' => ['UNWRAP YOUR PINK GLOW WITH', 'THE LATEST FROM'],
         'tagline_ar' => ['اكتشفي إشراقتكِ الوردية مع', 'أحدث إصدارات'],
-        'title_en' => ['MEDICUBE', 'MEDICUBE'],
-        'title_ar' => ['ميديكوب', 'ميديكوب'],
+        'arch' => [true, false],
     ];
 
     public function up(): void
@@ -53,7 +55,7 @@ return new class extends Migration
         $shipped = $this->ship();
 
         try {
-            if (! Schema::hasTable('settings') || ! Schema::hasTable('categories')) {
+            if (! Schema::hasTable('settings') || ! Schema::hasTable('categories') || ! SaleTemplates::has('c1')) {
                 return;
             }
 
@@ -70,14 +72,14 @@ return new class extends Migration
             }
             $k = array_key_exists((string) $id, $map) ? (string) $id : (array_key_exists($id, $map) ? $id : null);
             if ($k === null || ! is_array($map[$k])) {
-                return;   // no Medicube banner: nothing he has would show it
+                return;   // no Medicube banner: nothing would show it
             }
 
             $before = $map[$k];
             $c = $before;
 
             foreach (self::MOVE as $field => [$old, $new]) {
-                if (($c[$field] ?? null) === $old && SaleTemplates::has(self::MOVE['template'][1])) {
+                if (($c[$field] ?? null) === $old) {
                     $c[$field] = $new;
                 }
             }
@@ -85,23 +87,23 @@ return new class extends Migration
             if ($shipped) {
                 $ssb = json_decode((string) DB::table('settings')->where('key', SuperSaleBanner::KEY)->value('value'), true);
                 $ssb = SuperSaleBanner::sanitize(is_array($ssb) ? $ssb : [], false)[0];
-                $theirs = static fn (string $slot, mixed $v): bool => is_string($v) && ($v === '' || $v === $ssb[$slot]);
+                // Still the Super Sale's picture (what the seed copied), or the shipped one.
+                $theirs = static fn (string $slot): bool => is_string($c[$slot] ?? '') && (($c[$slot] ?? '') === '' || ($c[$slot] ?? '') === $ssb[$slot]);
 
-                // The phone's picture (and the computer's in "Single image"): the girl -> the products.
-                if ($theirs('model', $c['model'] ?? '')) {
-                    $c['model'] = CategorySaleBanner::MEDICUBE_MODEL;
-                    $c['alpha'] = (is_array($c['alpha'] ?? null) ? $c['alpha'] : []);
-                    $c['alpha']['model'] = true;
-
-                    // Arabic and the computer's rectangle inherit it, where they are still the Super Sale's.
-                    foreach (['model_ar', 'model_d', 'model_d_ar'] as $slot) {
-                        if (($c[$slot] ?? '') !== '' && $theirs($slot, $c[$slot])) {
-                            $c[$slot] = '';
-                            unset($c['alpha'][$slot]);
+                if ($theirs('model')) {
+                    $c['alpha'] = is_array($c['alpha'] ?? null) ? $c['alpha'] : [];
+                    foreach (CategorySaleBanner::MEDICUBE_PICTURES as $slot => $file) {
+                        if ($theirs($slot)) {
+                            $c[$slot] = '/uploads/appearance/'.$file;
+                            $c['alpha'][$slot] = true;
                         }
                     }
-                    if (($c['mode_d'] ?? 'single') === 'rect' && ($c['model_d'] ?? '') === '' && ($c['model_d_ar'] ?? '') === '') {
-                        $c['mode_d'] = 'single';
+                    // The computer shows the wide spread, whole.
+                    if (($c['mode_d'] ?? 'single') === 'single' || ($c['mode_d'] ?? '') === $ssb['mode_d']) {
+                        $c['mode_d'] = 'rect';
+                    }
+                    if (($c['fit_d'] ?? 'cover') === 'cover') {
+                        $c['fit_d'] = 'contain';
                     }
                 }
             }
@@ -126,16 +128,19 @@ return new class extends Migration
         }
     }
 
-    /** Copy the pictures into the web root; true when the banner's own is there. */
+    /** Copy the pictures into the web root; true when all four are there. */
     private function ship(): bool
     {
-        foreach (CategorySaleBanner::MEDICUBE_FILES as $file) {
+        $ok = true;
+        foreach (CategorySaleBanner::MEDICUBE_PICTURES as $file) {
             try {
                 $rel = 'uploads/appearance/'.$file;
                 $dest = rtrim(public_path(), '/').'/'.$rel;
                 $dir = dirname($dest);
 
                 if (! is_dir($dir) && ! @mkdir($dir, 0755, true) && ! is_dir($dir)) {
+                    $ok = false;
+
                     continue;
                 }
 
@@ -144,6 +149,7 @@ return new class extends Migration
 
                     if (! @copy(resource_path('banners/'.$file), $tmp) || ! @rename($tmp, $dest)) {
                         @unlink($tmp);
+                        $ok = false;
 
                         continue;
                     }
@@ -161,10 +167,11 @@ return new class extends Migration
                 }
             } catch (\Throwable $e) {
                 report($e);
+                $ok = false;
             }
         }
 
-        return is_file(public_path(ltrim(CategorySaleBanner::MEDICUBE_MODEL, '/')));
+        return $ok;
     }
 
     public function down(): void {}

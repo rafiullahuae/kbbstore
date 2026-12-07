@@ -26,7 +26,8 @@ use Tests\Support\PageBannersRoutes;
  * Mutation notes, each a line a case below goes red without:
  *   - 'c1' missing from SuperSaleBanner::TEMPLATES (has() false, never offered) -> case 1
  *   - 'c1' missing from any SaleTemplates map (COLOURS/BG/RULES/SIZES/WORDS)   -> case 1
- *   - the migration's `$theirs('model', ...)` move (the girl stays)             -> case 2
+ *   - the migration's `$theirs('model')` picture move (the girl stays)         -> case 2, 3
+ *   - c1's computer rule losing background:none / overflow:visible (a box)    -> case 2
  *   - the migration's `=== $old` guard (overwrites what he typed or picked)     -> case 3
  *   - the migration touching any other category, or the Super Sale row          -> case 4
  */
@@ -115,22 +116,34 @@ it('shows the Medicube products on /collections/medicube/, in English and Arabic
     $cat = mccCategory('medicube', 'Medicube');
     mccMigrate();
 
-    foreach (['/collections/medicube/', '/ar/collections/medicube/'] as $path) {
+    foreach (['en' => '/collections/medicube/', 'ar' => '/ar/collections/medicube/'] as $lang => $path) {
         $html = $this->get($path)->assertOk()->getContent();
-        expect($html)->toContain('<div class="kbb-ssb ssb-t-c1 ssb-arch" dir="'.(str_starts_with($path, '/ar') ? 'rtl' : 'ltr').'" data-ssb>')
-            ->and($html)->toContain('uploads/appearance/kbb-medicube-banner.webp')
-            ->and($html)->toContain('ssb-shm-none')   // transparent: stands on the arch, never cut into it
-            ->and($html)->not->toContain(SuperSaleBanner::MODEL_FILE);
+        $ar = $lang === 'ar' ? '-ar' : '';
+        // No arch class: the owner, "remove the background box type".
+        expect($html)->toContain('<div class="kbb-ssb ssb-t-c1" dir="'.($ar ? 'rtl' : 'ltr').'" data-ssb>')
+            // transparent and whole: never cut into a shape, never cropped in the rectangle
+            ->and($html)->toContain('<div class="ssb-model ssb-shm-none ssb-mode-rect ssb-fit-contain">')
+            ->and($html)->not->toContain(SuperSaleBanner::MODEL_FILE)
+            // Every picture offers its img-cache copies (CLAUDE.md: no bare full-size src): the
+            // computer's spread up to its 1760w original, the phone's up to its 760w original.
+            ->and($html)->toMatch('#<source media="\(min-width: 901px\)" srcset="[^"]*/img-cache/200/uploads/appearance/kbb-medicube-banner-wide'.$ar.'\.webp 200w, [^"]*400w, [^"]*800w, [^"]*kbb-medicube-banner-wide'.$ar.'\.webp 1760w" sizes="\(min-width: 1280px\) 830px, 66vw">#')
+            ->and($html)->toMatch('#<img src="[^"]*/img-cache/400/uploads/appearance/kbb-medicube-banner'.$ar.'\.webp" srcset="[^"]*200w, [^"]*400w, [^"]*kbb-medicube-banner'.$ar.'\.webp 760w" sizes="\(max-width: 900px\) 36vw, 200px"#');
     }
     $html = $this->get('/collections/medicube/')->getContent();
-    expect($html)->toContain('THE LATEST FROM')->and($html)->not->toContain('UNWRAP YOUR PINK GLOW');
-    // The picture offers its img-cache copies (CLAUDE.md: no bare full-size src).
-    expect($html)->toMatch('#<img src="[^"]*/img-cache/400/uploads/appearance/kbb-medicube-banner\.webp" srcset="[^"]*200w, [^"]*400w, [^"]*kbb-medicube-banner\.webp 762w"#');
+    expect($html)->toContain('THE LATEST FROM')->and($html)->not->toContain('UNWRAP YOUR PINK GLOW')
+        ->and($html)->not->toContain(SuperSaleBanner::ARCH_CSS);
 
     $c = mccStored($cat->id);
-    expect($c['template'])->toBe('c1')->and($c['model'])->toBe(CategorySaleBanner::MEDICUBE_MODEL)
-        ->and($c['alpha'])->toBe(['model' => true])->and($c['gifts_on'])->toBeTrue()->and($c['logos'])->toBeTrue()
-        ->and($c['code'])->toBe('GLOW')->and($c['arch'])->toBeTrue();
+    $all = [];
+    foreach (CategorySaleBanner::MEDICUBE_PICTURES as $slot => $file) {
+        expect($c[$slot])->toBe('/uploads/appearance/'.$file);
+        $all[$slot] = true;
+    }
+    expect($c['template'])->toBe('c1')->and($c['alpha'])->toEqual($all)->and($c['mode_d'])->toBe('rect')->and($c['fit_d'])->toBe('contain')
+        ->and($c['arch'])->toBeFalse()->and($c['gifts_on'])->toBeTrue()->and($c['logos'])->toBeTrue()->and($c['code'])->toBe('GLOW');
+
+    // The computer's rectangle loses its frame, clip and fill on c1 only.
+    expect(SaleTemplates::css('c1'))->toContain('.kbb-ssb.ssb-t-c1:not(.ssb-fm) .ssb-model.ssb-mode-rect{flex:1 1 auto;width:auto;align-self:stretch;height:auto;overflow:visible;border-radius:0;background:none;');
 });
 
 it('never overwrites what he changed, and is idempotent', function () {
@@ -154,6 +167,14 @@ it('never overwrites what he changed, and is idempotent', function () {
         ->and($c['model'])->toBe('/uploads/his/photo.webp')
         // what he left alone still moves
         ->and($c['tagline_ar'])->toBe('أحدث إصدارات');
+
+    // He picked only an Arabic picture of his own: that one stays, the rest move.
+    app(SettingsService::class)->set(CategorySaleBanner::KEY, [$cat->id => array_merge($seeded, ['model_ar' => '/uploads/his/ar.webp'])]);
+    mccFlush();
+    mccMigrate(false);
+    $c = mccStored($cat->id);
+    expect($c['model_ar'])->toBe('/uploads/his/ar.webp')->and($c['model'])->toBe('/uploads/appearance/kbb-medicube-banner.webp')
+        ->and($c['model_d_ar'])->toBe('/uploads/appearance/kbb-medicube-banner-wide-ar.webp');
 
     // Idempotent: run it twice on a fresh seed; the second run writes nothing.
     DB::table('settings')->where('key', CategorySaleBanner::KEY)->delete();

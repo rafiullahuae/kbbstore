@@ -1,0 +1,172 @@
+[
+  {
+    "name": "medicube-en",
+    "width": 390,
+    "scrollWidth": 390,
+    "banner": {
+      "w": 346,
+      "h": 208,
+      "top": 127
+    },
+    "titleFont": "26.296px",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "links": {
+      "checked": 10,
+      "blocked": 0
+    },
+    "crumbClick": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "file": "storage/mcc-logs/v2/medicube-en-390.png"
+  },
+  {
+    "name": "medicube-ar",
+    "width": 390,
+    "scrollWidth": 390,
+    "banner": {
+      "w": 346,
+      "h": 208,
+      "top": 127
+    },
+    "titleFont": "26.296px",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "links": {
+      "checked": 10,
+      "blocked": 1
+    },
+    "crumbClick": null,
+    "consoleErrors": [],
+    "file": "storage/mcc-logs/v2/medicube-ar-390.png"
+  },
+  {
+    "name": "sunscreens-en",
+    "width": 390,
+    "scrollWidth": 390,
+    "banner": null,
+    "titleFont": null,
+    "gifts": 0,
+    "h1": [
+      "brw-ph__name:Sunscreens"
+    ],
+    "links": {
+      "checked": 4,
+      "blocked": 0
+    },
+    "crumbClick": null,
+    "consoleErrors": [],
+    "file": "storage/mcc-logs/v2/sunscreens-en-390.png"
+  },
+  {
+    "name": "super-sale-en",
+    "width": 390,
+    "scrollWidth": 390,
+    "banner": {
+      "w": 390,
+      "h": 234,
+      "top": 157
+    },
+    "titleFont": "31.2px",
+    "gifts": 5,
+    "h1": [
+      "kbb-ph-t:Super Sale 16 products"
+    ],
+    "links": {
+      "checked": 8,
+      "blocked": 2
+    },
+    "crumbClick": null,
+    "consoleErrors": [],
+    "file": "storage/mcc-logs/v2/super-sale-en-390.png"
+  },
+  {
+    "name": "medicube-en",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "banner": {
+      "w": 1236,
+      "h": 276,
+      "top": 96
+    },
+    "titleFont": "56px",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "links": {
+      "checked": 55,
+      "blocked": 28
+    },
+    "crumbClick": null,
+    "consoleErrors": [],
+    "file": "storage/mcc-logs/v2/medicube-en-1280.png"
+  },
+  {
+    "name": "medicube-ar",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "banner": {
+      "w": 1236,
+      "h": 276,
+      "top": 96
+    },
+    "titleFont": "56px",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "links": {
+      "checked": 55,
+      "blocked": 28
+    },
+    "crumbClick": null,
+    "consoleErrors": [],
+    "file": "storage/mcc-logs/v2/medicube-ar-1280.png"
+  },
+  {
+    "name": "sunscreens-en",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "banner": null,
+    "titleFont": null,
+    "gifts": 0,
+    "h1": [
+      "brw-ph__name:Sunscreens"
+    ],
+    "links": {
+      "checked": 43,
+      "blocked": 25
+    },
+    "crumbClick": null,
+    "consoleErrors": [],
+    "file": "storage/mcc-logs/v2/sunscreens-en-1280.png"
+  },
+  {
+    "name": "super-sale-en",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "banner": {
+      "w": 1205,
+      "h": 276,
+      "top": 124
+    },
+    "titleFont": "56px",
+    "gifts": 5,
+    "h1": [
+      "kbb-ph-t:Super Sale 16 products"
+    ],
+    "links": {
+      "checked": 50,
+      "blocked": 28
+    },
+    "crumbClick": null,
+    "consoleErrors": [],
+    "file": "storage/mcc-logs/v2/super-sale-en-1280.png"
+  }
+]
