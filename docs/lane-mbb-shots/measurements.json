@@ -1,0 +1,270 @@
+[
+  {
+    "name": "brand-medicube-en",
+    "width": 390,
+    "status": 200,
+    "scrollWidth": 390,
+    "banner": {
+      "w": 346,
+      "h": 208,
+      "top": 149
+    },
+    "template": "ssb-t-c1",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "brandHeader": false,
+    "links": {
+      "checked": 12,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/product/low-ph-good-morning-gel-cleanser/",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [],
+    "file": "docs/lane-mbb-shots/brand-medicube-en-390.png"
+  },
+  {
+    "name": "brand-medicube-ar",
+    "width": 390,
+    "status": 200,
+    "scrollWidth": 390,
+    "banner": {
+      "w": 346,
+      "h": 208,
+      "top": 149
+    },
+    "template": "ssb-t-c1",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "brandHeader": false,
+    "links": {
+      "checked": 12,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/ar/product/low-ph-good-morning-gel-cleanser/",
+    "consoleErrors": [],
+    "failed": [],
+    "file": "docs/lane-mbb-shots/brand-medicube-ar-390.png"
+  },
+  {
+    "name": "brand-stylpro-en",
+    "width": 390,
+    "status": 200,
+    "scrollWidth": 390,
+    "banner": null,
+    "template": null,
+    "gifts": 0,
+    "h1": [
+      "brw-ph__name:StylPro"
+    ],
+    "brandHeader": true,
+    "links": {
+      "checked": 12,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/product/stylpro-fabulous-firmer-neck-and-face-smoother/",
+    "consoleErrors": [],
+    "failed": [],
+    "file": "docs/lane-mbb-shots/brand-stylpro-en-390.png"
+  },
+  {
+    "name": "collections-medicube-en",
+    "width": 390,
+    "status": 200,
+    "scrollWidth": 390,
+    "banner": {
+      "w": 346,
+      "h": 208,
+      "top": 127
+    },
+    "template": "ssb-t-c1",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "brandHeader": false,
+    "links": {
+      "checked": 10,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/product/medicube-age-r-booster-pro/",
+    "consoleErrors": [],
+    "failed": [],
+    "file": "docs/lane-mbb-shots/collections-medicube-en-390.png"
+  },
+  {
+    "name": "super-sale-en",
+    "width": 390,
+    "status": 200,
+    "scrollWidth": 390,
+    "banner": {
+      "w": 390,
+      "h": 234,
+      "top": 157
+    },
+    "template": "",
+    "gifts": 5,
+    "h1": [
+      "kbb-ph-t:Super Sale 16 products"
+    ],
+    "brandHeader": false,
+    "links": {
+      "checked": 8,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/product/house-of-hur-moist-ampoule-blusher/",
+    "consoleErrors": [],
+    "failed": [],
+    "file": "docs/lane-mbb-shots/super-sale-en-390.png"
+  },
+  {
+    "name": "brand-medicube-en",
+    "width": 1280,
+    "status": 200,
+    "scrollWidth": 1280,
+    "banner": {
+      "w": 1236,
+      "h": 276,
+      "top": 118
+    },
+    "template": "ssb-t-c1",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "brandHeader": false,
+    "links": {
+      "checked": 20,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/product/low-ph-good-morning-gel-cleanser/",
+    "consoleErrors": [],
+    "failed": [],
+    "file": "docs/lane-mbb-shots/brand-medicube-en-1280.png"
+  },
+  {
+    "name": "brand-medicube-ar",
+    "width": 1280,
+    "status": 200,
+    "scrollWidth": 1280,
+    "banner": {
+      "w": 1236,
+      "h": 276,
+      "top": 118
+    },
+    "template": "ssb-t-c1",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "brandHeader": false,
+    "links": {
+      "checked": 20,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/ar/product/low-ph-good-morning-gel-cleanser/",
+    "consoleErrors": [],
+    "failed": [],
+    "file": "docs/lane-mbb-shots/brand-medicube-ar-1280.png"
+  },
+  {
+    "name": "brand-stylpro-en",
+    "width": 1280,
+    "status": 200,
+    "scrollWidth": 1280,
+    "banner": null,
+    "template": null,
+    "gifts": 0,
+    "h1": [
+      "brw-ph__name:StylPro"
+    ],
+    "brandHeader": true,
+    "links": {
+      "checked": 12,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/product/stylpro-fabulous-firmer-neck-and-face-smoother/",
+    "consoleErrors": [],
+    "failed": [],
+    "file": "docs/lane-mbb-shots/brand-stylpro-en-1280.png"
+  },
+  {
+    "name": "collections-medicube-en",
+    "width": 1280,
+    "status": 200,
+    "scrollWidth": 1280,
+    "banner": {
+      "w": 1236,
+      "h": 276,
+      "top": 96
+    },
+    "template": "ssb-t-c1",
+    "gifts": 5,
+    "h1": [
+      "kbb-csb-h:Medicube"
+    ],
+    "brandHeader": false,
+    "links": {
+      "checked": 19,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/product/medicube-age-r-booster-pro/",
+    "consoleErrors": [],
+    "failed": [],
+    "file": "docs/lane-mbb-shots/collections-medicube-en-1280.png"
+  },
+  {
+    "name": "super-sale-en",
+    "width": 1280,
+    "status": 200,
+    "scrollWidth": 1280,
+    "banner": {
+      "w": 1205,
+      "h": 276,
+      "top": 124
+    },
+    "template": "",
+    "gifts": 5,
+    "h1": [
+      "kbb-ph-t:Super Sale 16 products"
+    ],
+    "brandHeader": false,
+    "links": {
+      "checked": 20,
+      "blocked": 0,
+      "covered": 0,
+      "bad": []
+    },
+    "cardClick": "/product/house-of-hur-moist-ampoule-blusher/",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ],
+    "failed": [
+      "429 /api/viewed"
+    ],
+    "file": "docs/lane-mbb-shots/super-sale-en-1280.png"
+  }
+]
