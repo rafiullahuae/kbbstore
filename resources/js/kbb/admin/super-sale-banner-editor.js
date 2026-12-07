@@ -606,7 +606,7 @@ const CSS = '@media (min-width:1100px){html.ssb-ed-open body{margin-inline-end:4
 let openPanelState = null;
 
 // (Lane MCB) A category's sale banner keeps its own draft (ctx.draft_key,
-// "kbb_ssb_draft_c<id>"), so an unsaved Super Sale draft never opens on
+// "kbb_ssb_draft_c<id>"; a brand's, Lane MBB, "kbb_ssb_draft_b<id>"), so an unsaved Super Sale draft never opens on
 // /collections/medicube/ and the other way round.
 let draftKey = DRAFT_KEY;
 function readDraft() {
@@ -622,7 +622,7 @@ function writeDraft(c) {
  */
 export function openPanel(ctx, csrf, opener, toast) {
     if (openPanelState) return;
-    draftKey = typeof ctx.draft_key === 'string' && /^kbb_ssb_draft_c\d+$/.test(ctx.draft_key) ? ctx.draft_key : DRAFT_KEY;
+    draftKey = typeof ctx.draft_key === 'string' && /^kbb_ssb_draft_[cb]\d+$/.test(ctx.draft_key) ? ctx.draft_key : DRAFT_KEY;
     const label = typeof ctx.label === 'string' && ctx.label ? ctx.label : 'Super Sale banner';
     if (!document.getElementById('kbb-ssb-ed-css')) {
         const st = document.createElement('style');
@@ -674,7 +674,7 @@ export function openPanel(ctx, csrf, opener, toast) {
             seg(DEVS, () => st.dev, (v) => { st.dev = v; })),
         scroll,
         h('div', { class: 'ssb-ed-foot' }, msg, saveBtn, discardBtn,
-            h('small', { class: 'ssb-ed-help', text: ctx.target ? 'Listed in the console: Pages › Page banners › Super Sale banner › Category sale banners.' : 'Also in the console: Pages › Page banners › Super Sale banner.' })));
+            h('small', { class: 'ssb-ed-help', text: ctx.target ? 'Listed in the console: Pages › Page banners › Super Sale banner › ' + (ctx.target.kind === 'brand' ? 'Brand' : 'Category') + ' sale banners.' : 'Also in the console: Pages › Page banners › Super Sale banner.' })));
 
     const headers = () => ({ 'X-CSRF-TOKEN': st.token });
 

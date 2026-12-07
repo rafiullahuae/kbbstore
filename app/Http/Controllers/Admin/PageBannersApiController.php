@@ -45,6 +45,10 @@ class PageBannersApiController extends Controller
             if ($request->query->has('category')) {
                 return $this->saveCategorySaleBanner($request);
             }
+            // (Lane MBB) ?brand=<id>: that brand's own sale banner, the same way.
+            if ($request->query->has('brand')) {
+                return $this->saveBrandSaleBanner($request);
+            }
 
             return $this->saveSaleBanner($request);
         }
@@ -184,6 +188,9 @@ class PageBannersApiController extends Controller
             // one query, on this screen only.
             'category_sale_banners' => \App\Support\CategorySaleBanner::listing($this->settings->all()),
             'category_sale_addable' => \App\Support\CategorySaleBanner::addable($this->settings->all()),
+            // (Lane MBB) The same for brands: one query each, this screen only.
+            'brand_sale_banners' => \App\Support\BrandSaleBanner::listing($this->settings->all()),
+            'brand_sale_addable' => \App\Support\BrandSaleBanner::addable($this->settings->all()),
         ];
     }
 
@@ -261,6 +268,54 @@ class PageBannersApiController extends Controller
         return response()->json([
             'ok' => true,
             'sale_banner' => \App\Support\CategorySaleBanner::editorContext($this->settings->all(), $category, $request),
+        ]);
+    }
+
+    /**
+     * (Lane MBB) POST /admin-api/page-banners?brand=<id> with only
+     * `super_sale_banner`: one brand's sale banner (App\Support\
+     * BrandSaleBanner), saved into `brand_sale_banners` under that id and no
+     * other. Every check the category save makes: a brand that does not
+     * exist, a malformed id, or one more brand than BrandSaleBanner::MAX is
+     * refused and nothing is written.
+     */
+    private function saveBrandSaleBanner(Request $request): JsonResponse
+    {
+        $raw = $request->query('brand');
+        $brand = is_string($raw) && preg_match('/^[1-9]\d{0,9}$/', $raw) === 1
+            ? \App\Models\Brand::query()->find((int) $raw)
+            : null;
+
+        if (! $brand instanceof \App\Models\Brand) {
+            return response()->json(['ok' => false, 'error' => 'Unknown brand.', 'message' => 'Unknown brand.'], 422);
+        }
+
+        $data = $request->validate(['super_sale_banner' => ['required', 'array']]);
+        [$clean, $rejected] = $this->cleanSaleBanner($data['super_sale_banner'], 'Sale banner');
+
+        $id = (int) $brand->getKey();
+        $map = \App\Support\BrandSaleBanner::stored($this->settings->all());
+
+        if (! isset($map[$id]) && count($map) >= \App\Support\BrandSaleBanner::MAX) {
+            $rejected['brand'] = 'at most '.\App\Support\BrandSaleBanner::MAX.' brands can have a sale banner';
+        }
+
+        if ($rejected !== []) {
+            return response()->json([
+                'ok' => false,
+                'error' => 'Not saved — check: '.implode(', ', array_unique(array_values($rejected))),
+                'message' => 'Not saved — check: '.implode(', ', array_unique(array_values($rejected))),
+                'rejected' => array_keys($rejected),
+            ], 422);
+        }
+
+        $map[$id] = $clean;
+        ksort($map);
+        $this->settings->set(\App\Support\BrandSaleBanner::KEY, $map);
+
+        return response()->json([
+            'ok' => true,
+            'sale_banner' => \App\Support\BrandSaleBanner::editorContext($this->settings->all(), $brand, $request),
         ]);
     }
 

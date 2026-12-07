@@ -60,7 +60,9 @@
 @endif
 
 {{-- COMPACT (Lane BH; the default until Lane BR2): "logo + name in one row, then description in another, that's it", the same short band on a phone as on a laptop -- no column. Appearance → Site layout → Brand page → Brand header style puts Classic back. --}}
-{{-- PANEL, the default (Lane BR2): the banner as the background, a panel on it with the logo, the name beside it and the description under them; on a phone the logo and name in a pill and the description below. store/partials/brand-panel. --}}@if ($brandPanel ?? null)
+{{-- PANEL, the default (Lane BR2): the banner as the background, a panel on it with the logo, the name beside it and the description under them; on a phone the logo and name in a pill and the description below. store/partials/brand-panel. --}}{{-- (Lane MBB) A brand's sale banner: the Medicube category's banner and gifts strip (App\Support\BrandSaleBanner), in the brand header's place, with the page's <h1> clipped to a pixel as on the category page. At column 0 so a brand without one prints byte for byte as before. --}}@if ($saleBanner ?? null)
+<style id="kbb-csb-css">{!! \App\Support\CategorySaleBanner::CSS !!}</style><h1 class="kbb-csb-h">{{ $brand->t('name') }}</h1><div class="kbb-csbw">@include('partials.super-sale-banner', ['ssb' => $saleBanner])</div>
+@elseif ($brandPanel ?? null)
 @include('store.partials.brand-panel', ['brand' => $brand, 'panel' => $brandPanel, 'ring' => $brandRing ?? false, 'ringHex' => $brandRingHex ?? null, 'cta' => $brandCta ?? false])
 @elseif (($brandHero ?? 'classic') === 'compact')
         <div class="brw-hero brw-hero--compact">
@@ -105,7 +107,7 @@
             <p class="brw-empty">{{ __('store.brands.brand_empty') }}</p>
         @else
             <x-product-grid :products="$products" :heading="($brandPopular ?? false) ? __('store.brands.popular_heading') : null"
-                            :more-url="($brandPopular ?? false) ? $brand->filterUrl() : null" :more-label="__('store.product_grid.view_all')" grid-id="brandGrid" :eager-first="! (($banner ?? null) || ($titleHeader ?? null) || (($brandPanel ?? null) && ($brandPanel['image'] ?? null) !== null))" />
+                            :more-url="($brandPopular ?? false) ? $brand->filterUrl() : null" :more-label="__('store.product_grid.view_all')" grid-id="brandGrid" :eager-first="! (($banner ?? null) || ($titleHeader ?? null) || ($saleBanner ?? null) || (($brandPanel ?? null) && ($brandPanel['image'] ?? null) !== null))" />
 {{-- The rest of the brand, a batch at a time (Lane PR). Draws nothing when the brand fits on one page. At column 0 because StorefrontEnglishUnchangedTest byte-pins this page and an indented line leaves its indent behind. --}}@include('partials.listing-pager', ['page' => $page, 'lastPage' => $lastPage, 'urlFor' => $pageUrl, 'grid' => '#brandGrid'])
 {{-- SEO → Keywords: Popular searches (Lane KW). Off unless the owner turns it on; prints nothing when off. Column 0 so the page stays byte-identical. --}}@include('partials.popular-searches', ['seoEntity' => 'brand:' . $brand->id])
         @endif
