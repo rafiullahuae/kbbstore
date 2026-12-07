@@ -63,6 +63,9 @@ final class SaleTemplates
         'b1' => ['Black Friday · Black & Gold', 'Black Friday', 'radial-gradient(60% 90% at 78% 35%,rgba(233,196,106,.45),transparent 62%),linear-gradient(120deg,#050505,#241b0c)'],
         'b2' => ['Black Friday · Neon Night', 'Black Friday', 'radial-gradient(60% 90% at 80% 30%,rgba(255,61,139,.6),transparent 62%),linear-gradient(120deg,#000,#1b0a16)'],
         'b3' => ['Black Friday · Red Tag', 'Black Friday', 'repeating-linear-gradient(125deg,#121212 0 7px,#5a0f17 7px 10px)'],
+        // Brand (Lane MCC, the owner, 7 Dec 2026: "follow the Medicube color scheme for the banner"):
+        // Medicube's own look -- white to soft pink, its PDRN packaging pink, its black wordmark. No season.
+        'c1' => ['Medicube · Signature', 'Brand', 'radial-gradient(55% 90% at 80% 45%,#fbd3e2,transparent 65%),linear-gradient(118deg,#fff,#fff6f9 50%,#fde6ee)'],
     ];
 
     /**
@@ -89,6 +92,7 @@ final class SaleTemplates
         'b1' => ['title' => ['BLACK FRIDAY', 'الجمعة البيضاء'], 'tagline' => ['THE BIGGEST SALE OF THE YEAR', 'أكبر تخفيضات العام'], 'num' => ['', '']],
         'b2' => ['title' => ['BLACK FRIDAY', 'الجمعة البيضاء'], 'tagline' => ['', ''], 'num' => ['27.11', '27.11']],
         'b3' => ['title' => ['BLACK FRIDAY', 'الجمعة البيضاء'], 'tagline' => ['LIMITED TIME DEALS', 'عروض لفترة محدودة'], 'num' => ['SALE', 'تخفيضات']],
+        'c1' => ['title' => ['MEDICUBE', 'ميديكوب'], 'tagline' => ['THE LATEST FROM', 'أحدث إصدارات'], 'num' => ['', '']],
     ];
 
     /**
@@ -113,6 +117,7 @@ final class SaleTemplates
         'n' => ['title' => [6.2, 4.4], 'tag' => 2.7, 'g' => [0.9, 0.55]],
         'b' => ['title' => [6.4, 5.0], 'tag' => 2.7, 'g' => [0.9, 0.55]],
         'w' => ['title' => [5.6, 4.2], 'tag' => 2.7, 'g' => [0.9, 0.55]],
+        'c' => ['title' => [7.6, 5.6], 'tag' => 2.7, 'g' => [1.1, 0.6]],
     ];
 
     /**
@@ -140,6 +145,9 @@ final class SaleTemplates
         'b1' => ['tag' => '#E7D3A1', 'pay' => '#FFFFFF', 'title' => '#F1CF7A', 'clabel' => '#FFFFFF', 'cvalue' => '#1A1408'],
         'b2' => ['tag' => '#F8D7E6', 'pay' => '#FFFFFF', 'title' => '#FFFFFF', 'clabel' => '#FFFFFF', 'cvalue' => '#E8306F'],
         'b3' => ['tag' => '#FF5A5F', 'pay' => '#FFFFFF', 'title' => '#FFFFFF', 'clabel' => '#FFFFFF', 'cvalue' => '#D7192F'],
+        // Medicube: the wordmark's near-black title, and its packaging pink darkened to
+        // raspberry #C8165E for words (5.3:1 on the copy's #fff6f9, 4.75:1 on the deepest pink: AA).
+        'c1' => ['tag' => '#C8165E', 'pay' => '#2B2B2B', 'title' => '#111111', 'clabel' => '#111111', 'cvalue' => '#C8165E'],
     ];
 
     /** The hero's ground per template (mirrored for Arabic by mirror()). */
@@ -160,6 +168,8 @@ final class SaleTemplates
         'b1' => 'radial-gradient(55% 90% at 78% 35%,rgba(233,196,106,.28),transparent 62%),radial-gradient(40% 70% at 10% 100%,rgba(233,196,106,.16),transparent 60%),linear-gradient(120deg,#050505 0%,#14110b 55%,#241b0c 100%)',
         'b2' => 'radial-gradient(55% 90% at 80% 30%,rgba(255,61,139,.42),transparent 62%),radial-gradient(45% 80% at 5% 110%,rgba(255,61,139,.22),transparent 60%),linear-gradient(120deg,#000000 0%,#0d0a10 55%,#1b0a16 100%)',
         'b3' => 'repeating-linear-gradient(125deg,transparent 0 26px,rgba(215,25,47,.22) 26px 40px) 62% 0/60% 100% no-repeat,linear-gradient(120deg,#070707 0%,#121212 60%,#1d0b0d 100%)',
+        // White under the words, the softest pink on the picture's side, and a pink glow behind the arch.
+        'c1' => 'radial-gradient(42% 75% at 82% 52%,rgba(248,190,213,.55),transparent 70%),linear-gradient(118deg,#ffffff 0%,#fff6f9 50%,#fde6ee 100%)',
     ];
 
     /** A plain ground printed first, for a browser that cannot read the one after it. */
@@ -345,6 +355,23 @@ final class SaleTemplates
             ],
             'm' => ['& .ssb-num{transform:rotate(-3deg)}', '&[dir=rtl] .ssb-num{transform:rotate(3deg)}'],
         ],
+        // Medicube · Signature. The arch is the packaging's soft pink (the toner #fbd6d9,
+        // the UV serum tube #fac9da), light at its crown where the AGE-R device's head
+        // stands, with a white rim so the device's own dusty pink (#edd3d5) never melts
+        // into it. The gold "arch" line, where it is on, turns Medicube pink.
+        'c1' => ['a' => [
+                '& .ssb-copy,& .ssb-model{position:relative;z-index:1}',
+                '& .ssb-model picture{position:relative}',
+                '& .ssb-super{text-shadow:none;letter-spacing:.01em}',
+                '& .ssb-tag{letter-spacing:.16em;font-weight:700}',
+                '&[dir=rtl] .ssb-tag{letter-spacing:0}',
+                '& .ssb-model::before{content:"";position:absolute;left:3%;right:3%;bottom:0;height:84%;border-radius:50% 50% 0 0;border:calc(var(--u)*.4) solid #fff;border-bottom:0;background:radial-gradient(70% 45% at 50% 18%,#fff6f9,transparent 75%),linear-gradient(180deg,#fde4ee 0%,#f9d0df 60%,#f5bfd3 100%);box-shadow:0 calc(var(--u)*1.2) calc(var(--u)*3) rgba(200,22,94,.14)}',
+                '&.ssb-arch .ssb-model::before{left:3%;right:3%;height:84%;border-width:calc(var(--u)*.4);border-color:#fff}',
+                '& .ssb-coupon b{border-color:#e8609a;background:#fff}',
+                '& .ssb-gic{color:#e8609a}',
+                '& .ssb-gifts{background:#fff;border-top-color:#f6bcd2}',
+            ],
+        ],
     ];
 
     /**
@@ -383,7 +410,7 @@ final class SaleTemplates
         return is_string($key) && in_array($key, SuperSaleBanner::TEMPLATES, true) && isset(self::TEMPLATES[$key]);
     }
 
-    /** The family: 'm' (11.11), 'u' (National Day), 'n' (New Year), 'w' (Winter), 'b' (Black Friday), or '' for Super Sale. */
+    /** The family: 'm' (11.11), 'u' (National Day), 'n' (New Year), 'w' (Winter), 'b' (Black Friday), 'c' (a brand: Medicube), or '' for Super Sale. */
     public static function family(string $key): string
     {
         return $key === self::DEFAULT || ! self::has($key) ? '' : $key[0];

@@ -55,6 +55,19 @@ final class CategorySaleBanner
 {
     public const KEY = 'category_sale_banners';
 
+    /**
+     * (Lane MCC) Medicube's own pictures: the latest Medicube products, cut out
+     * on a transparent ground (762 x 1000 WebP with alpha, the shape of the
+     * shipped 381 x 500 cutout, so the banner's <img width/height> holds). The
+     * first is the banner's; -b and -c are alternates he can pick in Edit
+     * banner -> Picture (Media Library). Shipped in resources/banners/ and
+     * copied to the web root's uploads/appearance/ by migration
+     * 2028_03_05_100000, which also makes their img-cache copies.
+     */
+    public const MEDICUBE_FILES = ['kbb-medicube-banner.webp', 'kbb-medicube-banner-b.webp', 'kbb-medicube-banner-c.webp'];
+
+    public const MEDICUBE_MODEL = '/uploads/appearance/kbb-medicube-banner.webp';
+
     /** The most categories that may carry a sale banner of their own. */
     public const MAX = 200;
 

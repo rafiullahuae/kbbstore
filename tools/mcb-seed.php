@@ -45,5 +45,7 @@ foreach ($rows as $r) {
 }
 
 (require base_path('database/migrations/2028_03_04_100000_medicube_category_sale_banner.php'))->up();
+// Lane MCC: Medicube's own look (template c1) and the latest Medicube products, as the package moves it.
+(require base_path('database/migrations/2028_03_05_100000_medicube_banner_brand_look.php'))->up();
 \Illuminate\Support\Facades\Cache::flush();
 echo 'medicube banner: '.json_encode(array_keys(\App\Support\CategorySaleBanner::stored(app(\App\Services\SettingsService::class)->all())))."\n";
