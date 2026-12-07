@@ -61,7 +61,7 @@
 
 {{-- COMPACT (Lane BH; the default until Lane BR2): "logo + name in one row, then description in another, that's it", the same short band on a phone as on a laptop -- no column. Appearance → Site layout → Brand page → Brand header style puts Classic back. --}}
 {{-- PANEL, the default (Lane BR2): the banner as the background, a panel on it with the logo, the name beside it and the description under them; on a phone the logo and name in a pill and the description below. store/partials/brand-panel. --}}{{-- (Lane MBB) A brand's sale banner: the Medicube category's banner and gifts strip (App\Support\BrandSaleBanner), in the brand header's place, with the page's <h1> clipped to a pixel as on the category page. At column 0 so a brand without one prints byte for byte as before. --}}@if ($saleBanner ?? null)
-<style id="kbb-csb-css">{!! \App\Support\CategorySaleBanner::CSS !!}</style><h1 class="kbb-csb-h">{{ $brand->t('name') }}</h1><div class="kbb-csbw">@include('partials.super-sale-banner', ['ssb' => $saleBanner])</div>
+<style id="kbb-csb-css">{!! \App\Support\CategorySaleBanner::CSS !!}.brw>.kbb-csbw{margin-top:0}</style><h1 class="kbb-csb-h">{{ $brand->t('name') }}</h1><div class="kbb-csbw">@include('partials.super-sale-banner', ['ssb' => $saleBanner])</div>
 @elseif ($brandPanel ?? null)
 @include('store.partials.brand-panel', ['brand' => $brand, 'panel' => $brandPanel, 'ring' => $brandRing ?? false, 'ringHex' => $brandRingHex ?? null, 'cta' => $brandCta ?? false])
 @elseif (($brandHero ?? 'classic') === 'compact')
@@ -204,6 +204,16 @@
 .brw-crumb{font-size:12px;color:var(--muted);margin-bottom:14px}
 .brw-crumb a{color:var(--muted)}
 .brw-crumb span{margin:0 5px}
+:root body .brw>.brw-crumb:not(:has(+.brw-h1)){margin-top:-16px;padding-top:0;padding-bottom:6px}{{-- (Lane BCS) A brand page's trail sits evenly between the header and what follows
+   it — the owner, 7 December: "the breadcrum spacing issue, plz make minimal
+   spacing, but equal up and down". It sat 29px under the header (this page's
+   22px top padding plus the trail's own 5px) and 2px over the banner. Now the
+   words are 8px from the header and 8px from the banner or brand header, at
+   every width. (0,4,1) beats the breadcrumb sliders' (0,2,1) on brand pages
+   only; the /brands/ index (trail followed by its heading) is left as it was.
+   A trail switched off is display:none, so these margins never apply and that
+   page is as it was too. A browser without :has() drops the rule: as before.
+   The sale banner's own 2px top margin is zeroed beside the banner itself. --}}
 .brw-h1{font-size:26px;margin:0 0 5px;color:var(--ink)}
 .brw-sub{font-size:13px;color:var(--muted);margin:0 0 24px}
 .brw-empty{font-size:14px;color:var(--muted)}

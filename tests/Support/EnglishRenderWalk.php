@@ -4119,6 +4119,17 @@ KBB_BH_CSS;
                 'pattern' => '#<style>\n\.kac\{.*?</style>\n#s',
                 'hits' => 4,
             ],
+            /*
+             * THE BRAND PAGE'S BREADCRUMB, EVENLY SPACED. (Lane BCS) The owner, 7 Dec 2026: "on the brands pages in
+             * mobile and desktop, the breadcrum spacing issue, plz make minimal spacing, but equal up and down". One
+             * rule in the brand view's own stylesheet: 8px above and 8px below the trail's words on a brand page (it
+             * was 29 and 2). Printed on /brands/ and /brands/{slug}/ (one view), where on /brands/ it matches
+             * nothing -- the index's trail is followed by its heading and is left as it was. BrandBreadcrumbSpacingTest.
+             */
+            'the brand page breadcrumb spacing rule (Lane BCS)' => [
+                'pattern' => '#:root body \.brw>\.brw-crumb:not\(:has\(\+\.brw-h1\)\)\{margin-top:-16px;padding-top:0;padding-bottom:6px\}\n#',
+                'hits' => 2,
+            ],
         ];
     }
 
