@@ -1216,6 +1216,8 @@ final class EnglishRenderWalk
             'new-in' => ['render' => true],
             'best-sellers' => ['render' => true],
             'super-sale' => ['render' => true],
+            // /christmas-sale/ (9 Dec 2026): /super-sale/ under a Christmas title and banner.
+            'christmas-sale' => ['render' => false, 'why' => 'added after BASE_COMMIT: /super-sale/ renamed; ChristmasSalePageTest pins it'],
             'everything-under-54-aed' => ['render' => true],
 
             /*

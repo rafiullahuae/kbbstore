@@ -102,6 +102,13 @@ class CollectionController extends Controller
 
         [$title, $intro] = $this->wordingFor($key);
 
+        // /christmas-sale/ is /super-sale/ with its own title and banner
+        // (App\Support\ChristmasSale): same products, same order, same code.
+        $xmas = $key === 'super-sale' && \App\Support\ChristmasSale::is($request);
+        if ($xmas) {
+            $title = \App\Support\ChristmasSale::title();
+        }
+
         if ($mode === 'popular') {
             $intro = \App\Support\RepeatPurchase::intro();
         }
@@ -266,9 +273,10 @@ class CollectionController extends Controller
             // The live Super Sale banner (Lane SSB), in the place of the Super
             // Sale header's picture: off the settings map already loaded, plus
             // at most one gift-product query. Every other listing: null.
-            'ssb' => $key === 'super-sale' ? \App\Support\SuperSaleBanner::view($this->settings->all(), $request) : null,
+            'ssb' => $xmas ? \App\Support\ChristmasSale::view($this->settings->all(), $request)
+                : ($key === 'super-sale' ? \App\Support\SuperSaleBanner::view($this->settings->all(), $request) : null),
             // SEO → Keywords (Lane KW): which listing's keywords these are.
-            'seoCtx' => $this->seoCtx($request, $title, $intro, $products->total(), $page, $products) + ['seo_entity' => 'collection:' . $key],
+            'seoCtx' => $this->seoCtx($request, $title, $intro, $products->total(), $page, $products) + ['seo_entity' => 'collection:' . ($xmas ? 'christmas-sale' : $key)],
         ]);
     }
 

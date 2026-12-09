@@ -173,6 +173,9 @@ class StorefrontAdminController extends Controller
      */
     private function saleBannerContext(array $page, Request $request): ?array
     {
+        if (($page['key'] ?? '') === 'collection:super-sale' && ($page['variant'] ?? '') === \App\Support\ChristmasSale::VARIANT) {
+            return \App\Support\ChristmasSale::editorContext(app(\App\Services\SettingsService::class)->all(), $request);
+        }
         if (($page['key'] ?? '') === 'collection:super-sale') {
             return \App\Support\SuperSaleBanner::editorContext(app(\App\Services\SettingsService::class)->all(), $request);
         }
@@ -310,6 +313,8 @@ class StorefrontAdminController extends Controller
             // The custom pages Pages → Page header covers (Lane PH).
             str_ends_with($action, 'Store\CollectionController@show') => [
                 'kind' => 'collection', 'model' => null, 'locale' => $locale, 'key' => 'collection:' . $param('key'),
+                // /christmas-sale/: Super Sale's page header, its own banner.
+                'variant' => $param('variant'),
             ],
             str_ends_with($action, 'Store\PageController@show') => [
                 'kind' => 'custompage', 'model' => null, 'locale' => $locale, 'key' => 'page:' . $param('slug'),

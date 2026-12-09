@@ -49,6 +49,10 @@ class PageBannersApiController extends Controller
             if ($request->query->has('brand')) {
                 return $this->saveBrandSaleBanner($request);
             }
+            // ?page=christmas: /christmas-sale/'s own banner (App\Support\ChristmasSale).
+            if ($request->query->has('page')) {
+                return $this->saveChristmasSaleBanner($request);
+            }
 
             return $this->saveSaleBanner($request);
         }
@@ -220,6 +224,37 @@ class PageBannersApiController extends Controller
         $this->settings->set(SuperSaleBanner::KEY, $clean);
 
         return response()->json(['ok' => true, 'sale_banner' => $this->saleBanner()]);
+    }
+
+    /**
+     * POST /admin-api/page-banners?page=christmas with only `super_sale_banner`:
+     * /christmas-sale/'s banner, saved into `christmas_sale_banner` and nowhere
+     * else. Any other ?page= is refused and nothing is written.
+     */
+    private function saveChristmasSaleBanner(Request $request): JsonResponse
+    {
+        if ($request->query('page') !== \App\Support\ChristmasSale::VARIANT) {
+            return response()->json(['ok' => false, 'error' => 'Unknown page.', 'message' => 'Unknown page.'], 422);
+        }
+
+        $data = $request->validate(['super_sale_banner' => ['required', 'array']]);
+        [$clean, $rejected] = $this->cleanSaleBanner($data['super_sale_banner'], 'Sale banner');
+
+        if ($rejected !== []) {
+            return response()->json([
+                'ok' => false,
+                'error' => 'Not saved — check: '.implode(', ', array_unique(array_values($rejected))),
+                'message' => 'Not saved — check: '.implode(', ', array_unique(array_values($rejected))),
+                'rejected' => array_keys($rejected),
+            ], 422);
+        }
+
+        $this->settings->set(\App\Support\ChristmasSale::KEY, $clean);
+
+        return response()->json([
+            'ok' => true,
+            'sale_banner' => \App\Support\ChristmasSale::editorContext($this->settings->all(), $request),
+        ]);
     }
 
     /**

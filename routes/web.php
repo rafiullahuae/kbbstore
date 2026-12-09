@@ -100,6 +100,9 @@ Route::get('/best-sellers', [\App\Http\Controllers\Store\CollectionController::c
     ->defaults('key', 'best-sellers')->name('collection.best');
 Route::get('/super-sale', [\App\Http\Controllers\Store\CollectionController::class, 'show'])
     ->defaults('key', 'super-sale')->name('collection.sale');
+// /christmas-sale/: /super-sale/'s products under a Christmas title and banner (App\Support\ChristmasSale).
+Route::get('/christmas-sale', [\App\Http\Controllers\Store\CollectionController::class, 'show'])
+    ->defaults('key', 'super-sale')->defaults('variant', 'christmas')->name('collection.christmas');
 Route::get('/everything-under-54-aed', [\App\Http\Controllers\Store\CollectionController::class, 'show'])
     ->defaults('key', 'under-54')->name('collection.budget');
 
