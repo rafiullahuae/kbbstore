@@ -2,6 +2,14 @@
 # (update.json "notes"), and Configure → Updates shows them before he installs. One short line per change, his words,
 # no jargon. A package is not built without a block for its version. Newest first.
 
+## 1.4.8
+- 🌍 13 Planet Careers video templates, in the left panel → ▦ Templates → "Planet Careers video templates": Newsroom brief, Passport journey, Boarding pass hook, Step tracker, Myth or fact, Document checklist, Q&A podcast, Country spotlight, Deadline alert, Success story, Minimal premium, Arabic first and Side strips. Hover one to watch it, press Apply and it goes on top of your own video: titles, captions, name tag, cards, transitions and the end card, timed to your reel.
+- Click any piece of a template to change it: the words in English and Arabic, names, flags (33 countries + Europe), dates, list items and colours. "Whole template" sets one country for every flag and your brand colours at once.
+- Side strips: your own phrases run up the left edge and down the right, each with its own flag; set the colours and the speed.
+- Deadline alert: the countdown runs to the date you set, or shows a fixed value.
+- Q&A podcast stacks your first two clips top and bottom (with one clip it stays full screen).
+- If your reel already has captions, the template gives them its look; if not, it shows sample caption lines until you run Auto captions.
+
 ## 1.4.7
 - The "Do it for me" bar is one row now, with ‹ › arrows (or scroll it with the mouse wheel / trackpad). The preview gets the space back: about 46 px taller on every screen.
 
