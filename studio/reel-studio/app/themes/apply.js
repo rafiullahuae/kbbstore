@@ -284,8 +284,13 @@ export function followReel(p) {
   if (ov && Math.abs(itemEnd(ov) - D) > 0.001) { ov.t0 = 0; ov.in = 0; ov.out = r3(D * (ov.speed || 1)); moved = true; }
   for (const { item } of themeItems(p)) {
     const wh = item.style?.whole; if (!wh || item.type !== 'theme.el') continue;
+    // The owner's own edit wins (11 Dec 2026: "i can not set the ending limit ... i don't want to show it through out the
+    // video"). A whole-video element remembers where it was last placed (style.fit = [t0, end]); trimmed, moved or split
+    // by hand, it no longer sits there, so it lets go of "whole video" and keeps the owner's timing from then on.
+    if (released(item)) { moved = true; continue; }
     if (wh === 'span' && (Math.abs(item.t0) > 0.001 || Math.abs(itemEnd(item) - D) > 0.001)) { item.t0 = 0; item.in = 0; item.out = r3(D * (item.speed || 1)); moved = true; }
     if (wh === 'end') { const t0 = r3(Math.max(0, D - itemDur(item))); if (Math.abs(item.t0 - t0) > 0.001) { item.t0 = t0; moved = true; } }
+    if (wh === 'span' || wh === 'end') item.style.fit = [r3(item.t0), r3(itemEnd(item))];
   }
   const outro = themeItems(p).find((x) => x.item.type === 'theme.outro')?.item;
   if (outro) {
@@ -362,6 +367,19 @@ export function placeElement(ctx, el, opts = {}) {
   return item;
 }
 
+/**
+ * A whole-video element the owner trimmed, moved or split by hand: drop its "whole video" so followReel stops refitting
+ * it, and say so in its name. Untouched elements (no fit yet, or still exactly where followReel put them) are kept.
+ * 'cuts' wipes are left alone: they belong to the cuts and edit-follow keeps them centred there.
+ */
+function released(item) {
+  const f = item.style?.fit, wh = item.style?.whole;
+  if (!Array.isArray(f) || (wh !== 'span' && wh !== 'end')) return false;
+  if (Math.abs(item.t0 - f[0]) <= 0.001 && Math.abs(itemEnd(item) - f[1]) <= 0.001) return false;
+  delete item.style.whole; delete item.style.fit;
+  if (item.name) item.name = item.name.replace(' · whole video', '');
+  return true;
+}
 /** the whole-video item(s) of an element (null when it is off) */
 export const wholeItems = (p, el, variant) => themeItems(p).filter((x) => (el === 'overlay' ? x.item.type === 'theme.overlay' : x.item.type === 'theme.el' && x.item.style?.el === el && x.item.style?.whole && (!variant || x.item.style.variant === variant))).map((x) => x.item);
 export const isWhole = (p, el, variant) => wholeItems(p, el, variant).length > 0;
@@ -389,7 +407,7 @@ export async function setWhole(ctx, el, on, opts = {}) {
     const def = elementById(el); if (!def) throw new Error('No such element: ' + el);
     const lws = withLogoOf(ctx, ws, el);
     const style = (whole) => Object.assign(elementStyle(th.id, el, { colors: colorsFor(th, mode, ws), variant: opts.variant, whole, brand: ws?.name || null, logo: lws?.logo || null, ws: lws }), lws.logoFrom && lws.logoFrom !== ws.id ? { logoFrom: lws.logoFrom } : {});
-    const mk = (t0, dur, whole) => createItem('theme.el', { t0: r3(Math.max(0, t0)), in: 0, out: r3(dur), ...boxFor(el, W, H, opts.variant), auto: TAG, name: `${def.icon} ${def.label} · whole video · ${th.name}`, style: style(whole) });
+    const mk = (t0, dur, whole) => createItem('theme.el', { t0: r3(Math.max(0, t0)), in: 0, out: r3(dur), ...boxFor(el, W, H, opts.variant), auto: TAG, name: `${def.icon} ${def.label} · whole video · ${th.name}`, style: Object.assign(style(whole), whole === 'span' || whole === 'end' ? { fit: [r3(Math.max(0, t0)), r3(Math.max(0, t0) + dur)] } : {}) });
     const lane = def.box === 'full' && el !== 'grade' ? (p.tracks.find((t) => t.kind === 'overlay' && !t.locked && !t.theme) || tt) : tt;
     if (def.whole === 'span') add.push({ trackId: lane.id, item: mk(0, D, 'span') });
     else if (def.whole === 'start') add.push({ trackId: lane.id, item: mk(0, Math.min(def.dur, D), 'start') });

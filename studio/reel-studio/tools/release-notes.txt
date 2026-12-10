@@ -2,6 +2,9 @@
 # (update.json "notes"), and Configure → Updates shows them before he installs. One short line per change, his words,
 # no jargon. A package is not built without a block for its version. Newest first.
 
+## 1.4.9
+- Elements switched on for the whole video (like Text behind the host) can now be shortened: drag the right edge on the timeline, move it or split it, and it keeps the length you set instead of jumping back to the whole video.
+
 ## 1.4.8
 - 🌍 13 Planet Careers video templates, in the left panel → ▦ Templates → "Planet Careers video templates": Newsroom brief, Passport journey, Boarding pass hook, Step tracker, Myth or fact, Document checklist, Q&A podcast, Country spotlight, Deadline alert, Success story, Minimal premium, Arabic first and Side strips. Hover one to watch it, press Apply and it goes on top of your own video: titles, captions, name tag, cards, transitions and the end card, timed to your reel.
 - Click any piece of a template to change it: the words in English and Arabic, names, flags (33 countries + Europe), dates, list items and colours. "Whole template" sets one country for every flag and your brand colours at once.
