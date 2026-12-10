@@ -47,7 +47,10 @@ are for features coming in the next update, so you can leave them unticked for n
   paragraphs — edit it there and the captions follow — with **Copy**, **TXT**, **SRT**, **VTT** (and bilingual) saved
   into the company's exports folder. **Style** has the template gallery: 60 templates, search, categories, ★ favourites.
 * **Left panel:** **Music** and **SFX** (press ▶ to listen, drag a row onto the timeline or press **+**),
-  **Templates** (recipes for the open company: **Use** sets the style for this reel, **Make reel** cuts one now),
+  **Templates** (recipes for the open company: **Use** sets the style for this reel, **Make reel** cuts one now; for
+  Planet Careers, first the 13 **Planet Careers video templates**: hover to watch, **Apply** puts the whole package —
+  titles, captions, name tag, cards, transitions, end card — over your video; click any piece to edit its words in
+  English and Arabic, flags, dates, list items and colours),
   **Stickers** (Planet Careers also gets flags, maps and country stickers for 33 countries), **Text**.
 * **Cutting and moving on the timeline:** **S** or **⌘B** splits at the playhead; **🔪 Blade** (**B**) cuts the clip you
   click at that frame (Shift-click: every track). Mark a range with **I** / **O** or **Shift-drag on the ruler**, then
@@ -424,6 +427,11 @@ Space play/pause · J K L back/stop/forward · S split · Delete remove · Shift
   one-level Roll back; the engine re-execs itself (`-after-update`). The launcher offers the previous version when the
   new engine cannot start. Integrity only, no signature yet (no safe place for a key). Checked by `go test` and
   `tools/update-check.cjs`.
+* Planet Careers video templates — `app/pctpl/` (`draw.js`: the one `pc.el` layer and its kinds, drawn in the approved
+  preview's frame units so the preview and the export agree; `templates.js`: the 13 templates as data and
+  `buildTemplate()` (timing scaled to the reel, end card after the last clip); `index.js`: apply / remove (one undo
+  step, own "Template" lanes, the Q&A podcast split), the inspector section, hover specs). Listed in
+  `editor/bin.js` → Templates. Checked by `tools/pct-check.cjs` (`PCT_QUICK=1` exports one template instead of 13).
 * Moving a reel — `engine/move.go` (`/api/projects/move`) + `moveDialog` in `app/editor/home.js`; `tools/move-check.cjs`.
 * `app/settings/` — ⚙ Configure (`configure.js`) and the Claude client (`claude.js`: `claudeStatus()`, `claudeRun({task})`
   for other modules; tasks `test`, `brief`, `translate`). The engine side is `engine/settings.go`: the key in

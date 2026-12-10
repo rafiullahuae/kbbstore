@@ -21,7 +21,7 @@ const base = (o) => Object.assign({
 }, o);
 
 const KBB_CTA = { cta: ['Shop now at kbeautybliss.com', 'Link in bio', 'Order today, delivered in the UAE'], ctaAr: ['تسوقي الآن', 'الرابط في البايو', 'اطلبي اليوم والتوصيل داخل الإمارات'] };
-const PC_CTA = { cta: ['Book your free consultation', 'DM us "VISA" to start', 'Call or WhatsApp us today'], ctaAr: ['احجز استشارتك المجانية', 'راسلنا كلمة "فيزا"', 'اتصل أو راسلنا واتساب اليوم'] };
+export const PC_CTA = { cta: ['Book your free consultation', 'DM us "VISA" to start', 'Call or WhatsApp us today'], ctaAr: ['احجز استشارتك المجانية', 'راسلنا كلمة "فيزا"', 'اتصل أو راسلنا واتساب اليوم'] };
 
 export const BASE_RECIPES = [
   // ── Beauty / KBB ──

@@ -176,6 +176,8 @@ export class Bin {
     const ed = this.ed;
     b.appendChild(h('p.muted.small', `Recipes for ${ed.workspace?.name || 'this company'}: structure, caption style, music and effects. “Use” sets it for this reel; “Make reel” cuts one now. Hover one to preview it.`));
     b.appendChild(hoverToggles({ mine: true }));
+    // Planet Careers video templates (app/pctpl): overlay packages over the filmed reel, first for an immigration / study company
+    if (countryWorkspace(ed.workspace)) { const pc = h('div.lib-list.pct-list', { dataset: { pct: '1' } }); b.appendChild(pc); this.pcTemplates(pc); }
     const box = h('div.lib-list');
     b.appendChild(box);
     let recipes = [];
@@ -193,6 +195,27 @@ export class Bin {
           h('button.btn.small.primary', { title: 'Cut a reel from your video with this recipe', on: { click: () => this.makeReel(r) } }, 'Make reel'))),
         lazySpec('recipe:' + r.id, r.name, async () => recipeSpec((await import('../auto/recipes/recipes.js')).recipeById(r.id), ed.workspace))));
     }
+  }
+
+  /** the 13 Planet Careers video templates: hover plays one over the stand-in clip, Apply puts it on this reel */
+  async pcTemplates(box) {
+    const ed = this.ed;
+    let P; try { P = await import('../pctpl/index.js'); } catch (e) { console.warn('[templates]', e.message); return; }
+    if (this.tab !== 'templates' || !box.isConnected) return;
+    const on = ed.project.pcTemplate || null;
+    box.appendChild(h('h4.lib-group', 'Planet Careers video templates'));
+    box.appendChild(h('p.muted.small', 'Titles, captions, name tag, cards, transitions and the end card on top of your own video. Apply, then click any piece to change its words, flags, dates and colours.'));
+    for (const t of P.galleryRows()) {
+      const used = on === t.id;
+      box.appendChild(hoverPreview(h('div.lib-row.recipe-row.pct-row' + (used ? '.on' : ''), { dataset: { pct: t.id }, title: t.use, tabIndex: 0 },
+        h('span.lcol', h('span.lname', `${t.n}. ${t.name}`), h('small.lmeta', t.meta)),
+        h('span.rbtns', h('button.btn.small.primary', { dataset: { pctApply: t.id }, title: 'Put this template on the open reel (one undo step; replaces a template already on it)', on: { click: async () => {
+          try { const r = await P.applyTemplate(ed.context(), t.id); toast(r.note || `Template: ${t.name} (${r.items} pieces)`, r.note ? 'info' : 'ok', r.note ? 5000 : 2600); this.renderBody(); }
+          catch (e) { toast(e.message, 'error'); }
+        } } }, used ? 'Apply again' : 'Apply'))),
+        lazySpec('pct:' + t.id, t.name, () => P.templateSpec(t.id), { dur: 10 })));
+    }
+    if (on) box.appendChild(h('button.btn.small', { dataset: { pctRemove: '1' }, on: { click: () => { P.removeTemplate(ed.context()); toast('Template removed', 'ok'); this.renderBody(); } } }, 'Remove the template from this reel'));
   }
 
   async makeReel(r) {
