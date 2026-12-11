@@ -17,6 +17,7 @@ import { createItem, createTrack, itemEnd, findItem } from '../core/project.js';
 import { KINDS, CAP_VARIANTS, NAVY, RED, loadPcAssets } from './draw.js';
 import { TEMPLATES, templateById, buildTemplate, COUNTRIES, FLAG_OPTIONS, END_SECS } from './templates.js';
 import { PC_CTA } from '../auto/recipes/recipes.js';
+import * as F from './flags.js';   // corner flags and end screens (v1.5.0): their kinds, gallery groups and inspector bits
 
 export { TEMPLATES, templateById, buildTemplate, KINDS, loadPcAssets };
 
@@ -209,6 +210,8 @@ function inspector(ctx, item) {
     } else if (type === 'check') {
       el = h('input', { type: 'checkbox', checked: !!v, dataset: { pcf: key } });
       el.addEventListener('change', () => { set({ [key]: el.checked }, 'Template option'); seal(); });
+    } else if (type === 'flaglist') {
+      el = F.flagListEditor(cur, set, seal, h, select); kids.push(h('div.pc-strip-l', h('span.lbl', label), el)); continue;
     } else if (type === 'strip') {
       el = stripEditor(cur, set, seal); kids.push(h('div.pc-strip-l', h('span.lbl', label), el)); continue;
     }
@@ -218,9 +221,9 @@ function inspector(ctx, item) {
   const colRow = (label, val, onPick, key) => { const el = h('input', { type: 'color', value: hex(val), dataset: { pcc: key } }); el.addEventListener('input', () => onPick(el.value)); el.addEventListener('change', seal); return field(label, el); };
   for (const [key, label] of K.colors || []) kids.push(colRow(label, s.colors?.[key] || (key === 'primary' ? NAVY : RED), (c) => set({ colors: { ...(cur().style.colors || {}), [key]: c } }, 'Template colour'), key));
   for (const [key, label, d] of K.styleColors || []) kids.push(colRow(label, s[key] ?? (s.k === 'cap' && key === 'hi' ? CAP_VARIANTS[s.v || 'def']?.hi : d), (c) => set({ [key]: c }, 'Template colour'), key));
-  kids.push(h('small.muted', 'Sample words: replace them with your own. Position, size, timing and fades are below; drag it on the timeline like any clip.'));
+  kids.push(h('small.muted', item.pcg ? 'Position, size, timing and fades are below; drag it on the timeline like any clip.' : 'Sample words: replace them with your own. Position, size, timing and fades are below; drag it on the timeline like any clip.'));
   const box = h('details.sec', { open: true, dataset: { pcInsp: id } }, h('summary', `▦ ${K.label || 'Template element'}`), h('div.sec-body', kids));
-  return h('div', box, templateSection(ctx, item));
+  return h('div', box, templateSection(ctx, item), F.groupSection(ctx, item, h));
 }
 
 /** side strip: one row per phrase (words + its flag), add / remove */

@@ -178,6 +178,8 @@ export class Bin {
     b.appendChild(hoverToggles({ mine: true }));
     // Planet Careers video templates (app/pctpl): overlay packages over the filmed reel, first for an immigration / study company
     if (countryWorkspace(ed.workspace)) { const pc = h('div.lib-list.pct-list', { dataset: { pct: '1' } }); b.appendChild(pc); this.pcTemplates(pc); }
+    // Corner flags and End screens (app/pctpl/flags.js, v1.5.0): one piece each on its own lane
+    if (countryWorkspace(ed.workspace)) { const fl = h('div.pcf-groups'); b.appendChild(fl); import('../pctpl/flags.js').then((F) => F.galleries(fl, ed, { rerender: () => this.renderBody(), alive: () => this.tab === 'templates' && fl.isConnected })).catch((e) => console.warn('[templates]', e.message)); }
     const box = h('div.lib-list');
     b.appendChild(box);
     let recipes = [];

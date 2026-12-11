@@ -75,11 +75,15 @@ export function loadPcAssets() {
   return (ASSETS ||= Promise.all([
     loadFonts(),
     ...FLAG_CODES.map((c) => raster('flag:' + c, `brands/planet-careers/countries/flags/${c}.svg`, 320, 240)),
+    raster('flag:eu', 'brands/planet-careers/countries/flags/eu.svg', 360, 240),   // the corner flags' cloth (flags.js)
     raster('logo-white', 'brands/planet-careers/logo-white.svg', 1200),
     raster('logo-navy', 'brands/planet-careers/logo.svg', 1200),
     raster('mark-white', 'brands/planet-careers/logo-mark-white.svg', 400),
   ]).then(() => true));
 }
+/** the flag as a picture for the waving cloth (flags.js): the bundled SVG, Europe from eu.svg (drawn if it is missing) */
+export const clothImage = (code) => (code === 'eu' ? IMG.get('flag:eu')?.img || euFlag() : IMG.get('flag:' + code)?.img || null);
+export const logoImage = (key) => logo(key);
 registerPrepare('pctpl', async (project) => {
   if ((project.tracks || []).some((t) => t.items.some((i) => i.type === 'pc.el'))) await loadPcAssets();
 });
@@ -142,6 +146,7 @@ function warn(c, x, y, s, color = '#fff') { c.save(); c.beginPath(); c.moveTo(x,
 function pin(c, x, y, s, color = '#e53935') { c.save(); c.beginPath(); c.arc(x, y - s * 0.18, s * 0.3, Math.PI * 0.85, Math.PI * 0.15); c.lineTo(x, y + s * 0.45); c.closePath(); c.fillStyle = color; c.fill(); c.beginPath(); c.arc(x, y - s * 0.18, s * 0.11, 0, Math.PI * 2); c.fillStyle = '#ffffff'; c.fill(); c.restore(); }
 function sparkle4(c, x, y, r) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 4, rr = i % 2 ? r * 0.28 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); }
 const colOf = (s, k) => s.colors?.[k] || (k === 'primary' ? NAVY : RED);
+export { font, text, measure, clamp, easeCard, isAr };
 const pulse = (t, period) => 1 - 0.8 * (1 - Math.abs(((t / period) % 1) * 2 - 1));   // 1 → .2 → 1, as @keyframes pulse{50%{opacity:.2}}
 
 // ── the sample caption lines (each variant is one of the preview's caption styles) ──

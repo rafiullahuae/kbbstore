@@ -2,6 +2,13 @@
 # (update.json "notes"), and Configure → Updates shows them before he installs. One short line per change, his words,
 # no jargon. A package is not built without a block for its version. Newest first.
 
+## 1.5.0
+- 🌍 Corner flags, in the left panel → ▦ Templates → "Corner flags": six waving-flag styles (Flag on a pole, Corner cloth, Waving badge, Flag ribbon, Unfurl and wave, Flag trio). Pick the country (Europe or any of the 33 countries) and the corner (top left, top right, bottom left, bottom right or all 4) above the list, hover a style to watch it, press Apply. It waves for the whole video, in the preview and in the exported video.
+- Click the flag on the timeline to change it in the Inspector → "Corner flag": style, country, corner, the name on the badge, the two extra flags of the trio, size and wave speed. "Remove the corner flag" is under "🌍 Corner flags".
+- 🎬 End screens, in the left panel → ▦ Templates → "End screens": Centred card, Split panels, Flags along the bottom, Scan the QR, Minimal white, and Arabic and English. Apply puts it on the last 4–5 seconds of your video.
+- Click the end screen on the timeline to fill in the Inspector → "End screen": website (also the QR code), phone, WhatsApp, email, Instagram and the button text. A line you leave empty is hidden. Only the website is filled in for you (theplanetcareers.com). You can also switch the design there, edit the Arabic line and choose the flags along the bottom.
+- A corner flag, an end screen and one of the 13 video templates can all be on the same reel. Applying one replaces only its own kind.
+
 ## 1.4.9
 - Elements switched on for the whole video (like Text behind the host) can now be shortened: drag the right edge on the timeline, move it or split it, and it keeps the length you set instead of jumping back to the whole video.
 
