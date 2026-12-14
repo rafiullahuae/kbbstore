@@ -90,6 +90,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class OrdersApiController extends Controller
 {
+    /** (14 Dec) The "Phone / address updated" chip: the customer corrected either after ordering. */
+    public const UPDATED = 'updated';
+
+    /** Counted in the chips' own grouped statement, so the chip costs no query. */
+    private const UPDATED_SUM = 'SUM(CASE WHEN orders.phone_updated_at IS NOT NULL OR orders.address_updated_at IS NOT NULL THEN 1 ELSE 0 END) as u';
+
     use \App\Support\AggregatesQueries;
 
     private const PER_PAGE_DEFAULT = 50;
@@ -1087,6 +1093,12 @@ class OrdersApiController extends Controller
             return $query->whereIn('orders.status', Order::REAL_STATUSES);
         }
 
+        // (14 Dec) "i want seperate tag on orders page, where i can see all those orders who update their phone
+        // or address." The same two timestamps that tint the row.
+        if ($filter === self::UPDATED) {
+            return $query->where(fn (Builder $q) => $q->whereNotNull('orders.phone_updated_at')->orWhereNotNull('orders.address_updated_at'));
+        }
+
         // Anything else is a literal status. An unknown one is not rewritten to
         // 'all': a chip that quietly showed every order when the operator asked
         // for one status would be a worse answer than an empty list.
@@ -1136,16 +1148,17 @@ class OrdersApiController extends Controller
         $byEmirate = OrderEmirate::ready();
 
         $rows = $byEmirate
-            ? $this->aggregateQuery($base, 'orders.status as s, orders.ship_emirate as e, COUNT(*) as c')
+            ? $this->aggregateQuery($base, 'orders.status as s, orders.ship_emirate as e, COUNT(*) as c, '.self::UPDATED_SUM)
                 ->groupBy('orders.status', 'orders.ship_emirate')
                 ->get()
-            : $this->aggregateQuery($base, 'orders.status as s, COUNT(*) as c')
+            : $this->aggregateQuery($base, 'orders.status as s, COUNT(*) as c, '.self::UPDATED_SUM)
                 ->groupBy('orders.status')
                 ->get();
 
         $counts = [];
         $all = 0;
         $paid = 0;
+        $updated = 0;
         $places = array_fill_keys(array_keys(OrderEmirate::CODES), 0);
         $other = 0;
         $unread = 0;
@@ -1154,6 +1167,9 @@ class OrdersApiController extends Controller
         foreach ($rows as $row) {
             $status = (string) ($row->s ?? '');
             $n = (int) $row->c;
+            $u = (int) ($row->u ?? 0);
+            // The emirate strip counts what the chip picked: on "Phone / address updated", only those rows.
+            $taken = $filter === self::UPDATED ? $u : ($this->chipTakes($filter, $status) ? $n : 0);
 
             if ($byEmirate) {
                 $e = $row->e === null ? null : (string) $row->e;
@@ -1163,13 +1179,13 @@ class OrdersApiController extends Controller
                     $anyUnread += $n;
                 }
 
-                if ($this->chipTakes($filter, $status)) {
+                if ($taken > 0) {
                     if ($e === null) {
-                        $unread += $n;
+                        $unread += $taken;
                     } elseif ($known) {
-                        $places[$e] += $n;
+                        $places[$e] += $taken;
                     } else {
-                        $other += $n;
+                        $other += $taken;
                     }
                 }
 
@@ -1181,6 +1197,7 @@ class OrdersApiController extends Controller
 
             $counts[$status] = ($counts[$status] ?? 0) + $n;
             $all += $n;
+            $updated += $u;
 
             if (in_array($status, Order::REAL_STATUSES, true)) {
                 $paid += $n;
@@ -1204,6 +1221,7 @@ class OrdersApiController extends Controller
 
         $counts['all'] = $all;
         $counts['paid'] = $paid;
+        $counts[self::UPDATED] = $updated;
         $counts['trashed'] = $trashed;
 
         $strip = null;

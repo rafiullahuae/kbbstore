@@ -256,10 +256,11 @@ async function loadList(view, more) {
 }
 
 function paintList(view) {
-  const total = Object.values(L.counts).reduce((a, b) => a + b, 0);
+  const total = Object.entries(L.counts).reduce((a, [k, n]) => k === 'updated' ? a : a + n, 0);  // 'updated' overlaps the statuses
   const sub = $('[data-sub]', view);
   if (sub) sub.textContent = 'Updated ' + time(L.at) + ' · ' + total.toLocaleString('en-US') + ' order' + (total === 1 ? '' : 's');
-  const chips = [['', 'All', total], ['processing', 'Processing'], ['pending', 'Pending'], ['onhold', 'On hold'], ['shipped', 'Shipped'], ['completed', 'Completed'], ['failed', 'Failed'], ['cancelled', 'Cancelled'], ['refunded', 'Refunded']]
+  // (14 Dec) "Updated": every order whose phone or address the customer corrected.
+  const chips = [['', 'All', total], ['updated', 'Updated'], ['processing', 'Processing'], ['pending', 'Pending'], ['onhold', 'On hold'], ['shipped', 'Shipped'], ['completed', 'Completed'], ['failed', 'Failed'], ['cancelled', 'Cancelled'], ['refunded', 'Refunded']]
     .filter(([k]) => k === '' || L.counts[k] || L.status === k);
   const filtered = L.from || L.to || L.payment;
   paint($('[data-chips]', view), chips.map(([k, l, n]) => '<button type="button" data-chip="' + k + '"' + (L.status === k ? ' class="on"' : '') + '>' + l + '<span>' + (k ? (L.counts[k] || 0) : n) + '</span></button>').join('')

@@ -54,6 +54,11 @@ final class OrdersController extends Controller
 
     public const PER_PAGE = 30;
 
+    /** (14 Dec) The "Updated" chip: phone or address corrected by the customer. Not a status. */
+    public const UPDATED = 'updated';
+
+    private const UPDATED_SUM = 'SUM(CASE WHEN o.phone_updated_at IS NOT NULL OR o.address_updated_at IS NOT NULL THEN 1 ELSE 0 END) as u';
+
     public const STATUSES = ['pending', 'processing', 'onhold', 'shipped', 'completed', 'cancelled', 'refunded', 'failed', 'draft'];
 
     /** What the bulk bar and the status sheet may set: the admin's own BULK_SETTABLE. */
@@ -104,7 +109,7 @@ final class OrdersController extends Controller
         $grouped = null;
         if ($before === 0 && $byEmirate) {
             $group = fn () => (clone $base)->groupBy('o.status', 'o.ship_emirate')
-                ->selectRaw('o.status as s, o.ship_emirate as e, COUNT(*) as n')->get();
+                ->selectRaw('o.status as s, o.ship_emirate as e, COUNT(*) as n, '.self::UPDATED_SUM)->get();
             $grouped = $group();
 
             if ($grouped->contains(fn ($g) => $g->e === null) && OrderEmirate::fillMissing() > 0) {
@@ -114,6 +119,8 @@ final class OrdersController extends Controller
 
         $rows = (clone $base)
             ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('o.status', $status))
+            // (14 Dec) the "Updated" chip: the customer corrected the phone or the address after ordering.
+            ->when($status === self::UPDATED, fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereNotNull('o.phone_updated_at')->orWhereNotNull('o.address_updated_at')))
             ->when($emirate !== null, fn (Builder $q) => $q->where('o.ship_emirate', $emirate))
             ->when($before > 0, fn (Builder $q) => $q->where('o.id', '<', $before))
             ->leftJoin('customers as c', 'c.id', '=', 'o.customer_id')
@@ -149,15 +156,18 @@ final class OrdersController extends Controller
             // other is set.
             [$out['counts'], $out['emirates']] = self::countsByEmirate(
                 $grouped,
-                in_array($status, self::STATUSES, true) ? $status : null,
+                in_array($status, self::STATUSES, true) || $status === self::UPDATED ? $status : null,
                 $emirate,
             );
             $out['emirate'] = $emirate === null ? null : ($emirate === '' ? OrderEmirate::OTHER : $emirate);
             $out['payments'] = self::paymentMethods();
             $out['emails'] = OrdersApiController::emailingStatuses();
         } elseif ($before === 0) {
-            $out['counts'] = (clone $base)->groupBy('o.status')->selectRaw('o.status as s, COUNT(*) as n')
-                ->pluck('n', 's')->map(fn ($n) => (int) $n);
+            $grp = (clone $base)->groupBy('o.status')->selectRaw('o.status as s, COUNT(*) as n, '.self::UPDATED_SUM)->get();
+            $out['counts'] = $grp->pluck('n', 's')->map(fn ($n) => (int) $n);
+            if (($u = (int) $grp->sum('u')) > 0) {
+                $out['counts'][self::UPDATED] = $u;
+            }
             $out['payments'] = self::paymentMethods();
             // Which statuses email the customer, for the bulk confirmation
             // (Lane ORD). From the admin's own answer, so the two never differ.
@@ -187,17 +197,24 @@ final class OrdersController extends Controller
             $e = $r->e === null ? null : (string) $r->e;
             $n = (int) $r->n;
 
+            $u = (int) ($r->u ?? 0);
+
             if ($emirate === null || $e === $emirate) {
                 $counts[$s] = ($counts[$s] ?? 0) + $n;
+                if ($u > 0) {   // only when there is one: the chip hides at 0 anyway
+                    $counts[self::UPDATED] = ($counts[self::UPDATED] ?? 0) + $u;
+                }
             }
 
-            if ($status === null || $s === $status) {
+            // "By emirate" counts the chip picked; on "Updated", only the corrected orders.
+            $taken = $status === self::UPDATED ? $u : ($status === null || $s === $status ? $n : 0);
+            if ($taken > 0) {
                 if ($e === null) {
-                    $unread += $n;
+                    $unread += $taken;
                 } elseif (isset($places[$e])) {
-                    $places[$e] += $n;
+                    $places[$e] += $taken;
                 } else {
-                    $other += $n;
+                    $other += $taken;
                 }
             }
         }

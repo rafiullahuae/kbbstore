@@ -868,6 +868,8 @@
   function olChips(d){
     var counts = d.counts || {};
     var chips = [['all', 'All'], ['paid', 'Counts as revenue']];
+    /* (14 Dec) every order whose phone or address the customer corrected, its own tab beside the totals. */
+    if(counts.updated || OL.filter === 'updated') chips.push(['updated', 'Phone / address updated']);
 
     (d.statuses || []).forEach(function(s){
       if(counts[s]) chips.push([s, olTitle(s)]);
