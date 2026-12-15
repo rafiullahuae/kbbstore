@@ -6,6 +6,16 @@ own Google Chrome, in a window placed off-screen. Your Mac stays usable while it
 takes the keyboard. It sends what it saw to the shop over a signed channel, and the shop decides who counts as the
 seller (Noon: only "Sold by noon"; Amazon: only Amazon.ae or Esthetica).
 
+## How it finds a product's page
+
+Each run starts by asking the shop which watched products have **no Noon or Amazon page yet**, then searches those
+sites for them (brand + name) and sends back what the results page listed. The **shop** picks the match: the link
+must be the site's own product page, the title must start with the product's brand, and at least 80% of the name
+words must agree. A match is saved as **"Suggested match"** -- shown with its price, never used as the buy price
+until you confirm it in Prices Updates -> Supplier prices. A product searched with no match is searched again after
+6 days. Amazon is opened at its home page first (a cold deep link gets its "Sorry" page); Noon reloads itself once
+after the first load, and the runner waits for that.
+
 ## 1. Install (once)
 
 Needs Google Chrome and Node.js 20 or newer (`brew install node`).

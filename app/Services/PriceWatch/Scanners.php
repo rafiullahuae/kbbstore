@@ -166,6 +166,68 @@ final class Scanners
         return $bestScore >= 0.6 ? $best : null;
     }
 
+    /**
+     * Noon / Amazon: the Mac runner searched the site and sent what the results page listed. The SHOP picks: the
+     * link must be on the platform's own host and reduce to the canonical product page (Noon item code, Amazon
+     * ASIN), the title must begin with the product's brand, and at least 80% of the name words must agree (stricter
+     * than the 0.6 for Chemist Warehouse and Aster). Stored unconfirmed by the caller, so it is never a buy price until a
+     * person confirms it.
+     *
+     * @param  array<int, mixed>  $cands  [{url, title}] as the runner sent them (untrusted)
+     * @return array{url: string, external_id: string, title: string}|null
+     */
+    public static function pickRunnerSuggestion(string $platform, string $brand, string $name, array $cands): ?array
+    {
+        $b = preg_replace('/[^a-z0-9]/', '', strtolower($brand)) ?? '';
+        if ($b === '' || ! in_array($platform, ['noon', 'amazon'], true)) {
+            return null;
+        }
+        $best = null;
+        $bestScore = 0.0;
+        foreach (array_slice($cands, 0, 8) as $c) {
+            if (! is_array($c) || ! is_string($c['url'] ?? null) || ! is_string($c['title'] ?? null) || mb_strlen($c['title']) > 400) {
+                continue;
+            }
+            $url = self::canonicalRunnerUrl($platform, $c['url']);
+            $title = trim(preg_replace('/\s+/', ' ', $c['title']) ?? '');
+            $t = preg_replace('/[^a-z0-9]/', '', strtolower($title)) ?? '';
+            if ($url === null || ! str_starts_with($t, $b)) {
+                continue;
+            }
+            $s = self::similarity(self::stripBrand($name, $brand), self::stripBrand($title, $brand));
+            if ($s > $bestScore) {
+                [$best, $bestScore] = [['url' => $url['url'], 'external_id' => $url['id'], 'title' => mb_substr($title, 0, 200)], $s];
+            }
+        }
+
+        // 0.8, stricter than the 0.6 for Chemist Warehouse / Aster: a Noon or Amazon results page is full of the
+        // brand's near-namesakes ("Heartleaf Sun Essence Calming Drop" for "Heartleaf Essence Calming Pump" is 3 of 4).
+        return $bestScore >= 0.8 ? $best : null;
+    }
+
+    /** What to type into a site's search box for a product: its brand, then its name without the brand. */
+    public static function searchQuery(string $brand, string $name): string
+    {
+        return mb_substr(trim(preg_replace('/\s+/', ' ', $brand.' '.self::stripBrand($name, $brand)) ?? ''), 0, 150);
+    }
+
+    /** @return array{url: string, id: string}|null  Noon /uae-en/<slug>/<CODE>/p/ or Amazon /dp/<ASIN>, rebuilt from scratch (no query, no tracking). */
+    public static function canonicalRunnerUrl(string $platform, string $url): ?array
+    {
+        if (self::safeLink($platform, $url) === null) {
+            return null;
+        }
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        if ($platform === 'noon' && preg_match('#^/uae-en/([a-z0-9-]{1,200})/([A-Z0-9]{8,30})/p/?$#', $path, $m)) {
+            return ['url' => 'https://www.noon.com/uae-en/'.$m[1].'/'.$m[2].'/p/', 'id' => $m[2]];
+        }
+        if ($platform === 'amazon' && preg_match('#/(?:dp|gp/product)/([A-Z0-9]{10})(?:[/?]|$)#', $path, $m)) {
+            return ['url' => 'https://www.amazon.ae/dp/'.$m[1], 'id' => $m[1]];
+        }
+
+        return null;
+    }
+
     public static function similarity(string $a, string $b): float
     {
         $w = static fn (string $s) => array_values(array_unique(array_filter(preg_split('/[^a-z0-9]+/', strtolower($s)) ?: [], fn ($t) => strlen($t) >= 3)));

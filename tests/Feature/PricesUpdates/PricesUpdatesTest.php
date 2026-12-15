@@ -597,3 +597,69 @@ it('seeds the first real check for Abib, APRILSKIN and Aromatica from the 15 Dec
     $row = collect(Report::build()['products'])->firstWhere('id', $p->id);
     expect($row['platforms']['cw']['price'])->toBe(5849)->and($row['platforms']['cw']['link'])->toBe('https://www.chemistwarehouse.ae/products/abib-glutathiosome-dark-spot-vita-touch-60-pads');
 });
+
+/* ------------------------------------------------------------------ Noon / Amazon search (runner suggest) */
+
+it('asks the Mac to search Noon and Amazon for watched products with no page there, and stores only a real match, unconfirmed', function () {
+    // The defect this guards: the first live run read "0 pages to read" -- nothing ever found a product's Noon or
+    // Amazon page, so those columns could never fill. And a search result is untrusted: a wrong brand, a wrong
+    // product, a page off the platform's host or a tracking URL must never become a link, and a match is a
+    // SUGGESTION (never a buy price) until a person confirms it.
+    // MUTATION: drop the brand check in pickRunnerSuggestion and the "Other brand" candidate is stored instead.
+    $secret = PriceWatchSettings::make()->rotateSecret();
+    $b = pxwBrand('Abib');
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b, ['name' => 'Abib - Heartleaf Essence Calming Pump']);
+    $q = pxwProduct($b, ['name' => 'Abib - Airy Sunstick Smoothing Bar']);
+
+    $body = '{}';
+    $start = $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body)), $body)->assertOk()->json();
+    expect(collect($start['search'])->where('product', $p->id)->pluck('platform')->sort()->values()->all())->toBe(['amazon', 'noon'])
+        ->and(collect($start['search'])->firstWhere('product', $p->id)['query'])->toBe('Abib Heartleaf Essence Calming Pump');
+
+    $sug = json_encode(['check' => $start['check'], 'suggestions' => [
+        ['product' => $p->id, 'platform' => 'noon', 'candidates' => [
+            ['url' => 'https://evil.example/uae-en/heartleaf-essence-calming-pump-50ml/ZA658F90912CDA8DB41EFZ/p/', 'title' => 'abib Heartleaf Essence Calming Pump 50ml'],
+            ['url' => 'https://www.noon.com/uae-en/x/ZAAAAAAAAAAAAAAAAAAAAZ/p/', 'title' => 'Other brand Heartleaf Essence Calming Pump'],
+            ['url' => 'https://www.noon.com/uae-en/heartleaf-essence-calming-pump-50ml/ZA658F90912CDA8DB41EFZ/p/?o=za658-1', 'title' => 'abib Heartleaf Essence Calming Pump 50ml  50 Extra 15% cashback'],
+        ]],
+        ['product' => $p->id, 'platform' => 'amazon', 'candidates' => [
+            ['url' => 'https://www.amazon.ae/Abib-Heartleaf-Calming-Moisturizer/dp/B01CVXQGGU/ref=sr_1_1?k=x', 'title' => 'Abib Heartleaf Creme Calming Tube 75ml'],
+            // 3 of 4 name words: a near-namesake, not the product -- refused at the 0.8 bar.
+            ['url' => 'https://www.amazon.ae/dp/B01CVXRQSW', 'title' => 'Abib Heartleaf Sun Essence Calming Drop'],
+        ]],
+        ['product' => $q->id, 'platform' => 'noon', 'candidates' => []],
+    ]]);
+    $res = $this->call('POST', '/price-runner/v1/suggest', [], [], [], pxwServer(pxwSign($secret, 'suggest', $sug)), $sug)->assertOk()->json();
+
+    expect($res['links'])->toBe([['product' => $p->id, 'platform' => 'noon', 'url' => 'https://www.noon.com/uae-en/heartleaf-essence-calming-pump-50ml/ZA658F90912CDA8DB41EFZ/p/']]);
+    $link = DB::table('price_watch_links')->where('product_id', $p->id)->get();
+    expect($link)->toHaveCount(1)
+        ->and((bool) $link[0]->confirmed)->toBeFalse()
+        ->and($link[0]->external_id)->toBe('ZA658F90912CDA8DB41EFZ');
+
+    // Searched (even with nothing found) -> not asked again on the next run; the matched one now has a link.
+    $again = $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body)), $body)->assertOk()->json();
+    $left = collect($again['search'])->map(fn ($s) => $s['product'].'|'.$s['platform'])->all();
+    expect($left)->toBe([$q->id.'|amazon'])
+        ->and(collect($again['links'])->pluck('url')->all())->toContain('https://www.noon.com/uae-en/heartleaf-essence-calming-pump-50ml/ZA658F90912CDA8DB41EFZ/p/');
+});
+
+it('refuses a suggest batch for an unwatched product, a server-read platform or an unexpected key', function () {
+    $secret = PriceWatchSettings::make()->rotateSecret();
+    $b = pxwBrand('Abib');
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b);
+    $other = pxwProduct(pxwBrand('Elsewhere'));
+    $body = '{}';
+    $check = $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body)), $body)->json('check');
+    foreach ([
+        ['product' => $other->id, 'platform' => 'noon', 'candidates' => []],
+        ['product' => $p->id, 'platform' => 'cw', 'candidates' => []],
+        ['product' => $p->id, 'platform' => 'noon', 'candidates' => [], 'confirmed' => true],
+    ] as $row) {
+        $b2 = json_encode(['check' => $check, 'suggestions' => [$row]]);
+        $this->call('POST', '/price-runner/v1/suggest', [], [], [], pxwServer(pxwSign($secret, 'suggest', $b2)), $b2)->assertStatus(422);
+    }
+    expect(DB::table('price_watch_links')->count())->toBe(0);
+});

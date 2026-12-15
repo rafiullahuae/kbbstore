@@ -4,7 +4,9 @@
 // owner's own Google Chrome, in a window placed off-screen (the Mac stays usable: nothing pops up, nothing takes
 // the keyboard), and sends what it saw to the shop over a signed channel:
 //
-//   POST <shop>/price-runner/v1/start    -> { check, links: [{ product, platform, url }] }
+//   POST <shop>/price-runner/v1/start    -> { check, links: [{ product, platform, url }], search: [{ product, platform, query }] }
+//   POST <shop>/price-runner/v1/suggest  <- what each search's results page listed; the SHOP picks the match (stored
+//                                           unconfirmed) and answers with the new pages to read in this run
 //   POST <shop>/price-runner/v1/results  <- up to 25 rows at a time
 //   POST <shop>/price-runner/v1/finish   -> the shop compares with the last report and emails the changes
 //
@@ -97,12 +99,38 @@ async function readAmazon(page) {
   });
 }
 
-async function readOne(page, link) {
+/** Open a page and let it settle. Noon reloads itself once right after the first load; Amazon is slow at times. */
+async function open(page, url, ready) {
+  let res = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      res = await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+      break;
+    } catch (e) {
+      if (attempt === 1 || !/timeout|interrupted|ERR_/i.test(e.message)) throw e;
+      await sleep(4000);
+    }
+  }
+  await sleep(2500 + Math.random() * 1500);
+  if (ready) await page.waitForSelector(ready, { timeout: 15000 }).catch(() => {});
+  return res;
+}
+
+/** evaluate() again if the page navigated underneath it (Noon's own reload). */
+async function settled(fn) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      if (i >= 3 || !/context was destroyed|navigation/i.test(e.message)) throw e;
+      await sleep(2500);
+    }
+  }
+}
+
+export async function readOne(page, link) {
   try {
-    const res = await page.goto(link.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await sleep(2500 + Math.random() * 2000);
+    const res = await open(page, link.url, link.platform === 'noon' ? '[data-qa="div-price-now"], [data-qa="pdp-add-to-cart-revamp"]' : '#productTitle');
     if (res && res.status() === 404) return { product: link.product, platform: link.platform, found: false, url: link.url };
-    const r = link.platform === 'noon' ? await readNoon(page) : await readAmazon(page);
+    const r = await settled(() => (link.platform === 'noon' ? readNoon(page) : readAmazon(page)));
     if (r.gone) return { product: link.product, platform: link.platform, found: false, url: link.url };
     const price = money(r.price), was = money(r.was);
     if (price === null && !r.out) return { product: link.product, platform: link.platform, found: false, url: link.url, error: 'no price on the page' };
@@ -115,12 +143,45 @@ async function readOne(page, link) {
   }
 }
 
+/** A site's search results: up to 8 [{url, title}] exactly as listed. The shop decides which one, if any, is the product. */
+export async function search(page, platform, query) {
+  try {
+    if (platform === 'noon') {
+      await open(page, 'https://www.noon.com/uae-en/search/?q=' + encodeURIComponent(query), 'a[href*="/p/"]');
+      return await settled(() => page.evaluate(() => {
+        const seen = new Set(), out = [];
+        for (const a of document.querySelectorAll('a[href*="/p/"]')) {
+          const href = a.href.split('?')[0];
+          if (seen.has(href) || out.length >= 8) continue;
+          seen.add(href);
+          const t = a.querySelector('[data-qa="product-name"], h2, h3');
+          out.push({ url: a.href, title: (t ? t.innerText : a.innerText).replace(/\s+/g, ' ').trim().slice(0, 300) });
+        }
+        return out;
+      }));
+    }
+    await open(page, 'https://www.amazon.ae/s?k=' + encodeURIComponent(query), '[data-component-type="s-search-result"]');
+    return await settled(() => page.evaluate(() => [...document.querySelectorAll('[data-component-type="s-search-result"]')]
+      .filter((x) => /^[A-Z0-9]{10}$/.test(x.getAttribute('data-asin') || '') && !x.querySelector('.puis-sponsored-label-text, .s-sponsored-label-text'))
+      .slice(0, 8).map((x) => {
+        const asin = x.getAttribute('data-asin');
+        const t = x.querySelector('[data-cy="title-recipe"]') || x.querySelector('h2');
+        return { url: 'https://www.amazon.ae/dp/' + asin, title: (t ? t.innerText : '').replace(/\s+/g, ' ').trim().slice(0, 300) };
+      })));
+  } catch (e) {
+    console.log('search failed', platform, query, '-', clip(e.message, 100));
+    return [];
+  }
+}
+
 async function main() {
   const cfg = config();
   mkdirSync(join(HOME, 'profile'), { recursive: true });
   const start = await call(cfg, 'start', {});
-  const links = (start.links || []).filter((l) => l && (l.platform === 'noon' || l.platform === 'amazon') && /^https:\/\//.test(l.url));
-  console.log(new Date().toISOString(), 'check', start.check, '-', links.length, 'pages to read');
+  const ok = (l) => l && (l.platform === 'noon' || l.platform === 'amazon') && /^https:\/\//.test(l.url);
+  const links = (start.links || []).filter(ok);
+  const todo = (start.search || []).filter((s) => s && (s.platform === 'noon' || s.platform === 'amazon') && typeof s.query === 'string');
+  console.log(new Date().toISOString(), 'check', start.check, '-', links.length, 'pages to read,', todo.length, 'searches');
 
   // The owner's own Chrome, a profile of its own, a real window placed far off-screen.
   const ctx = await chromium.launchPersistentContext(join(HOME, 'profile'), {
@@ -130,6 +191,18 @@ async function main() {
   const page = ctx.pages()[0] || await ctx.newPage();
   let buf = [], done = 0;
   try {
+    // Amazon answers a cold deep link with its "Sorry" page; a visit to the home page first sets it up.
+    if (links.some((l) => l.platform === 'amazon') || todo.some((s) => s.platform === 'amazon')) {
+      await open(page, 'https://www.amazon.ae/').catch(() => {});
+    }
+    let sug = [];
+    for (const s of todo) {
+      sug.push({ product: s.product, platform: s.platform, candidates: await search(page, s.platform, s.query) });
+      if (sug.length >= BATCH) { const r = await call(cfg, 'suggest', { check: start.check, suggestions: sug }); links.push(...(r.links || []).filter(ok)); sug = []; }
+      await sleep(1500 + Math.random() * 2500);
+    }
+    if (sug.length) { const r = await call(cfg, 'suggest', { check: start.check, suggestions: sug }); links.push(...(r.links || []).filter(ok)); }
+    if (todo.length) console.log(new Date().toISOString(), 'searched', todo.length, '- now', links.length, 'pages to read');
     for (const l of links) {
       buf.push(await readOne(page, l));
       done++;

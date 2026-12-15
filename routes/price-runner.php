@@ -16,12 +16,14 @@ use Illuminate\Support\Facades\Route;
 | products' Noon / Amazon links, and only to a signed caller. Throttled per address.
 |
 |   POST price-runner/v1/start
+|   POST price-runner/v1/suggest
 |   POST price-runner/v1/results
 |   POST price-runner/v1/finish
 */
 
 Route::prefix('price-runner/v1')->middleware('throttle:60,1,price-runner')->group(function () {
     Route::post('/start', [RunnerController::class, 'start']);
+    Route::post('/suggest', [RunnerController::class, 'suggest']);
     Route::post('/results', [RunnerController::class, 'results']);
     Route::post('/finish', [RunnerController::class, 'finish']);
 });

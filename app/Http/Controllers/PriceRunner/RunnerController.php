@@ -14,6 +14,7 @@ use App\Services\PriceWatch\Scanners;
 use App\Services\PriceWatch\Scope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +31,11 @@ use Illuminate\Support\Facades\DB;
 final class RunnerController extends Controller
 {
     private const MAX_BATCH = 50;
+
+    /** Products searched on a site per run, and how long a search that found nothing is not repeated. */
+    private const MAX_SEARCH = 80;
+
+    private const SEARCH_AGAIN_DAYS = 6;
 
     public function start(Request $r): JsonResponse
     {
@@ -49,7 +55,94 @@ final class RunnerController extends Controller
 
         return response()->json(['check' => $id, 'links' => $links->map(fn ($l) => [
             'product' => (int) $l->product_id, 'platform' => (string) $l->platform, 'url' => Scanners::safeLink((string) $l->platform, (string) $l->url),
-        ])->filter(fn ($l) => $l['url'] !== null)->values()]);
+        ])->filter(fn ($l) => $l['url'] !== null)->values(), 'search' => $this->searchList($ids, $links)]);
+    }
+
+    /**
+     * Watched products with no Noon / Amazon page yet: the runner searches the site for them and sends back what the
+     * results page listed (suggest). One that was searched and matched nothing is not searched again for a few days.
+     *
+     * @param  array<int, int>  $ids
+     * @return array<int, array{product: int, platform: string, query: string}>
+     */
+    private function searchList(array $ids, \Illuminate\Support\Collection $links): array
+    {
+        $have = $links->mapWithKeys(fn ($l) => [$l->product_id.'|'.$l->platform => true])->all();
+        $products = DB::table('products')->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
+            ->whereIn('products.id', $ids ?: [0])->orderBy('products.id')->get(['products.id', 'products.name', 'brands.name as brand']);
+        $out = [];
+        foreach (Platforms::runnerKeys() as $k) {
+            foreach ($products as $p) {
+                if (count($out) >= self::MAX_SEARCH * 2) {
+                    break 2;
+                }
+                if (isset($have[$p->id.'|'.$k]) || trim((string) $p->brand) === '' || Cache::has(self::searchedKey($k, (int) $p->id))) {
+                    continue;
+                }
+                $out[] = ['product' => (int) $p->id, 'platform' => $k, 'query' => Scanners::searchQuery((string) $p->brand, (string) $p->name)];
+            }
+        }
+
+        return $out;
+    }
+
+    private static function searchedKey(string $platform, int $product): string
+    {
+        return 'price-watch:searched:'.$platform.':'.$product;
+    }
+
+    /**
+     * The runner's search results: {check, suggestions: [{product, platform, candidates: [{url, title}]}]}. The shop
+     * decides the match (Scanners::pickRunnerSuggestion) and stores it UNCONFIRMED; the answer lists the new pages so
+     * the runner reads them in the same run.
+     */
+    public function suggest(Request $r): JsonResponse
+    {
+        if (! RunnerAuth::verify($r)) {
+            return $this->denied();
+        }
+        $in = json_decode((string) $r->getContent(), true);
+        $check = $this->openCheck($in);
+        $rows = $in['suggestions'] ?? null;
+        if ($check === null || ! is_array($rows) || ! array_is_list($rows) || count($rows) > self::MAX_BATCH) {
+            return response()->json(['error' => 'Bad request'], 422);
+        }
+        $watched = array_flip(Scope::productIds());
+        foreach ($rows as $row) {
+            if (! is_array($row) || array_diff(array_keys($row), ['product', 'platform', 'candidates']) !== []
+                || ! is_int($row['product'] ?? null) || ! isset($watched[$row['product']])
+                || ! is_string($row['platform'] ?? null) || ! in_array($row['platform'], Platforms::runnerKeys(), true)
+                || ! is_array($row['candidates'] ?? null) || ! array_is_list($row['candidates']) || count($row['candidates']) > 8) {
+                return response()->json(['error' => 'Bad suggestion row'], 422);
+            }
+        }
+        $ids = array_values(array_unique(array_map(fn ($x) => $x['product'], $rows)));
+        $products = DB::table('products')->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
+            ->whereIn('products.id', $ids ?: [0])->get(['products.id', 'products.name', 'brands.name as brand'])->keyBy('id');
+        $new = [];
+        foreach ($rows as $row) {
+            $p = $products[$row['product']] ?? null;
+            Cache::put(self::searchedKey($row['platform'], $row['product']), true, now()->addDays(self::SEARCH_AGAIN_DAYS));
+            if ($p === null) {
+                continue;
+            }
+            $pick = Scanners::pickRunnerSuggestion($row['platform'], (string) $p->brand, (string) $p->name, $row['candidates']);
+            if ($pick === null) {
+                continue;
+            }
+            $added = DB::table('price_watch_links')->insertOrIgnore(['product_id' => $row['product'], 'platform' => $row['platform'],
+                'url' => $pick['url'], 'external_id' => $pick['external_id'], 'confirmed' => false, 'created_at' => now(), 'updated_at' => now()]);
+            if ($added > 0) {
+                $new[] = ['product' => $row['product'], 'platform' => $row['platform'], 'url' => $pick['url']];
+            }
+        }
+        if ($new !== []) {
+            DB::table('price_watch_checks')->where('id', $check->id)->increment('total', count($new), ['heartbeat_at' => now(), 'updated_at' => now()]);
+        } else {
+            DB::table('price_watch_checks')->where('id', $check->id)->update(['heartbeat_at' => now(), 'updated_at' => now()]);
+        }
+
+        return response()->json(['ok' => true, 'links' => $new]);
     }
 
     public function results(Request $r): JsonResponse
