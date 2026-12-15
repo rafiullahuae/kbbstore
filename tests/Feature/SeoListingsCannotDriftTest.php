@@ -109,7 +109,9 @@ it('names every curated listing the router serves', function () {
     $listings = sldRoutedListings();
 
     expect(array_keys($listings))->toBe([
-        '/new-in/', '/best-sellers/', '/super-sale/', '/everything-under-54-aed/',
+        // /christmas-sale/ (2.60.697) is /super-sale/'s products under a Christmas
+        // title -- its own page, so it is in the sitemap like the other four.
+        '/new-in/', '/best-sellers/', '/super-sale/', '/christmas-sale/', '/everything-under-54-aed/',
     ]);
 
     $sitemap = test()->get('/sitemap.xml')->getContent();

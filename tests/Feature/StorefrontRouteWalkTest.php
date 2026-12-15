@@ -230,6 +230,7 @@ function walkExpectations(array $seed): array
         'new-in'                   => ['status' => 200],
         'best-sellers'             => ['status' => 200],
         'super-sale'               => ['status' => 200],
+        'christmas-sale'           => ['status' => 200],
         'everything-under-54-aed'  => ['status' => 200],
         /*
          * 404 rather than 200, and that is the shipped state: a concern page

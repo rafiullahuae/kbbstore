@@ -50,7 +50,11 @@ beforeEach(function () {
 
 it('offers three Black Friday templates that draw the arch and the light across the title', function () {
     // MUTATION: drop the `arch = true` in withTemplate() -- red; drop data-t from the partial -- red.
-    expect(array_slice(SuperSaleBanner::TEMPLATES, -3))->toBe(['b1', 'b2', 'b3'])
+    // The three sit together; later rounds append after them (c1, Christmas, 2.60.697),
+    // so the slice starts at b1 rather than at the end of the list.
+    $at = array_search('b1', SuperSaleBanner::TEMPLATES, true);
+    expect($at)->not->toBeFalse()
+        ->and(array_slice(SuperSaleBanner::TEMPLATES, (int) $at, 3))->toBe(['b1', 'b2', 'b3'])
         ->and(SaleTemplates::TEMPLATES['b2'][0])->toBe('Black Friday · Neon Night');
 
     foreach (['b1', 'b2', 'b3'] as $key) {

@@ -74,6 +74,8 @@ class PageController extends Controller
         // Catalogue
         'shop', 'product', 'collections', 'product-category', 'cart', 'checkout', 'quick-view',
         'new-in', 'best-sellers', 'super-sale', 'everything-under-54-aed',
+        // /christmas-sale/ (2.60.697): /super-sale/ under a Christmas title and banner.
+        'christmas-sale',
         /*
          * `concern` is the first segment of /concern/{concern}/ (Lane S), and
          * it is reserved for the same reason `routines` above it is: a concern

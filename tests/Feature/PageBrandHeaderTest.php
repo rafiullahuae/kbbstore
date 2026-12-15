@@ -310,6 +310,10 @@ it('puts every page back exactly as it was under "Normal page banner", byte for 
             // Lane BT (later): the large-text guard, one inline script first in
             // <body> (BigTextGuardTest pins it): set aside.
             $out[$path] = (string) preg_replace('#<script style="font-size:16px">.*?</script>\n#s', '', $out[$path], 1);
+            // Lane TDS2 (later): the Time deal strip above the header, an approved
+            // insertion StorefrontEnglishUnchangedTest already sets aside the same
+            // way (TimeDealStripTest pins it): set aside, by that one pattern.
+            $out[$path] = (string) preg_replace(EnglishRenderWalk::approvedInsertions()['the Time deal strip above the header (Lane TDS)']['pattern'], '', $out[$path], 1);
             // 18 October 2026: the blog chips take their label from the card
             // (Arabic tags on /ar; BlogTagsArabicTest pins it). Its two script
             // edits are put back to the old lines, in their exact shape.
