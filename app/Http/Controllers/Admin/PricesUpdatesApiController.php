@@ -17,6 +17,7 @@ use App\Services\PriceWatch\Scope;
 use App\Support\AdminRoles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -117,8 +118,19 @@ final class PricesUpdatesApiController extends Controller
         if (! Platforms::exists($platform) || ! in_array($product, Scope::productIds(), true)) {
             return response()->json(['ok' => false, 'message' => 'Unknown product or site.'], 422);
         }
-        if ($r->boolean('remove')) {
+        if ($r->boolean('remove') || $r->boolean('wrong')) {
+            $old = DB::table('price_watch_links')->where('product_id', $product)->where('platform', $platform)->first();
             DB::table('price_watch_links')->where('product_id', $product)->where('platform', $platform)->delete();
+            if ($old !== null && $r->boolean('wrong')) {
+                // "Wrong match": never suggest this page for this product again, and drop what was read from it so
+                // its price and stock stop showing. The product is searched again on the next check.
+                if ($old->external_id !== null && $old->external_id !== '') {
+                    DB::table('price_watch_rejects')->insertOrIgnore(['product_id' => $product, 'platform' => $platform,
+                        'external_id' => (string) $old->external_id, 'created_at' => now()]);
+                }
+                DB::table('price_watch_observations')->where('product_id', $product)->where('platform', $platform)->where('url', $old->url)->delete();
+                Cache::forget(\App\Http\Controllers\PriceRunner\RunnerController::searchedKey($platform, $product));
+            }
 
             return response()->json(['ok' => true]);
         }
@@ -132,7 +144,7 @@ final class PricesUpdatesApiController extends Controller
             return response()->json(['ok' => false, 'message' => 'That is not a product page on '.Platforms::ALL[$platform]['label'].'.'], 422);
         }
         DB::table('price_watch_links')->updateOrInsert(['product_id' => $product, 'platform' => $platform],
-            ['url' => $safe, 'external_id' => $ext, 'confirmed' => true, 'updated_at' => now(), 'created_at' => now()]);
+            ['url' => $safe, 'external_id' => $ext, 'title' => null, 'confirmed' => true, 'updated_at' => now(), 'created_at' => now()]);
 
         return response()->json(['ok' => true]);
     }

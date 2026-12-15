@@ -10,9 +10,13 @@ seller (Noon: only "Sold by noon"; Amazon: only Amazon.ae or Esthetica).
 
 Each run starts by asking the shop which watched products have **no Noon or Amazon page yet**, then searches those
 sites for them (brand + name) and sends back what the results page listed. The **shop** picks the match: the link
-must be the site's own product page, the title must start with the product's brand, and at least 80% of the name
-words must agree. A match is saved as **"Suggested match"** -- shown with its price, never used as the buy price
-until you confirm it in Prices Updates -> Supplier prices. A product searched with no match is searched again after
+must be the site's own product page and `App\Services\PriceWatch\Matcher` must accept its title -- the same rule
+the server uses for Chemist Warehouse and Aster: same brand, same kind of product (eye patch is not a mask), same
+area (eye / lip / body / hair ...), same size in ml, g or pieces (from our name, or the description's "Size:" line),
+same numbers and codes (No.9, shade 21), not a set, refill or mini unless ours is, and every meaningful name word on
+both sides. A match is saved as **"Suggested match"** with the site's own title under it -- never used as the buy
+price, never compared or emailed, until you confirm it in Prices Updates -> Supplier prices. **Wrong match** removes
+it, drops what was read from it, and that page is never suggested for that product again. A product searched with no match is searched again after
 6 days. Amazon is opened at its home page first (a cold deep link gets its "Sorry" page); Noon reloads itself once
 after the first load, and the runner waits for that.
 

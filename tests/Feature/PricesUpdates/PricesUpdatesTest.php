@@ -75,6 +75,13 @@ function pxwObs(int $check, int $product, string $platform, array $o): void
     CheckRunner::record($check, $product, $platform, $o + ['found' => true, 'in_stock' => true]);
 }
 
+/** A page a person confirmed for a product: what every real observation is read from. */
+function pxwLink(int $product, string $platform, bool $confirmed = true): void
+{
+    DB::table('price_watch_links')->insertOrIgnore(['product_id' => $product, 'platform' => $platform, 'url' => 'https://example.test/'.$platform.'/'.$product,
+        'external_id' => $platform.$product, 'confirmed' => $confirmed, 'created_at' => now(), 'updated_at' => now()]);
+}
+
 function pxwSign(string $secret, string $action, string $body, ?int $ts = null, ?string $nonce = null): array
 {
     $ts ??= time();
@@ -208,6 +215,9 @@ it('detects price up, price down, gone, back and a seller change against the pre
     $gone = pxwProduct($b);
     $back = pxwProduct($b);
     $seller = pxwProduct($b);
+    foreach ([[$up, 'cw'], [$down, 'cw'], [$gone, 'aster'], [$back, 'aster'], [$seller, 'noon']] as [$x, $k]) {
+        pxwLink($x->id, $k);
+    }
     $c1 = pxwCheck();
     pxwObs($c1, $up->id, 'cw', ['price_fils' => 5000]);
     pxwObs($c1, $down->id, 'cw', ['price_fils' => 5000]);
@@ -268,6 +278,8 @@ it('sends no email when nothing changed, and lists only changed products worst f
     pxwWatch('brand', $b->id);
     $p = pxwProduct($b, ['name' => 'Down one']);
     $q = pxwProduct($b, ['name' => 'Gone one']);
+    pxwLink($p->id, 'cw');
+    pxwLink($q->id, 'cw');
     $c1 = pxwCheck();
     pxwObs($c1, $p->id, 'cw', ['price_fils' => 5000]);
     pxwObs($c1, $q->id, 'cw', ['price_fils' => 5000]);
@@ -662,4 +674,99 @@ it('refuses a suggest batch for an unwatched product, a server-read platform or 
         $this->call('POST', '/price-runner/v1/suggest', [], [], [], pxwServer(pxwSign($secret, 'suggest', $b2)), $b2)->assertStatus(422);
     }
     expect(DB::table('price_watch_links')->count())->toBe(0);
+});
+
+/* ------------------------------------------------------------------ strict matching (15 Dec 2026) */
+
+it('does not suggest Chemist Warehouse\'s face mask for our eye patch, and does suggest the real eye patch with its title', function () {
+    // The live defect: the scan suggested "Abib Face Mask Collagen Gel Jericho Rose Jelly 35ml" for "Abib - Collagen
+    // Eye Patch Jericho Rose Jelly" (Size: 60 pcs). MUTATION: go back to the word count in discover() and the face
+    // mask is stored.
+    Mail::fake();
+    $b = pxwBrand('Abib');
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b, ['name' => 'Abib - Collagen Eye Patch Jericho Rose Jelly', 'description' => '<p><strong>Size:</strong> <span>60 pcs</span></p>']);
+    $mask = ['handle' => 'abib-face-mask-collagen-gel-jericho-rose-jelly-35ml', 'title' => 'Abib Face Mask Collagen Gel Jericho Rose Jelly 35ml', 'vendor' => 'Abib'];
+    Http::fake([
+        'www.chemistwarehouse.ae/search/*' => Http::response(['resources' => ['results' => ['products' => [$mask]]]]),
+        'api.myaster.com/uae/ae/search/*' => Http::response(['data' => [
+            ['sku' => '1234567', 'brand' => 'Abib', 'name' => "Abib Jericho Rose Jelly Collagen Eye Patches, Pack of 60's", 'productUrl' => '/p/abib-jericho-rose-jelly-collagen-eye-patches-pack-of-60-s/1234567'],
+        ]]),
+        'api.myaster.com/*' => Http::response([['sku' => '1234567', 'variants' => [['priceWithTax' => 89, 'ogPriceWithTax' => 89, 'deliveryPromise' => ['isOutOfStock' => false, 'availableStock' => 3]]]]]),
+    ]);
+    CheckRunner::start('manual');
+    CheckRunner::work();
+
+    $links = DB::table('price_watch_links')->where('product_id', $p->id)->get()->keyBy('platform');
+    expect($links->has('cw'))->toBeFalse()
+        ->and($links['aster']->external_id)->toBe('1234567')
+        ->and((bool) $links['aster']->confirmed)->toBeFalse()
+        ->and($links['aster']->title)->toBe("Abib Jericho Rose Jelly Collagen Eye Patches, Pack of 60's");
+    $row = collect(Report::build()['products'])->firstWhere('id', $p->id);
+    expect($row['platforms']['aster']['match'])->toBe("Abib Jericho Rose Jelly Collagen Eye Patches, Pack of 60's")
+        ->and($row['platforms']['aster']['buyable'])->toBeFalse()
+        ->and($row['changes'])->toBe([]);
+});
+
+it('keeps an unconfirmed suggestion out of the changes and the email, and compares only the same page', function () {
+    // The screenshot read "was not available" under a face mask that was never ours: a suggestion's readings were
+    // treated as news. MUTATION: drop the confirmed test in Report::build() and the first expectation is red.
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b);
+    $q = pxwProduct($b);
+    pxwLink($p->id, 'cw', false);
+    pxwLink($q->id, 'cw');
+    pxwObs(pxwCheck(), $p->id, 'cw', ['found' => false]);
+    pxwObs($c1 = pxwCheck(), $q->id, 'cw', ['price_fils' => 5000, 'url' => 'https://www.chemistwarehouse.ae/products/old']);
+    pxwObs($c2 = pxwCheck(), $p->id, 'cw', ['price_fils' => 1199]);
+    pxwObs($c2, $q->id, 'cw', ['price_fils' => 9000, 'url' => 'https://www.chemistwarehouse.ae/products/new']);
+    $by = collect(Report::build()['products'])->keyBy('id');
+    expect($by[$p->id]['changes'])->toBe([])
+        ->and($by[$q->id]['changes'])->toBe([]); // the owner changed the link: two pages, not a price rise
+});
+
+it('forgets a wrong match, never suggests that page for the product again, and drops what was read from it', function () {
+    $b = pxwBrand('Abib');
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b, ['name' => 'Abib Heartleaf Essence Calming Pump']);
+    $url = 'https://www.chemistwarehouse.ae/products/abib-heartleaf-essence-calming-pump';
+    DB::table('price_watch_links')->insert(['product_id' => $p->id, 'platform' => 'cw', 'url' => $url, 'external_id' => 'abib-heartleaf-essence-calming-pump',
+        'title' => 'Abib Heartleaf Essence Calming Pump', 'confirmed' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    pxwObs(pxwCheck(), $p->id, 'cw', ['price_fils' => 1199, 'url' => $url]);
+
+    expect($this->actingAs(pxwAdmin('viewer'), 'admin')->postJson('/admin-api/prices-updates/links/'.$p->id, ['platform' => 'cw', 'wrong' => true])->status())->toBe(403);
+    $this->actingAs(pxwAdmin('manager'), 'admin')->postJson('/admin-api/prices-updates/links/'.$p->id, ['platform' => 'cw', 'wrong' => true])->assertOk();
+
+    expect(DB::table('price_watch_links')->where('product_id', $p->id)->count())->toBe(0)
+        ->and(DB::table('price_watch_observations')->where('product_id', $p->id)->count())->toBe(0)
+        ->and(DB::table('price_watch_rejects')->where('product_id', $p->id)->pluck('external_id')->all())->toBe(['abib-heartleaf-essence-calming-pump']);
+
+    Http::fake(['www.chemistwarehouse.ae/search/*' => Http::response(['resources' => ['results' => ['products' => [
+        ['handle' => 'abib-heartleaf-essence-calming-pump', 'title' => 'Abib Heartleaf Essence Calming Pump', 'vendor' => 'Abib'],
+    ]]]])]);
+    expect(\App\Services\PriceWatch\Scanners::discover('cw', 'Abib', $p->name, null, \App\Services\PriceWatch\Scanners::rejected([$p->id])[$p->id.'|cw'] ?? []))->toBeNull()
+        ->and(\App\Services\PriceWatch\Scanners::discover('cw', 'Abib', $p->name))->not->toBeNull();
+});
+
+it('removes, on update, the stored suggestions that are not the same product and keeps the ones that are', function () {
+    $b = pxwBrand('Abib');
+    $p = pxwProduct($b, ['name' => 'Abib - Collagen Eye Patch Jericho Rose Jelly', 'description' => '<p>Size: 60 pcs</p>']);
+    $q = pxwProduct($b, ['name' => 'Abib - Glutathiosome Dark Spot Pad Vita Touch']);
+    $bad = 'https://www.chemistwarehouse.ae/products/abib-face-mask-collagen-gel-jericho-rose-jelly-35ml';
+    $good = 'https://www.chemistwarehouse.ae/products/abib-glutathiosome-dark-spot-vita-touch-60-pads';
+    $mine = 'https://www.chemistwarehouse.ae/products/somebody-checked-this';
+    DB::table('price_watch_links')->insert([
+        ['product_id' => $p->id, 'platform' => 'cw', 'url' => $bad, 'external_id' => 'x', 'title' => null, 'confirmed' => 0, 'created_at' => now(), 'updated_at' => now()],
+        ['product_id' => $q->id, 'platform' => 'cw', 'url' => $good, 'external_id' => 'y', 'title' => null, 'confirmed' => 0, 'created_at' => now(), 'updated_at' => now()],
+        ['product_id' => $p->id, 'platform' => 'aster', 'url' => $mine, 'external_id' => 'z', 'title' => null, 'confirmed' => 1, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+    pxwObs(pxwCheck(), $p->id, 'cw', ['price_fils' => 1199, 'url' => $bad]);
+
+    (require base_path('database/migrations/2028_03_12_110000_price_watch_strict_matches.php'))->up();
+
+    $left = DB::table('price_watch_links')->orderBy('id')->get(['product_id', 'platform', 'title']);
+    expect($left->map(fn ($l) => $l->product_id.'|'.$l->platform)->all())->toBe([$q->id.'|cw', $p->id.'|aster'])
+        ->and($left[0]->title)->toBe('abib glutathiosome dark spot vita touch 60 pads')
+        ->and(DB::table('price_watch_observations')->where('product_id', $p->id)->count())->toBe(0);
 });

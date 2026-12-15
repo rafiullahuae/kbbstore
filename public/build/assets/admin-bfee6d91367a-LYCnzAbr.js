@@ -199,14 +199,16 @@
     else if (c.state === 'unlisted') out = '<span class="why">— not listed</span>';
     else {
       out = '<b>' + esc(aed(c.price)) + '</b>' + (c.was && c.was > c.price ? '<span class="pu-strike">' + esc(aed(c.was)) + '</span>' : '');
-      if (c.prev_price != null && c.prev_buyable && c.price != null) {
+      if (c.confirmed === false) { /* a suggestion is not compared with anything until it is confirmed */ }
+      else if (c.prev_price != null && c.prev_buyable && c.price != null) {
         var d = c.price - c.prev_price;
         out += d === 0 ? '<span class="pu-pv same">= same as last report</span>' : '<span class="pu-pv ' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲ +' : '▼ −') + esc(aed(Math.abs(d)).replace('AED ', '')) + ' · was ' + esc(aed(c.prev_price)) + '</span>';
       } else if (data.report.checks.previous_at && c.prev_state) out += '<span class="pu-pv same">was not available</span>';
       out += c.in_stock === false ? '<span class="ign">Out of stock</span>' : '';
       out += c.seller ? (c.eligible ? '<span class="sel">Sold by ' + esc(c.seller) + '</span>' : '<span class="ign">Sold by ' + esc(c.seller) + ': ignored</span>') : '';
     }
-    if (c.confirmed === false) out += '<span class="pu-tag t-sug">Suggested match</span>' + (data.can_manage && c.link ? '<button type="button" class="pu-btn sm" data-pu-confirm="' + p.id + ':' + k + '">Confirm</button>' : '');
+    if (c.confirmed === false) out += '<span class="pu-tag t-sug">Suggested match</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '')
+      + (data.can_manage && c.link ? '<button type="button" class="pu-btn sm" data-pu-confirm="' + p.id + ':' + k + '">Confirm</button><button type="button" class="pu-btn sm warn" data-pu-wrong="' + p.id + ':' + k + '">Wrong match</button>' : '');
     return '<td class="pu-c' + (isBest ? ' best' : '') + '">' + out + '<div>' + open + edit + '</div></td>';
   }
   function bulkBar(nsel) {
@@ -360,6 +362,10 @@
     d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-pu-lx]')) d.remove(); else if (e.target.closest('[data-pu-lrm]')) { d.remove(); saveLink(pid, k, null, true); } });
     d.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); d.remove(); saveLink(pid, k, inp.value, false); });
   }
+  async function wrongMatch(pid, k) {
+    try { await api('/links/' + pid, { platform: k, wrong: true }); banner = { kind: 'ok', text: 'Removed. That page will not be suggested for this product again.' }; await load(); }
+    catch (e) { banner = { text: why(e, 'Not removed.') }; render(); }
+  }
   async function saveLink(pid, k, url, remove) {
     try { await api('/links/' + pid, remove ? { platform: k, remove: true } : { platform: k, url: url }); banner = { kind: 'ok', text: remove ? 'Link removed.' : 'Link saved. It is read on the next check.' }; await load(); }
     catch (e) { banner = { text: why(e, 'Not saved.') }; render(); }
@@ -387,6 +393,7 @@
     }
     var lk = t.closest('[data-pu-link]'); if (lk) { var a = lk.getAttribute('data-pu-link').split(':'); linkDialog(+a[0], a[1], false); return; }
     var cf = t.closest('[data-pu-confirm]'); if (cf) { var b = cf.getAttribute('data-pu-confirm').split(':'); linkDialog(+b[0], b[1], true); return; }
+    var wr = t.closest('[data-pu-wrong]'); if (wr) { var w = wr.getAttribute('data-pu-wrong').split(':'); wrongMatch(+w[0], w[1]); return; }
     var sv = t.closest('[data-pu-save]'); if (sv) { saveSettings(sv.getAttribute('data-pu-save')); return; }
     if (t.closest('[data-pu-test]')) { api('/test-email', {}).then(function (r) { banner = { kind: 'ok', text: r.message }; render(); }, function (er) { banner = { text: why(er, 'Not sent.') }; render(); }); return; }
     var au = t.closest('[data-pu-auto]'); if (au) { api('/settings', { auto: !data.settings.auto }).then(function (r) { data.settings = r.settings; banner = { kind: 'ok', text: 'Automatic checks ' + (r.settings.auto ? 'on' : 'off') + '.' }; render(); }, function (er) { banner = { text: why(er, 'Not saved.') }; render(); }); return; }

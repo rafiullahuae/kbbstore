@@ -110,7 +110,8 @@ function card(p) {
     const c = p.platforms[k] || {};
     if (!c.link) return '<span class="pz-l x">' + esc(label(k)) + ' —</span>';
     const t = c.state === 'found' && c.price != null ? (c.buyable ? (c.price / 100).toFixed(c.price % 100 ? 2 : 0) : (c.in_stock === false ? 'out' : (c.eligible ? '—' : 'other seller'))) : (c.state === 'pending' ? 'pending' : 'not listed');
-    return '<a class="pz-l" href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer">' + esc(label(k)) + ' ' + esc(t) + ' ↗</a>';
+    // a suggested page is not yet trusted: it never sets the buy price and is labelled until it is confirmed
+    return '<a class="pz-l' + (c.confirmed === false ? ' sug' : '') + '" href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer"' + (c.match ? ' title="' + esc(c.match) + '"' : '') + '>' + esc(label(k)) + ' ' + esc(c.confirmed === false ? 'suggested, check' : t) + ' ↗</a>';
   }).join('');
   return '<article class="card pz-card' + (sel ? ' on' : '') + (cs.length ? ' pz-' + cs[0].type : '') + '">'
     + (can() ? '<label class="pz-cb"><input type="checkbox" data-psel="' + p.id + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '"></label>' : '')

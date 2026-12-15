@@ -52,8 +52,9 @@ final class Report
         }
 
         $links = [];
-        foreach (DB::table('price_watch_links')->whereIn('product_id', clone $sub)->get(['product_id', 'platform', 'url', 'confirmed']) as $l) {
-            $links[(int) $l->product_id][(string) $l->platform] = ['url' => Scanners::safeLink((string) $l->platform, (string) $l->url), 'confirmed' => (bool) $l->confirmed];
+        foreach (DB::table('price_watch_links')->whereIn('product_id', clone $sub)->get(['product_id', 'platform', 'url', 'confirmed', 'title']) as $l) {
+            $links[(int) $l->product_id][(string) $l->platform] = ['url' => Scanners::safeLink((string) $l->platform, (string) $l->url), 'confirmed' => (bool) $l->confirmed,
+                'title' => $l->title === null ? null : mb_substr((string) $l->title, 0, 200)];
         }
 
         $obs = self::observations($sub);
@@ -71,7 +72,9 @@ final class Report
                 $link = $links[$pid][$k] ?? null;
                 $cell = self::cell($k, $now, $prev, $link);
                 $plats[$k] = $cell;
-                foreach (self::changes($k, $now, $prev) as $c) {
+                // Only a page a person confirmed is news. An unconfirmed suggestion said "was not available" about a face
+                // mask the shop never sold (15 Dec 2026); it stays on its row, out of the changes and the email.
+                foreach (($link['confirmed'] ?? false) === true ? self::changes($k, $now, $prev) : [] as $c) {
                     $changes[] = $c;
                 }
                 if ($cell['buyable'] && ($best === null || $cell['price'] < $best['price'])) {
@@ -160,6 +163,9 @@ final class Report
         if ($now === null || $prev === null || $now->error !== null || $prev->error !== null) {
             return [];
         }
+        if (($now->url ?? null) !== null && ($prev->url ?? null) !== null && $now->url !== $prev->url) {
+            return []; // the link was changed between the two reports: two different pages, not a change in one
+        }
         $was = self::buyable($platform, $prev);
         $is = self::buyable($platform, $now);
         $base = ['platform' => $platform, 'from' => $was ? (int) $prev->price_fils : null, 'to' => $is ? (int) $now->price_fils : null,
@@ -184,12 +190,13 @@ final class Report
     private static function cell(string $k, ?object $now, ?object $prev, ?array $link): array
     {
         $confirmed = $link === null ? null : $link['confirmed'];
-        $buy = self::buyable($k, $now) && $confirmed !== false;
+        $buy = self::buyable($k, $now) && $confirmed === true;
 
         return [
             'state' => $now === null ? ($link === null ? 'none' : 'pending') : ($now->error !== null ? 'error' : ($now->found ? 'found' : 'unlisted')),
             'link' => $link['url'] ?? ($now !== null ? Scanners::safeLink($k, $now->url) : null),
             'confirmed' => $confirmed,
+            'match' => $confirmed === false ? ($link['title'] ?? null) : null,
             'price' => $now !== null && $now->price_fils !== null ? (int) $now->price_fils : null,
             'was' => $now !== null && $now->was_fils !== null ? (int) $now->was_fils : null,
             'in_stock' => $now?->in_stock === null ? null : (bool) $now->in_stock,

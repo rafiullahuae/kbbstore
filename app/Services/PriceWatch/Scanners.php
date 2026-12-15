@@ -112,23 +112,24 @@ final class Scanners
     }
 
     /**
-     * A suggested page for a product with no link yet. Brand must match exactly and the name words must mostly
-     * agree; the link is stored UNCONFIRMED -- shown with "Suggested match, confirm", never used as the buy price
-     * until a person confirms it (a 400 ml shampoo is not the 180 ml one).
+     * A suggested page for a product with no link yet, or null. Matcher decides: same brand, kind of product, size,
+     * variant and words (see Matcher). Stored UNCONFIRMED -- shown with "Suggested match, confirm", never used as
+     * the buy price until a person confirms it. $skip: page ids the owner already called a wrong match.
      *
+     * @param  list<string>  $skip
      * @return array{url: string, external_id: string, title: string}|null
      */
-    public static function discover(string $platform, string $brand, string $name): ?array
+    public static function discover(string $platform, string $brand, string $name, ?string $description = null, array $skip = []): ?array
     {
-        $q = trim(preg_replace('/\s+/', ' ', $brand.' '.self::stripBrand($name, $brand)) ?? '');
+        $q = self::searchQuery($brand, $name);
         if ($q === '' || $brand === '') {
             return null;
         }
+        $cands = [];
         try {
             if ($platform === 'cw') {
-                $r = SafeFetcher::get('cw', self::CW.'/search/suggest.json?q='.rawurlencode($q).'&resources%5Btype%5D=product&resources%5Blimit%5D=6');
+                $r = SafeFetcher::get('cw', self::CW.'/search/suggest.json?q='.rawurlencode($q).'&resources%5Btype%5D=product&resources%5Blimit%5D=10');
                 $items = json_decode($r['body'], true)['resources']['results']['products'] ?? [];
-                $cands = [];
                 foreach (is_array($items) ? $items : [] as $it) {
                     if (is_array($it) && isset($it['handle'], $it['title']) && self::sameBrand((string) ($it['vendor'] ?? ''), $brand)
                         && preg_match('/^[a-z0-9][a-z0-9-]{0,180}$/', (string) $it['handle'])) {
@@ -136,9 +137,8 @@ final class Scanners
                     }
                 }
             } elseif ($platform === 'aster') {
-                $r = SafeFetcher::get('aster', self::ASTER_API.'/uae/ae/search/api/search?page=0&pageSize=8&text='.rawurlencode($q).'&zone='.self::ASTER_ZONE);
+                $r = SafeFetcher::get('aster', self::ASTER_API.'/uae/ae/search/api/search?page=0&pageSize=10&text='.rawurlencode($q).'&zone='.self::ASTER_ZONE);
                 $items = json_decode($r['body'], true)['data'] ?? [];
-                $cands = [];
                 foreach (is_array($items) ? $items : [] as $it) {
                     $sku = (string) ($it['sku'] ?? '');
                     $path = (string) ($it['productUrl'] ?? '');
@@ -154,61 +154,62 @@ final class Scanners
             return null;
         }
 
-        $best = null;
-        $bestScore = 0.0;
-        foreach ($cands as $c) {
-            $s = self::similarity(self::stripBrand($name, $brand), self::stripBrand($c['title'], $brand));
-            if ($s > $bestScore) {
-                [$best, $bestScore] = [$c, $s];
-            }
-        }
-
-        return $bestScore >= 0.6 ? $best : null;
+        return Matcher::best($brand, Matcher::product($brand, $name, $description), $cands, $skip);
     }
 
     /**
      * Noon / Amazon: the Mac runner searched the site and sent what the results page listed. The SHOP picks: the
      * link must be on the platform's own host and reduce to the canonical product page (Noon item code, Amazon
-     * ASIN), the title must begin with the product's brand, and at least 80% of the name words must agree (stricter
-     * than the 0.6 for Chemist Warehouse and Aster). Stored unconfirmed by the caller, so it is never a buy price until a
-     * person confirms it.
+     * ASIN), and Matcher must accept the title (brand, kind, size, variant, words). Stored unconfirmed by the
+     * caller, so it is never a buy price until a person confirms it.
      *
      * @param  array<int, mixed>  $cands  [{url, title}] as the runner sent them (untrusted)
+     * @param  list<string>  $skip  page ids the owner already called a wrong match
      * @return array{url: string, external_id: string, title: string}|null
      */
-    public static function pickRunnerSuggestion(string $platform, string $brand, string $name, array $cands): ?array
+    public static function pickRunnerSuggestion(string $platform, string $brand, string $name, array $cands, ?string $description = null, array $skip = []): ?array
     {
-        $b = preg_replace('/[^a-z0-9]/', '', strtolower($brand)) ?? '';
-        if ($b === '' || ! in_array($platform, ['noon', 'amazon'], true)) {
+        if (trim($brand) === '' || ! in_array($platform, ['noon', 'amazon'], true)) {
             return null;
         }
-        $best = null;
-        $bestScore = 0.0;
+        $ok = [];
         foreach (array_slice($cands, 0, 8) as $c) {
             if (! is_array($c) || ! is_string($c['url'] ?? null) || ! is_string($c['title'] ?? null) || mb_strlen($c['title']) > 400) {
                 continue;
             }
             $url = self::canonicalRunnerUrl($platform, $c['url']);
-            $title = trim(preg_replace('/\s+/', ' ', $c['title']) ?? '');
-            $t = preg_replace('/[^a-z0-9]/', '', strtolower($title)) ?? '';
-            if ($url === null || ! str_starts_with($t, $b)) {
-                continue;
-            }
-            $s = self::similarity(self::stripBrand($name, $brand), self::stripBrand($title, $brand));
-            if ($s > $bestScore) {
-                [$best, $bestScore] = [['url' => $url['url'], 'external_id' => $url['id'], 'title' => mb_substr($title, 0, 200)], $s];
+            if ($url !== null) {
+                $ok[] = ['url' => $url['url'], 'external_id' => $url['id'], 'title' => mb_substr(trim(preg_replace('/\s+/u', ' ', $c['title']) ?? ''), 0, 200)];
             }
         }
 
-        // 0.8, stricter than the 0.6 for Chemist Warehouse / Aster: a Noon or Amazon results page is full of the
-        // brand's near-namesakes ("Heartleaf Sun Essence Calming Drop" for "Heartleaf Essence Calming Pump" is 3 of 4).
-        return $bestScore >= 0.8 ? $best : null;
+        return Matcher::best($brand, Matcher::product($brand, $name, $description), $ok, $skip);
+    }
+
+    /**
+     * Pages the owner called "Wrong match", per product and site: never suggested for that product again.
+     *
+     * @param  array<int, int>  $productIds
+     * @return array<string, list<string>>  "product|platform" => [external id, ...]
+     */
+    public static function rejected(array $productIds): array
+    {
+        $out = [];
+        if ($productIds !== [] && \Illuminate\Support\Facades\Schema::hasTable('price_watch_rejects')) {
+            foreach (\Illuminate\Support\Facades\DB::table('price_watch_rejects')->whereIn('product_id', $productIds)->get(['product_id', 'platform', 'external_id']) as $r) {
+                $out[$r->product_id.'|'.$r->platform][] = (string) $r->external_id;
+            }
+        }
+
+        return $out;
     }
 
     /** What to type into a site's search box for a product: its brand, then its name without the brand. */
     public static function searchQuery(string $brand, string $name): string
     {
-        return mb_substr(trim(preg_replace('/\s+/', ' ', $brand.' '.self::stripBrand($name, $brand)) ?? ''), 0, 150);
+        $rest = preg_replace('/[\s\x{00A0}]+[-–—][\s\x{00A0}]+/u', ' ', self::stripBrand($name, $brand)) ?? '';
+
+        return mb_substr(trim(preg_replace('/\s+/u', ' ', $brand.' '.$rest) ?? ''), 0, 150);
     }
 
     /** @return array{url: string, id: string}|null  Noon /uae-en/<slug>/<CODE>/p/ or Amazon /dp/<ASIN>, rebuilt from scratch (no query, no tracking). */
@@ -228,21 +229,9 @@ final class Scanners
         return null;
     }
 
-    public static function similarity(string $a, string $b): float
-    {
-        $w = static fn (string $s) => array_values(array_unique(array_filter(preg_split('/[^a-z0-9]+/', strtolower($s)) ?: [], fn ($t) => strlen($t) >= 3)));
-        $x = $w($a);
-        $y = $w($b);
-        if ($x === [] || $y === []) {
-            return 0.0;
-        }
-
-        return count(array_intersect($x, $y)) / max(1, count($x));
-    }
-
     private static function stripBrand(string $name, string $brand): string
     {
-        $n = preg_replace('/^\s*'.preg_quote($brand, '/').'\s*[-–:]?\s*/i', '', $name) ?? $name;
+        $n = preg_replace('/^\s*'.preg_quote($brand, '/').'\s*[-–—:]?\s*/iu', '', $name) ?? $name;
 
         return trim($n);
     }

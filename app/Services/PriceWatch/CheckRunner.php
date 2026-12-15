@@ -135,7 +135,8 @@ final class CheckRunner
                 $links[(int) $l->product_id][(string) $l->platform] = $l;
             }
             $products = DB::table('products')->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
-                ->whereIn('products.id', $ids ?: [0])->get(['products.id', 'products.name', 'brands.name as brand'])->keyBy('id');
+                ->whereIn('products.id', $ids ?: [0])->get(['products.id', 'products.name', 'products.description', 'products.short_description', 'brands.name as brand'])->keyBy('id');
+            $rejected = Scanners::rejected($ids);
 
             foreach (array_values($ids) as $i => $pid) {
                 foreach ($servers as $k) {
@@ -145,11 +146,12 @@ final class CheckRunner
                     DB::table('price_watch_checks')->where('id', $id)->update(['current_platform' => $k, 'heartbeat_at' => now()]);
                     $link = $links[$pid][$k] ?? null;
                     if ($link === null && ($p = $products[$pid] ?? null) !== null) {
-                        $found = Scanners::discover($k, (string) ($p->brand ?? ''), (string) $p->name);
+                        $found = Scanners::discover($k, (string) ($p->brand ?? ''), (string) $p->name,
+                            trim((string) $p->description.' '.(string) $p->short_description), $rejected[$pid.'|'.$k] ?? []);
                         self::pause();
                         if ($found !== null) {
                             DB::table('price_watch_links')->insertOrIgnore(['product_id' => $pid, 'platform' => $k, 'url' => $found['url'],
-                                'external_id' => $found['external_id'], 'confirmed' => false, 'created_at' => now(), 'updated_at' => now()]);
+                                'external_id' => $found['external_id'], 'title' => mb_substr($found['title'], 0, 200), 'confirmed' => false, 'created_at' => now(), 'updated_at' => now()]);
                             $link = (object) ['url' => $found['url'], 'external_id' => $found['external_id']];
                         }
                     }

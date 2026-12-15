@@ -8,7 +8,7 @@
 [data-pu] .pu-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 [data-pu] .pu-between{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
 [data-pu] .pu-muted{color:var(--pu-soft);font-size:13px}
-[data-pu] .pu-small{font-size:12px;color:var(--pu-soft)}
+[data-pu] .pu-small{font-size:12px;color:var(--pu-soft)}[data-pu] .pu-match{display:block;margin:0 0 4px;max-width:240px;line-height:1.35}
 [data-pu] .pu-btn{font:600 13px/1.2 inherit;padding:9px 14px;border-radius:10px;border:1px solid var(--pu-line);background:var(--pu-card);color:inherit;cursor:pointer;min-height:40px}
 [data-pu] .pu-btn.pri{background:var(--pu-green);border-color:var(--pu-green);color:#fff}
 [data-pu] .pu-btn.warn{color:var(--pu-red)}

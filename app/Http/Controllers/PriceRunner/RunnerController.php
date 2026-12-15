@@ -86,7 +86,7 @@ final class RunnerController extends Controller
         return $out;
     }
 
-    private static function searchedKey(string $platform, int $product): string
+    public static function searchedKey(string $platform, int $product): string
     {
         return 'price-watch:searched:'.$platform.':'.$product;
     }
@@ -118,7 +118,8 @@ final class RunnerController extends Controller
         }
         $ids = array_values(array_unique(array_map(fn ($x) => $x['product'], $rows)));
         $products = DB::table('products')->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
-            ->whereIn('products.id', $ids ?: [0])->get(['products.id', 'products.name', 'brands.name as brand'])->keyBy('id');
+            ->whereIn('products.id', $ids ?: [0])->get(['products.id', 'products.name', 'products.description', 'products.short_description', 'brands.name as brand'])->keyBy('id');
+        $rejected = Scanners::rejected($ids);
         $new = [];
         foreach ($rows as $row) {
             $p = $products[$row['product']] ?? null;
@@ -126,12 +127,13 @@ final class RunnerController extends Controller
             if ($p === null) {
                 continue;
             }
-            $pick = Scanners::pickRunnerSuggestion($row['platform'], (string) $p->brand, (string) $p->name, $row['candidates']);
+            $pick = Scanners::pickRunnerSuggestion($row['platform'], (string) $p->brand, (string) $p->name, $row['candidates'],
+                trim((string) $p->description.' '.(string) $p->short_description), $rejected[$row['product'].'|'.$row['platform']] ?? []);
             if ($pick === null) {
                 continue;
             }
             $added = DB::table('price_watch_links')->insertOrIgnore(['product_id' => $row['product'], 'platform' => $row['platform'],
-                'url' => $pick['url'], 'external_id' => $pick['external_id'], 'confirmed' => false, 'created_at' => now(), 'updated_at' => now()]);
+                'url' => $pick['url'], 'external_id' => $pick['external_id'], 'title' => $pick['title'], 'confirmed' => false, 'created_at' => now(), 'updated_at' => now()]);
             if ($added > 0) {
                 $new[] = ['product' => $row['product'], 'platform' => $row['platform'], 'url' => $pick['url']];
             }
