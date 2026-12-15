@@ -442,7 +442,10 @@ it('polls only while a run is active and stops when another screen is on show', 
     // conditions are in the partial; this pins that they stay.
     $js = file_get_contents(resource_path('views/admin/partials/prices-updates-screen.blade.php'));
     expect($js)->toContain("function ours() { var c = document.querySelector('#content'); return !!c && (!c.firstElementChild || !!c.querySelector('[data-pu]')); }")
-        ->and($js)->toContain("if (!data || !data.report.checks.active) return;")
+        ->and($js)->toContain("if (data.report.checks.active) { macPolls = 0; pollT = setTimeout(poll, 2000); return; }")
+        // waiting on the Mac: every 15 s, and never more than 40 times (10 minutes) per visit -- a Mac left shut
+        // must not keep this page asking for ever. MUTATION: drop "macPolls < 40" and this is red.
+        ->and($js)->toContain("if ((macBusy() || m.waiting) && macPolls < 40) { macPolls++; pollT = setTimeout(poll, 15000); }")
         ->and($js)->toContain("if (!ours() || !screen || !document.querySelector('[data-pu]')) return;")
         ->and($js)->toContain('pollT = setTimeout(poll, 2000)')
         ->and($js)->not->toContain('setInterval')
@@ -769,4 +772,53 @@ it('removes, on update, the stored suggestions that are not the same product and
     expect($left->map(fn ($l) => $l->product_id.'|'.$l->platform)->all())->toBe([$q->id.'|cw', $p->id.'|aster'])
         ->and($left[0]->title)->toBe('abib glutathiosome dark spot vita touch 60 pads')
         ->and(DB::table('price_watch_observations')->where('product_id', $p->id)->count())->toBe(0);
+});
+
+/* ------------------------------------------------------------------ Start wakes the Mac (15 Dec 2026) */
+
+it('tells the Mac to run when Start is pressed, the schedule comes round or products are added -- once', function () {
+    // The owner, 15 Dec: "when press start button, it should auto utilise my mac". Noon and Amazon read "no link yet"
+    // because the Mac only ran on its own Monday / Thursday timer. MUTATION: drop wantMac() from CheckRunner::start()
+    // and the second expectation is red.
+    \Illuminate\Support\Facades\Cache::forget(CheckRunner::MAC_WANTED);
+    $secret = PriceWatchSettings::make()->rotateSecret();
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    pxwProduct($b);
+    $ask = function () use ($secret) {
+        $body = '{}';
+
+        return $this->call('POST', '/price-runner/v1/wanted', [], [], [], pxwServer(pxwSign($secret, 'wanted', $body)), $body)->assertOk()->json('run');
+    };
+
+    expect($ask())->toBeFalse();
+    $this->actingAs(pxwAdmin(), 'admin')->postJson('/admin-api/prices-updates/run')->assertOk();
+    expect($ask())->toBeTrue()
+        ->and(\Illuminate\Support\Facades\Cache::get(CheckRunner::MAC_SEEN))->toBeInt();
+
+    // the Mac starts: no second run while this one moves, and none after it until somebody asks again
+    $body = '{}';
+    $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body)), $body)->assertOk();
+    expect($ask())->toBeFalse();
+    DB::table('price_watch_checks')->where('trigger', 'runner')->update(['status' => 'done', 'finished_at' => now()]);
+    expect($ask())->toBeFalse();
+
+    $this->travel(2)->minutes();
+    CheckRunner::wantMac();
+    expect($ask())->toBeTrue();
+
+    // and the screens say so, without the key
+    $mac = $this->actingAs(pxwAdmin(), 'admin')->getJson('/admin-api/prices-updates/status')->assertOk()->json('mac');
+    expect(array_keys($mac))->toBe(['key', 'seen_at', 'online', 'waiting'])
+        ->and($mac['key'])->toBeTrue()->and($mac['online'])->toBeTrue()->and($mac['waiting'])->toBeTrue()
+        ->and(json_encode($mac))->not->toContain($secret);
+});
+
+it('refuses an unsigned or replayed "wanted" question', function () {
+    $secret = PriceWatchSettings::make()->rotateSecret();
+    $body = '{}';
+    expect($this->call('POST', '/price-runner/v1/wanted', [], [], [], pxwServer([]), $body)->status())->toBe(401);
+    $h = pxwSign($secret, 'wanted', $body);
+    $this->call('POST', '/price-runner/v1/wanted', [], [], [], pxwServer($h), $body)->assertOk();
+    expect($this->call('POST', '/price-runner/v1/wanted', [], [], [], pxwServer($h), $body)->status())->toBe(401);
 });

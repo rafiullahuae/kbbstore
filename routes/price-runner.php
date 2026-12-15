@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 | window and a one-time nonce (App\Services\PriceWatch\RunnerAuth). Nothing here returns shop data beyond the watched
 | products' Noon / Amazon links, and only to a signed caller. Throttled per address.
 |
+|   POST price-runner/v1/wanted   (once a minute: is there work?)
 |   POST price-runner/v1/start
 |   POST price-runner/v1/suggest
 |   POST price-runner/v1/results
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('price-runner/v1')->middleware('throttle:60,1,price-runner')->group(function () {
+    Route::post('/wanted', [RunnerController::class, 'wanted']);
     Route::post('/start', [RunnerController::class, 'start']);
     Route::post('/suggest', [RunnerController::class, 'suggest']);
     Route::post('/results', [RunnerController::class, 'results']);

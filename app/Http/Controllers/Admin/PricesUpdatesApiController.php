@@ -50,7 +50,10 @@ final class PricesUpdatesApiController extends Controller
         $a = CheckRunner::active();
         $last = DB::table('price_watch_checks')->whereIn('status', ['done', 'failed'])->where('trigger', '!=', 'runner')->orderByDesc('id')->first();
 
-        return response()->json(['ok' => true, 'active' => $a ? CheckRunner::publicRow($a) : null, 'last' => $last ? CheckRunner::publicRow($last) : null]);
+        $runner = DB::table('price_watch_checks')->where('trigger', 'runner')->orderByDesc('id')->first();
+
+        return response()->json(['ok' => true, 'active' => $a ? CheckRunner::publicRow($a) : null, 'last' => $last ? CheckRunner::publicRow($last) : null,
+            'runner' => $runner ? CheckRunner::publicRow($runner) : null, 'mac' => CheckRunner::macState()]);
     }
 
     /** The Dashboard card. */

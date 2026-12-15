@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The Mac runner's three calls (routes/price-runner.php). Signed (RunnerAuth); no session, no cookie.
  *
+ *   POST wanted   -> {run: bool}: the Mac asks once a minute; true after Start, a schedule or newly added products
  *   POST start    -> a new check (trigger 'runner') and the Noon / Amazon links of every watched product
  *   POST results  -> up to 50 observations for that check; the seller rule and the link host are decided HERE,
  *                    from the seller's name, never from anything the Mac says about eligibility
@@ -36,6 +37,21 @@ final class RunnerController extends Controller
     private const MAX_SEARCH = 80;
 
     private const SEARCH_AGAIN_DAYS = 6;
+
+    /**
+     * The Mac's once-a-minute question: is there Noon / Amazon work? It answers one flag and remembers when the Mac
+     * last asked (the screens show "your Mac, last seen ..."). Signed like every other call; nothing else is read
+     * or written, so a minute's poll costs one settings read and one small query.
+     */
+    public function wanted(Request $r): JsonResponse
+    {
+        if (! RunnerAuth::verify($r)) {
+            return $this->denied();
+        }
+        Cache::put(CheckRunner::MAC_SEEN, now()->getTimestamp(), now()->addDays(60));
+
+        return response()->json(['run' => CheckRunner::macShouldRun()]);
+    }
 
     public function start(Request $r): JsonResponse
     {

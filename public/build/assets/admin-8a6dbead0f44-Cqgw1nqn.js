@@ -64,6 +64,19 @@
       return '<button type="button" data-pu-go="' + id + '"' + (id === screen ? ' aria-current="page"' : '') + '>' + SCREENS[id] + '</button>';
     }).join('') + '</div>';
   }
+  /* Noon and Amazon are read on the owner's Mac; it asks the shop once a minute whether Start was pressed */
+  function macBusy() { var r = data.report.checks.runner; return !!(r && (r.status === 'running' || r.status === 'queued')); }
+  function macLine() {
+    var m = data.report.checks.mac, r = data.report.checks.runner;
+    if (!m || !m.key) return '<div class="pu-small pu-mac">Noon &amp; Amazon: your Mac is not set up yet (Prices Updates → Settings → Mac runner).</div>';
+    var seen = m.seen_at ? 'last seen ' + esc(when(m.seen_at)) : 'not seen yet';
+    if (macBusy()) return '<div class="pu-small pu-mac on">Noon &amp; Amazon: your Mac is working now'
+      + (r.total ? ' — ' + (r.processed | 0) + ' of ' + (r.total | 0) + ' pages read' : ' — searching for your products') + '.</div>';
+    if (m.waiting) return m.online
+      ? '<div class="pu-small pu-mac on">Noon &amp; Amazon: your Mac starts within a minute.</div>'
+      : '<div class="pu-small pu-mac off">Noon &amp; Amazon: waiting for your Mac (' + seen + '). It starts as soon as the Mac is open and online.</div>';
+    return '<div class="pu-small pu-mac">Noon &amp; Amazon: your Mac is ready (' + seen + ')' + (r && r.finished_at ? ', last read ' + esc(when(r.finished_at)) : '') + '.</div>';
+  }
   function progress() {
     var a = data.report.checks.active, last = data.report.checks.last, can = data.can_manage;
     if (a) {
@@ -73,12 +86,12 @@
         + '<span class="pu-pct">' + (a.percent | 0) + '%</span></div>'
         + '<div class="pu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (a.percent | 0) + '"><i style="--p:' + (a.percent | 0) + '"></i></div>'
         + '<div class="pu-between"><span class="pu-small">' + (a.processed | 0) + ' of ' + (a.total | 0) + ' products done</span>'
-        + (can ? '<button type="button" class="pu-btn" disabled aria-disabled="true" title="A check is already running">Check in progress…</button>' : '') + '</div></div>';
+        + (can ? '<button type="button" class="pu-btn" disabled aria-disabled="true" title="A check is already running">Check in progress…</button>' : '') + '</div>' + macLine() + '</div>';
     }
     var lf = data.report.checks.last_failed;
     return '<div class="pu-card pu-pad pu-between" data-pu-prog><div><b>' + (last ? 'Last report: ' + esc(when(last.finished_at)) : 'No report yet') + '</b>'
       + '<div class="pu-small">' + (data.settings.auto ? 'Next automatic check: ' + esc(when(data.settings.next_at)) : 'Automatic checks are off (Prices Updates → Settings).') + '</div>'
-      + (lf && lf.error ? '<div class="pu-small" style="color:#c0262d">' + esc(lf.error) + '</div>' : '') + '</div>'
+      + (lf && lf.error ? '<div class="pu-small" style="color:#c0262d">' + esc(lf.error) + '</div>' : '') + macLine() + '</div>'
       + (can ? '<button type="button" class="pu-btn pri" data-pu-run>Start check</button>' : '') + '</div>';
   }
   function head(title, lede) {
@@ -267,16 +280,21 @@
     window.scrollTo(0, y);
   }
   async function load() {
-    var mine = ++seq;
+    var mine = ++seq; macPolls = 0;
     try { var d = await api(''); if (mine !== seq || !ours()) return; data = d; }
     catch (e) { if (mine !== seq) return; data = null; banner = { text: why(e, 'Could not load Prices Updates.') }; }
     render(); watch();
   }
-  /* poll ONLY while a check runs and this screen is on show */
+  /* poll ONLY while this screen is on show and something is moving: every 2 s while a check runs, every 15 s while
+     the Mac is working or about to start -- and that slow poll gives up after 10 minutes, so a Mac left shut never
+     keeps this page asking */
+  var macPolls = 0;
   function watch() {
     if (pollT) { clearTimeout(pollT); pollT = null; }
-    if (!data || !data.report.checks.active) return;
-    pollT = setTimeout(poll, 2000);
+    if (!data) return;
+    var m = data.report.checks.mac || {};
+    if (data.report.checks.active) { macPolls = 0; pollT = setTimeout(poll, 2000); return; }
+    if ((macBusy() || m.waiting) && macPolls < 40) { macPolls++; pollT = setTimeout(poll, 15000); }
   }
   async function poll() {
     pollT = null;
@@ -284,8 +302,16 @@
     var s;
     try { s = await api('/status'); } catch (e) { banner = { text: why(e, 'Lost touch with the check. Reload to see where it is.') }; render(); return; }
     if (!ours() || !data) return;
-    var was = data.report.checks.active;
+    var was = data.report.checks.active, macWas = macBusy();
     data.report.checks.active = s.active;
+    if (s.mac) data.report.checks.mac = s.mac;
+    if (s.runner !== undefined) data.report.checks.runner = s.runner;
+    if (!s.active && !was) {
+      if (macWas && !macBusy()) { banner = { kind: 'ok', text: 'Your Mac finished reading Noon & Amazon.' }; return load(); }
+      var pb = document.querySelector('[data-pu-prog]');
+      if (pb) { var tt = document.createElement('div'); tt.innerHTML = progress(); pb.replaceWith(tt.firstChild); }
+      return watch();
+    }
     if (!s.active) {
       banner = s.last && s.last.status === 'failed' ? { text: s.last.error || 'The check stopped.' } : { kind: 'ok', text: 'Check finished: ' + (s.last ? s.last.found + ' prices found, ' + s.last.changes + ' change' + (s.last.changes === 1 ? '' : 's') + '.' : 'done.') };
       if (was) return load();

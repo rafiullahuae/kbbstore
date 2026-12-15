@@ -81,16 +81,25 @@ async function poll() {
 
 /* ------------------------------------------------------------ drawing */
 
+/* Noon and Amazon are read on the owner's Mac, which asks the shop once a minute whether Start was pressed */
+function macSmall() {
+  const m = P.d.checks.mac, r = P.d.checks.runner;
+  if (!m || !m.key) return '<small class="pz-mac">Noon &amp; Amazon: Mac not set up yet</small>';
+  if (r && (r.status === 'running' || r.status === 'queued')) return '<small class="pz-mac on">Noon &amp; Amazon: your Mac is working now</small>';
+  if (m.waiting) return '<small class="pz-mac ' + (m.online ? 'on">Noon &amp; Amazon: your Mac starts within a minute' : 'off">Noon &amp; Amazon: waiting for your Mac to be open') + '</small>';
+  return '<small class="pz-mac">Noon &amp; Amazon: Mac ready' + (m.seen_at ? ', seen ' + esc(fmtWhen(m.seen_at)) : '') + '</small>';
+}
+
 function progress() {
   const a = P.d.checks.active, l = P.d.checks.last;
   if (a) {
     return '<div class="card pz-prog" data-pprog role="status" aria-live="polite"><div class="pz-ph"><b>' + esc(a.message || 'A check is running.') + '</b><span class="pz-pct">' + (a.percent | 0) + '%</span></div>'
       + '<div class="bar pz-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (a.percent | 0) + '"><i data-sx="' + ((a.percent | 0) / 100) + '"></i></div>'
       + '<small>' + (a.processed | 0) + ' of ' + (a.total | 0) + ' products' + (a.platform ? ' · reading ' + esc(a.platform) : '') + '</small>'
-      + (can() ? '<button type="button" class="btn sec wide" disabled aria-disabled="true">Check in progress…</button>' : '') + '</div>';
+      + macSmall() + (can() ? '<button type="button" class="btn sec wide" disabled aria-disabled="true">Check in progress…</button>' : '') + '</div>';
   }
   return '<div class="card pz-prog" data-pprog><div class="pz-ph"><div><b>' + (l ? 'Report ' + esc(fmtWhen(l.finished_at)) : 'No report yet') + '</b>'
-    + '<small>' + (P.d.checks.next_at ? 'Next check ' + esc(fmtWhen(P.d.checks.next_at)) : 'Automatic checks are off') + '</small></div>'
+    + '<small>' + (P.d.checks.next_at ? 'Next check ' + esc(fmtWhen(P.d.checks.next_at)) : 'Automatic checks are off') + '</small>' + macSmall() + '</div>'
     + (can() ? '<button type="button" class="btn pri" data-prun>Start check</button>' : '') + '</div></div>';
 }
 

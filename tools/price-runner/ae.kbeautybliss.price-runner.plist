@@ -1,22 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Prices Updates: run the Noon / Amazon check on Monday and Thursday at 07:00 (the Mac's own clock).
-     Replace /Users/YOU with your home folder, then: docs/PRICES-RUNNER.md, step 4. -->
+<!-- Prices Updates: once a minute, ask the shop whether Noon / Amazon should be read (runner.mjs \-\-if-wanted).
+     It exits at once unless Start was pressed in the admin or owner app, the shop's schedule came round, or new
+     products were added -- so the shop's own switch and schedule decide when the Mac works. caffeinate keeps the
+     Mac from idling to sleep while a run is going, and only then.
+     Replace /Users/rafi with your home folder, then: docs/PRICES-RUNNER.md, step 4. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>ae.kbeautybliss.price-runner</string>
   <key>ProgramArguments</key>
   <array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-i</string>
     <string>/usr/local/bin/node</string>
-    <string>/Users/YOU/kbb-price-runner/runner.mjs</string>
+    <string>/Users/rafi/kbb-price-runner/runner.mjs</string>
+    <string>--if-wanted</string>
   </array>
-  <key>WorkingDirectory</key><string>/Users/YOU/kbb-price-runner</string>
-  <key>StartCalendarInterval</key>
-  <array>
-    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
-    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
-  </array>
-  <key>StandardOutPath</key><string>/Users/YOU/.kbb-price-runner/runner.log</string>
-  <key>StandardErrorPath</key><string>/Users/YOU/.kbb-price-runner/runner.log</string>
+  <key>WorkingDirectory</key><string>/Users/rafi/kbb-price-runner</string>
+  <key>StartInterval</key><integer>60</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>/Users/rafi/.kbb-price-runner/runner.log</string>
+  <key>StandardErrorPath</key><string>/Users/rafi/.kbb-price-runner/runner.log</string>
 </dict>
 </plist>

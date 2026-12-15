@@ -56,7 +56,7 @@ The first time, Chrome may ask about location or cookies on Noon / Amazon. Run i
 answer them: change `--window-position=-2400,-2400` in runner.mjs to `0,0`, run, answer, change it back. The
 profile is kept in `~/.kbb-price-runner/profile`, so it only asks once.
 
-## 4. Monday and Thursday, automatically (launchd)
+## 4. Start on the website runs the Mac too (launchd)
 
 Edit `ae.kbeautybliss.price-runner.plist`: replace `/Users/YOU` with your home folder, and the node path with the
 output of `which node`. Then:
@@ -66,8 +66,15 @@ cp ae.kbeautybliss.price-runner.plist ~/Library/LaunchAgents/
 launchctl load ~/Library/LaunchAgents/ae.kbeautybliss.price-runner.plist
 ```
 
-It runs at 07:00 Monday and Thursday (the shop's own check runs at 07:30 by default). If the Mac is asleep it runs
-when it wakes. Log: `~/.kbb-price-runner/runner.log`. To stop: `launchctl unload` the same file.
+Every minute launchd runs `runner.mjs --if-wanted`, which asks the shop (`POST /price-runner/v1/wanted`, signed)
+whether there is work and exits at once if not -- no window, no log line. The shop says yes after **Start check**
+in the admin or the owner app, after its own schedule (Monday and Thursday 07:30 by default; the switch in
+Prices Updates -> Settings turns it off for the Mac too), and after "check the new products now". So the Mac
+starts within a minute of Start. `caffeinate -i` keeps it from idling to sleep during a run, and only then. A Mac
+that is shut or offline picks the request up when it is next open (a request older than 48 hours is dropped; the
+next schedule asks again). The admin shows "your Mac, last seen ..." under the progress bar. A lock file
+(`~/.kbb-price-runner/run.lock`) keeps two runs off one Chrome profile. Log: `~/.kbb-price-runner/runner.log`.
+To stop: `launchctl unload` the same file.
 
 ## Security
 

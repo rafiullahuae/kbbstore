@@ -239,6 +239,7 @@ final class Report
             'previous_at' => $prev,
             'active' => $active ? CheckRunner::publicRow($active) : null,
             'runner' => $runner ? CheckRunner::publicRow($runner) : null,
+            'mac' => CheckRunner::macState(),
             'last_failed' => $failed ? CheckRunner::publicRow($failed) : null,
             'next_at' => CheckRunner::nextScheduled()?->toIso8601String(),
         ];

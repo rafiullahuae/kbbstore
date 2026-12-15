@@ -4,6 +4,8 @@
 // owner's own Google Chrome, in a window placed off-screen (the Mac stays usable: nothing pops up, nothing takes
 // the keyboard), and sends what it saw to the shop over a signed channel:
 //
+//   POST <shop>/price-runner/v1/wanted   -> { run } -- asked once a minute by launchd (--if-wanted): true after Start in
+//                                           the admin or owner app, the shop's schedule, or newly added products
 //   POST <shop>/price-runner/v1/start    -> { check, links: [{ product, platform, url }], search: [{ product, platform, query }] }
 //   POST <shop>/price-runner/v1/suggest  <- what each search's results page listed; the SHOP picks the match (stored
 //                                           unconfirmed) and answers with the new pages to read in this run
@@ -17,10 +19,11 @@
 // The SHOP decides who counts as a seller ("Sold by noon"; Amazon.ae or Esthetica). This program only reports
 // the seller's name exactly as the page shows it.
 //
-// Install and schedule: docs/PRICES-RUNNER.md.
+// Install: docs/PRICES-RUNNER.md. launchd runs `runner.mjs --if-wanted` every minute; it exits at once unless the shop
+// asks for a run, so pressing Start on the website is all it takes. A lock file keeps two runs off one Chrome profile.
 
 import { createHmac, randomBytes } from 'node:crypto';
-import { readFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, statSync, openSync, closeSync, writeSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -28,6 +31,23 @@ import { chromium } from 'playwright-core';
 const HOME = join(homedir(), '.kbb-price-runner');
 const CONFIG = join(HOME, 'config.json');
 const BATCH = 25;
+const LOCK = join(HOME, 'run.lock');
+
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+/** One run at a time: a second one would fight the first over the Chrome profile. A lock left by a dead run is taken over. */
+export function takeLock(file = LOCK) {
+  for (let i = 0; i < 2; i++) {
+    try { const fd = openSync(file, 'wx', 0o600); writeSync(fd, String(process.pid)); closeSync(fd); return true; }
+    catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      let pid = 0; try { pid = parseInt(readFileSync(file, 'utf8'), 10) || 0; } catch {}
+      if (pid && alive(pid)) return false;
+      try { unlinkSync(file); } catch {}
+    }
+  }
+  return false;
+}
+export function dropLock(file = LOCK) { try { if (parseInt(readFileSync(file, 'utf8'), 10) === process.pid) unlinkSync(file); } catch {} }
 
 function config() {
   if (!existsSync(CONFIG)) throw new Error('No ' + CONFIG + '. See docs/PRICES-RUNNER.md, step 2.');
@@ -217,6 +237,23 @@ async function main() {
   }
 }
 
+async function entry() {
+  const polled = process.argv.includes('--if-wanted');
+  if (!takeLock()) { if (!polled) console.log('Another run is already going.'); return; }
+  try {
+    if (polled) {
+      // Once a minute: quiet unless there is work. Offline or asleep is not an error worth a log line a minute.
+      let w;
+      try { w = await call(config(), 'wanted', {}); } catch { return; }
+      if (!w || w.run !== true) return;
+      console.log(new Date().toISOString(), 'the shop asked for a check');
+    }
+    await main();
+  } finally {
+    dropLock();
+  }
+}
+
 if (process.argv[1] && process.argv[1].endsWith('runner.mjs')) {
-  main().catch((e) => { console.error(new Date().toISOString(), 'stopped:', e.message); process.exit(1); });
+  entry().catch((e) => { console.error(new Date().toISOString(), 'stopped:', e.message); dropLock(); process.exit(1); });
 }

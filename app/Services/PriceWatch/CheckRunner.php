@@ -37,6 +37,55 @@ final class CheckRunner
     /** Pause between two requests to one site, in microseconds; tests set 0. */
     public static int $pause = 400_000;
 
+    /** When a check last asked for the Mac (unix time), and when the Mac last asked whether it is wanted. */
+    public const MAC_WANTED = 'price-watch:mac-wanted';
+
+    public const MAC_SEEN = 'price-watch:mac-seen';
+
+    /** A request the Mac has not picked up in this long is dropped: the next schedule asks again. */
+    public const MAC_WANT_HOURS = 48;
+
+    /** Ask the owner's Mac to read Noon and Amazon. Every Start, schedule and "check the new products" does. */
+    public static function wantMac(): void
+    {
+        Cache::forever(self::MAC_WANTED, now()->getTimestamp());
+    }
+
+    /**
+     * The Mac's question, once a minute: is there Noon / Amazon work for me? Yes when a check asked after the Mac's
+     * last run began, and no Mac run is moving right now.
+     */
+    public static function macShouldRun(): bool
+    {
+        $w = Cache::get(self::MAC_WANTED);
+        if (! is_int($w) || $w < now()->getTimestamp() - self::MAC_WANT_HOURS * 3600) {
+            return false;
+        }
+        $r = DB::table('price_watch_checks')->where('trigger', 'runner')->orderByDesc('id')->first(['status', 'started_at', 'heartbeat_at']);
+        if ($r === null) {
+            return true;
+        }
+        if (in_array($r->status, ['queued', 'running'], true) && $r->heartbeat_at !== null
+            && CarbonImmutable::parse((string) $r->heartbeat_at)->getTimestamp() > now()->getTimestamp() - self::STALL_MINUTES * 60) {
+            return false;
+        }
+
+        return $r->started_at === null || CarbonImmutable::parse((string) $r->started_at)->getTimestamp() < $w;
+    }
+
+    /** What the screens show about the Mac. Allowlisted: two times and two flags. */
+    public static function macState(): array
+    {
+        $seen = Cache::get(self::MAC_SEEN);
+
+        return [
+            'key' => PriceWatchSettings::make()->secret() !== null,
+            'seen_at' => is_int($seen) ? CarbonImmutable::createFromTimestamp($seen)->toIso8601String() : null,
+            'online' => is_int($seen) && $seen > now()->getTimestamp() - 180,
+            'waiting' => self::macShouldRun(),
+        ];
+    }
+
     /** @return object|null the queued or running check */
     public static function active(): ?object
     {
@@ -68,6 +117,8 @@ final class CheckRunner
                 'total' => count($ids), 'processed' => 0, 'started_by' => $adminId,
                 'heartbeat_at' => $now, 'created_at' => $now, 'updated_at' => $now,
             ]);
+
+            self::wantMac();
 
             return ['ok' => true, 'message' => 'Check started: '.count($ids).' product'.(count($ids) === 1 ? '' : 's').'.', 'check' => self::publicRow(DB::table('price_watch_checks')->find($id))];
         } finally {
