@@ -51,6 +51,8 @@ class PageController extends Controller
         'api', 'admin', 'admin-api', 'up',
         // KBB Ads Autopilot's read-only shop API (bearer key, stateless).
         'autopilot-api',
+        // Prices Updates: the Mac price runner's signed endpoints (HMAC, stateless).
+        'price-runner',
         /*
          * `import-chain` is the loopback endpoint the background import calls
          * to continue itself (Lane GO). It carries no `auth:admin`, by

@@ -139,7 +139,7 @@ final class Scope
         $out = [];
         foreach (['brand' => 'brands', 'category' => 'categories'] as $kind => $table) {
             $rows = DB::table($table)->when($q !== '', fn ($w) => $w->whereRaw("name LIKE ? ESCAPE '!'", [$like]))
-                ->orderBy('name')->limit(20)->get(['id', 'name']);
+                ->orderBy('name')->orderBy('id')->limit(20)->get(['id', 'name']);
             foreach ($rows as $r) {
                 $out[] = ['kind' => $kind, 'id' => (int) $r->id, 'name' => (string) $r->name, 'picked' => in_array((int) $r->id, $ids[$kind], true)];
             }

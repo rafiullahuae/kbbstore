@@ -198,7 +198,11 @@ it('has nothing that outlives a single request', function () {
     // server events that failed, from marketing_capi_retries (one indexed read
     // when nothing is due, at most 20 sends a run), exits. Nothing is held
     // between runs.
-    expect(substr_count($console, 'Schedule::command('))->toBe(17, 'the set of scheduled commands has changed');
+    // 18 with lane PRICES: `kbb:prices-run`, every minute -- one indexed read
+    // of price_watch_checks when nothing is due; a due or queued check runs
+    // under a cache lock, records, emails and exits. Nothing is held between
+    // runs.
+    expect(substr_count($console, 'Schedule::command('))->toBe(18, 'the set of scheduled commands has changed');
 });
 
 it('names the memos that would go stale the day that premise changes', function () {

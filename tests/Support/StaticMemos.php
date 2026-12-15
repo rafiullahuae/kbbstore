@@ -89,6 +89,10 @@ final class StaticMemos
             IndexNow::class => static fn () => IndexNow::forgetKey(),
             InstalledVersion::class => static fn () => InstalledVersion::forget(),
             Facets::class => static fn () => Facets::reset(),
+            // Lane PRICES: the two test seams -- the pause between products and
+            // the DNS resolver the SSRF tests swap in.
+            \App\Services\PriceWatch\CheckRunner::class => static function () { \App\Services\PriceWatch\CheckRunner::$pause = 400_000; },
+            \App\Services\PriceWatch\SafeFetcher::class => static function () { \App\Services\PriceWatch\SafeFetcher::$resolver = null; },
             // Lane BH: whether brands.logo_color / ring_color exist yet.
             /* Lane EM: "the ship_emirate column is not there yet", set by the
                test that drops it; carried over, every later test's list would

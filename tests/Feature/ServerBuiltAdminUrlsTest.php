@@ -144,6 +144,10 @@ it('names every admin-api address the server builds and hands out as data', func
         'PageHeaderApiController.php /admin-api/media',
         'PageHeaderApiController.php /admin-api/media/upload',
         'PageHeaderApiController.php /admin-api/page-header/apply',
+        // Lane PRICES: not handed out -- the address of the in-process
+        // sub-request that routes a price action through the product editor's
+        // own save.
+        'PriceActions.php /admin-api/products/',
         'ProductEditorApiController.php /admin-api/media/upload',
         /*
          * Lane RA, on purpose: the storefront admin layer's context answer

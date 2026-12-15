@@ -201,8 +201,8 @@ final class PricesUpdatesApiController extends Controller
     /** The last 20 price actions, one row per batch, for Undo. */
     private function history(): array
     {
-        return DB::table('price_change_log')->selectRaw('batch, MIN(summary) as summary, MIN(created_at) as at, COUNT(*) as n, MAX(undone_at) as undone, MIN(admin_user_id) as who')
-            ->groupBy('batch')->orderByDesc('at')->limit(20)->get()
+        return DB::table('price_change_log')->selectRaw('batch, MIN(summary) as summary, MIN(created_at) as at, COUNT(*) as n, MAX(undone_at) as undone, MIN(admin_user_id) as who, MAX(id) as id')
+            ->groupBy('batch')->orderByDesc('at')->orderByDesc('id')->limit(20)->get()
             ->map(fn ($b) => ['batch' => (string) $b->batch, 'summary' => (string) $b->summary, 'at' => $b->at, 'products' => (int) $b->n, 'undone' => $b->undone !== null])->all();
     }
 
