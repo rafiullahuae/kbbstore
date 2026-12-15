@@ -333,3 +333,18 @@ Schedule::command('kbb:quiqup-sync')
 Schedule::command('kbb:capi-retry')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+/*
+| ── PRICES UPDATES (Lane PRICES) ────────────────────────────────────────────
+|
+| Supplier price checks: Chemist Warehouse and Aster from this server, on the
+| schedule set in Prices Updates -> Settings (ON by default: Monday and
+| Thursday, 07:30 UAE time), plus any "Start check" the owner pressed. Noon
+| and Amazon are read by the owner's Mac (tools/price-runner). In the
+| background, because one check reads ~70 pages with a pause between them;
+| CheckRunner's own lock keeps it to one run at a time.
+*/
+Schedule::command('kbb:prices-run')
+    ->everyMinute()
+    ->withoutOverlapping(120)
+    ->runInBackground();

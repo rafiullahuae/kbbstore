@@ -126,6 +126,15 @@ final class AdminNav
             // id, read and capability as before; New Order stays under Store.
             ['id' => 'orders', 'label' => 'Orders', 'read' => 'admin-api/orders-list', 'icon' => self::I['orders']],
         ]],
+        // Prices Updates (Lane PRICES): the owner, 15 December -- "keep such all
+        // the things under main parent menu at the backend 'Prices Updates'".
+        // One partial draws all four (admin.partials.prices-updates-screen).
+        ['sec' => 'Prices Updates', 'rows' => [
+            ['id' => 'prices-overview', 'label' => 'Overview', 'read' => 'admin-api/prices-updates', 'late' => true, 'icon' => '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>'],
+            ['id' => 'prices-list', 'label' => 'Supplier prices', 'read' => 'admin-api/prices-updates', 'late' => true, 'icon' => '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
+            ['id' => 'prices-email', 'label' => 'Email reports', 'read' => 'admin-api/prices-updates', 'late' => true, 'icon' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'],
+            ['id' => 'prices-settings', 'label' => 'Settings', 'read' => 'admin-api/prices-updates', 'late' => true, 'icon' => self::I['settings']],
+        ]],
         ['sec' => 'Platform', 'rows' => [
             ['id' => 'theme', 'label' => 'K-Beauty Bliss Theme', 'cap' => 'store.settings', 'icon' => self::I['theme']],
             ['id' => 'users', 'label' => 'Users & Roles', 'read' => 'admin-api/roles/members', 'icon' => self::I['users']],

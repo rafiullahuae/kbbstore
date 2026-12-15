@@ -875,6 +875,47 @@ details summary::-webkit-details-marker { display: none; }
 .g-conf ul { padding-inline-start: 18px; }
 .g-conf li { color: var(--ink2); }
 
+/* Prices Updates (Lane PRICES): resources/js/owner-app/prices.js */
+.pz-prog { display: grid; gap: 8px; }
+.pz-ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pz-ph b { font: 600 14px/1.3 var(--font); }
+.pz-ph small, .pz-prog > small { display: block; color: var(--ink3); font: 500 12.5px/1.35 var(--font); }
+.pz-pct { font: 700 20px/1 var(--font); color: var(--acc); }
+.pz-bar { height: 8px; margin: 0; }
+.pz-prog .btn[disabled] { background: var(--surface2); color: var(--ink3); opacity: 1; }
+.pz-brand { font: 700 12px/1 var(--font); letter-spacing: .05em; text-transform: uppercase; color: var(--ink3); margin: 14px 4px 8px; }
+.pz-card { position: relative; padding: 12px 14px; }
+.pz-card.on { box-shadow: 0 0 0 2px var(--acc); }
+.pz-card.pz-gone, .pz-card.pz-up { border-left: 4px solid var(--bad); }
+.pz-card.pz-seller { border-left: 4px solid var(--warn); }
+.pz-card.pz-back { border-left: 4px solid var(--info); }
+.pz-card.pz-down { border-left: 4px solid var(--good); }
+.pz-cb { position: absolute; top: 8px; left: 8px; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; }
+.pz-cb input { width: 18px; height: 18px; accent-color: var(--acc); }
+.pz-top { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+.pz-th { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; border: 1px solid var(--line); }
+.pz-m { display: grid; gap: 4px; min-width: 0; }
+.pz-n { font: 600 14.5px/1.25 var(--font); color: var(--ink); text-decoration: none; }
+.pz-row { display: flex; justify-content: space-between; gap: 8px; font: 500 13px/1.35 var(--font); color: var(--ink2); flex-wrap: wrap; }
+.pz-row b { color: var(--ink); }
+.pz-tag { font: 600 11.5px/1 var(--font); padding: 5px 8px; border-radius: 8px; background: var(--surface2); color: var(--ink3); }
+.pz-mg.ok { color: var(--good); } .pz-mg.lo { color: var(--warn); } .pz-mg.neg { color: var(--bad); }
+.pz-mg small { font-weight: 500; color: var(--ink3); }
+.pz-pv { font: 700 12px/1.3 var(--font); color: var(--ink3); }
+.pz-pv.up { color: var(--bad); } .pz-pv.dn { color: var(--good); }
+.pz-chg { justify-self: start; font: 700 11.5px/1.2 var(--font); padding: 5px 8px; border-radius: 8px; background: var(--surface2); }
+.pz-chg.t-bad { color: var(--bad); } .pz-chg.t-warn { color: var(--warn); } .pz-chg.t-info { color: var(--info); } .pz-chg.t-good { color: var(--good); }
+.pz-ls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pz-l { font: 600 11.5px/1 var(--font); padding: 6px 9px; border-radius: 9px; background: var(--acc-soft); color: var(--acc-ink); text-decoration: none; }
+.pz-l.x { background: transparent; border: 1px dashed var(--line); color: var(--ink3); }
+.pz-undo { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 500 13px/1.35 var(--font); }
+.pz-fab { position: sticky; bottom: 12px; z-index: 3; padding-top: 4px; }
+.pz-sheet { display: grid; gap: 10px; padding: 0 16px 18px; }
+.pz-sheet input { width: 100%; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 16px var(--font); }
+.pz-sheet small { color: var(--ink3); font: 500 12px/1.35 var(--font); }
+.pz-sh { margin: 0; font: 600 13px/1 var(--font); color: var(--ink3); }
+.pz-seg { margin: 0; padding: 0; }
+
 /* ---------------------------------------------- Customise app (Lane OA4)
  * Users & Roles → Owner app → Customise app. Every rule below hangs off a
  * class the app puts on <html> (core.js applyUi) — or, for the font, the
@@ -956,5 +997,3 @@ html.oa-nosync .ib.sync { display: none; }
 html.oa-nocontact .cu-act { display: none; }
 html.oa-nobulk :is([data-act="selall"], [data-act="selmode"], .bulk) { display: none; }
 html.oa-nobulk .sel { pointer-events: none; }
-
-

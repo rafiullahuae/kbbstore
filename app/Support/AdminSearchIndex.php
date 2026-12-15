@@ -191,6 +191,20 @@ final class AdminSearchIndex
             'Reorder' => [],
         ],
         'product-tabs' => [],
+        // Prices Updates (lane PRICES): supplier price checks on Noon, Amazon,
+        // Chemist Warehouse and Aster.
+        'prices-overview' => [
+            '' => ['Prices Updates', 'Start check', 'Last check', 'Next check', 'Price up', 'Out of stock'],
+        ],
+        'prices-list' => [
+            '' => ['Supplier prices', 'Only changed products', 'Sold by', 'Noon', 'Amazon', 'Chemist Warehouse', 'Aster', 'Change price', 'Mark out of stock', 'Undo'],
+        ],
+        'prices-email' => [
+            '' => ['Email reports', 'Send test email', 'Recipients', 'Skip the email when nothing changed'],
+        ],
+        'prices-settings' => [
+            '' => ['Automatic checks', 'Twice a week', 'Monday and Thursday', 'Make a new key', 'Noon and Amazon: the Mac runner'],
+        ],
         // Catalog → Pagination (Lane PG): the switch and the two override lists.
         'timedeal' => [
             '' => ['Time deal strip', 'Show the Time deal strip', 'Countdown', 'Ends at', 'Every day, until midnight', 'Pill (computers)', 'Words before the brand (computers)', 'Chip (phones)', 'Brand names that keep changing', 'Button link', 'Phones', 'Computers', 'Motion', 'Black Friday'],

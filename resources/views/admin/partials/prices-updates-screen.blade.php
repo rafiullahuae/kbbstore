@@ -1,0 +1,568 @@
+{{--
+    Prices Updates (main menu): Overview · Supplier prices · Email reports · Settings.            Lane PRICES
+
+    Supplier prices on Noon, Amazon, Chemist Warehouse and Aster against the shop's own, for the brands and
+    categories the owner picks. One GET draws every screen (admin-api/prices-updates); while a check runs, a
+    small status GET (two allowlisted rows) is polled every 2 s and ONLY then: it stops when the run ends, on an
+    error, or the moment another screen is on show (ours()). The progress bar's width is the server's percentage
+    through calc(); nothing measures layout. Every value printed is escaped; every link was checked against its
+    site's own https host on the server.
+--}}
+@verbatim
+<style>
+[data-pu]{--pu-green:#16a34a;--pu-greenbg:#e9f7ee;--pu-amber:#a15c00;--pu-amberbg:#fff4dc;--pu-red:#c0262d;--pu-redbg:#fdecec;--pu-blue:#1f5fbf;--pu-bluebg:#e6f0ff;--pu-line:var(--border,#e3e7ec);--pu-soft:var(--ink-soft,#5b6470);--pu-card:var(--surface,#fff);--pu-bg:var(--surface-2,#f4f6f8);font-variant-numeric:tabular-nums}
+[data-pu] .pu-card{background:var(--pu-card);border:1px solid var(--pu-line);border-radius:16px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.04)}
+[data-pu] .pu-pad{padding:16px}
+[data-pu] .pu-sub{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px}
+[data-pu] .pu-sub button{font:600 13px/1 inherit;padding:10px 14px;border-radius:999px;border:1px solid var(--pu-line);background:var(--pu-card);color:var(--pu-soft);cursor:pointer;min-height:40px}
+[data-pu] .pu-sub button[aria-current=page]{background:var(--ink,#14171c);border-color:var(--ink,#14171c);color:#fff}
+[data-pu] .pu-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+[data-pu] .pu-between{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+[data-pu] .pu-muted{color:var(--pu-soft);font-size:13px}
+[data-pu] .pu-small{font-size:12px;color:var(--pu-soft)}
+[data-pu] .pu-btn{font:600 13px/1.2 inherit;padding:9px 14px;border-radius:10px;border:1px solid var(--pu-line);background:var(--pu-card);color:inherit;cursor:pointer;min-height:40px}
+[data-pu] .pu-btn.pri{background:var(--pu-green);border-color:var(--pu-green);color:#fff}
+[data-pu] .pu-btn.warn{color:var(--pu-red)}
+[data-pu] .pu-btn.sm{padding:6px 9px;min-height:32px;font-size:12px;border-radius:8px}
+[data-pu] .pu-btn[disabled],[data-pu] .pu-btn[aria-disabled=true]{background:#e5e7eb;border-color:#e5e7eb;color:#8a929c;cursor:not-allowed}
+[data-pu] .pu-msg{font-size:13px;padding:10px 12px;border-radius:10px;margin:0 0 12px}
+[data-pu] .pu-msg.ok{background:var(--pu-greenbg);color:#0b6e3a}[data-pu] .pu-msg.err{background:var(--pu-redbg);color:var(--pu-red)}[data-pu] .pu-msg.info{background:var(--pu-bluebg);color:var(--pu-blue)}
+[data-pu] .pu-prog{display:grid;gap:8px}
+[data-pu] .pu-bar{height:10px;border-radius:99px;background:var(--pu-bg);overflow:hidden;border:1px solid var(--pu-line)}
+[data-pu] .pu-bar>i{display:block;height:100%;width:calc(var(--p,0) * 1%);background:var(--pu-green);border-radius:99px;transition:width .4s}
+[data-pu] .pu-pct{font-size:22px;font-weight:800}
+[data-pu] .pu-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+[data-pu] .pu-kpi{background:var(--pu-card);border:1px solid var(--pu-line);border-radius:14px;padding:12px 14px}
+[data-pu] .pu-kpi span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--pu-soft);font-weight:700}
+[data-pu] .pu-kpi b{display:block;font-size:26px;margin:4px 0 2px}
+[data-pu] .pu-kpi small{font-size:12px;color:var(--pu-soft)}
+[data-pu] .pu-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+[data-pu] .pu-chips>em{font:700 11px/1 inherit;letter-spacing:.07em;text-transform:uppercase;color:var(--pu-soft);font-style:normal;width:86px}
+[data-pu] .pu-chip{font:600 12.5px/1.2 inherit;padding:7px 11px;border-radius:999px;border:1px solid var(--pu-line);background:var(--pu-card);color:inherit;cursor:pointer;min-height:34px}
+[data-pu] .pu-chip span{opacity:.6;margin-left:3px}
+[data-pu] .pu-chip[aria-pressed=true]{background:var(--ink,#14171c);border-color:var(--ink,#14171c);color:#fff}
+[data-pu] .pu-chip.x{display:inline-flex;gap:6px;align-items:center;cursor:default}
+[data-pu] .pu-chip.x button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0 2px;min-width:24px;min-height:24px}
+[data-pu] .pu-plat{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--pu-bg);border:1px solid var(--pu-line)}
+[data-pu] .pu-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#8a929c}
+[data-pu] .pu-dot.ok{background:var(--pu-green)}[data-pu] .pu-dot.run{background:var(--pu-amber)}
+[data-pu] .pu-search{display:flex;gap:8px;margin:0 0 10px}
+[data-pu] .pu-search input,[data-pu] .pu-f input,[data-pu] .pu-f select,[data-pu] .pu-bulk select,[data-pu] .pu-bulk input,[data-pu] .pu-dlg input{font:400 14px/1.3 inherit;padding:9px 11px;border:1px solid var(--pu-line);border-radius:9px;background:var(--pu-card);color:inherit;min-height:40px}
+[data-pu] .pu-search input{flex:1 1 auto}
+[data-pu] .pu-scroll{overflow-x:auto;border-radius:16px}
+[data-pu] table.pu-t{border-collapse:collapse;width:100%;min-width:1180px}
+[data-pu] .pu-t th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--pu-soft);text-align:left;padding:10px;border-bottom:1px solid var(--pu-line);white-space:nowrap;background:var(--pu-card)}
+[data-pu] .pu-t td{padding:10px;border-bottom:1px solid var(--pu-line);vertical-align:top;font-size:13px}
+[data-pu] .pu-t tr.br td{background:var(--pu-bg);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:8px 12px}
+[data-pu] .pu-t tr.chg td:first-child{box-shadow:inset 4px 0 0 var(--edge,#8a929c)}
+[data-pu] .pu-t tr.sel td{background:#f1faf4}
+[data-pu] .pu-prod{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;width:250px}
+[data-pu] .pu-th{width:52px;height:52px;border-radius:10px;border:1px solid var(--pu-line);object-fit:cover;background:var(--pu-bg)}
+[data-pu] .pu-prod a{color:inherit;text-decoration:none;font-weight:600}
+[data-pu] .pu-brand{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--pu-soft)}
+[data-pu] .pu-strike{text-decoration:line-through;color:#8a929c;font-size:12px;margin-left:4px}
+[data-pu] .pu-c{min-width:118px}
+[data-pu] .pu-c b{font-size:14px;white-space:nowrap}
+[data-pu] .pu-c a{color:var(--pu-blue);font-size:12px;text-decoration:none;white-space:nowrap}
+[data-pu] .pu-c .why{display:block;font-size:11.5px;color:#8a929c}
+[data-pu] .pu-c .sel{display:block;font-size:11.5px;font-weight:700}
+[data-pu] .pu-c .ign{display:block;font-size:11.5px;color:var(--pu-amber);font-weight:600}
+[data-pu] .pu-c.best b{background:var(--pu-greenbg);border-radius:6px;padding:1px 5px;margin-left:-5px}
+[data-pu] .pu-pv{display:block;font-size:12px;font-weight:700}
+[data-pu] .pu-pv.up{color:var(--pu-red)}[data-pu] .pu-pv.down{color:var(--pu-green)}[data-pu] .pu-pv.same{color:#8a929c;font-weight:600}
+[data-pu] .pu-tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px;margin:0 4px 4px 0;white-space:nowrap}
+[data-pu] .t-gone,[data-pu] .t-seller{background:var(--pu-amberbg);color:var(--pu-amber)}[data-pu] .t-up{background:var(--pu-redbg);color:var(--pu-red)}[data-pu] .t-down{background:var(--pu-greenbg);color:var(--pu-green)}[data-pu] .t-back{background:var(--pu-bluebg);color:var(--pu-blue)}[data-pu] .t-none{background:var(--pu-bg);color:var(--pu-soft);border:1px solid var(--pu-line)}[data-pu] .t-sug{background:var(--pu-amberbg);color:var(--pu-amber)}
+[data-pu] .pu-m{font-weight:800}[data-pu] .pu-m.neg{color:var(--pu-red)}[data-pu] .pu-m.lo{color:var(--pu-amber)}[data-pu] .pu-m.pos{color:var(--pu-green)}
+[data-pu] .pu-acts{display:flex;flex-direction:column;gap:4px}
+[data-pu] .pu-cb{width:18px;height:18px;accent-color:var(--pu-green)}
+[data-pu] .pu-bulk{position:sticky;bottom:0;z-index:6;margin-top:12px;background:var(--pu-card);border:1px solid var(--pu-line);border-radius:14px;box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+[data-pu] .pu-bulk input{width:92px}
+[data-pu] .pu-seg{display:inline-flex;border:1px solid var(--pu-line);border-radius:10px;overflow:hidden}
+[data-pu] .pu-seg button{font:600 13px/1 inherit;border:0;background:var(--pu-card);color:inherit;padding:8px 12px;cursor:pointer;min-height:40px}
+[data-pu] .pu-seg button[aria-pressed=true]{background:var(--ink,#14171c);color:#fff}
+[data-pu] .pu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px;align-items:start}
+[data-pu] .pu-lst{list-style:none;margin:0;padding:0}
+[data-pu] .pu-lst li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--pu-line);font-size:13.5px}
+[data-pu] .pu-lst li:last-child{border:0}
+[data-pu] .pu-lst a{color:var(--pu-blue);text-decoration:none}
+[data-pu] .pu-f{display:grid;gap:5px;font-size:12.5px;font-weight:700;color:var(--pu-soft);margin:10px 0}
+[data-pu] .pu-f small{font-weight:400}
+[data-pu] .pu-ck{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:10px 0}
+[data-pu] .pu-switch{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--pu-bg)}
+[data-pu] .pu-switch button{position:relative;width:52px;height:30px;border-radius:99px;border:0;background:#c9ced6;cursor:pointer;flex:none}
+[data-pu] .pu-switch button::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+[data-pu] .pu-switch button[aria-checked=true]{background:var(--pu-green)}
+[data-pu] .pu-switch button[aria-checked=true]::after{left:25px}
+[data-pu] .pu-dlgback{position:fixed;inset:0;background:rgba(10,12,16,.45);z-index:60;display:grid;place-items:center;padding:16px}
+[data-pu] .pu-dlg{background:var(--pu-card);border-radius:16px;padding:18px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+[data-pu] .pu-dlg h3{margin:0 0 6px;font-size:17px}
+[data-pu] .pu-dlg input{width:100%}
+[data-pu] .pu-res{max-height:280px;overflow:auto;border:1px solid var(--pu-line);border-radius:10px;margin-top:8px}
+[data-pu] .pu-res div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--pu-line);font-size:13px}
+[data-pu] .pu-key{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;width:100%;padding:9px;border-radius:9px;border:1px solid var(--pu-line);background:var(--pu-bg)}
+[data-pu] code{font-size:12px;background:var(--pu-bg);padding:1px 5px;border-radius:5px}
+@media (max-width:700px){[data-pu] .pu-chips>em{width:100%}[data-pu] .pu-kpi b{font-size:22px}}
+.pu-dash{margin-top:16px}
+</style>
+<script>
+(function () {
+  'use strict';
+  var SCREENS = { 'prices-overview': 'Overview', 'prices-list': 'Supplier prices', 'prices-email': 'Email reports', 'prices-settings': 'Settings' };
+  var ICON = '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>';
+  var screen = null, data = null, banner = null, seq = 0, pollT = null, busy = false, sel = {}, lastBatch = null, secretShown = null;
+  var f = { plat: 'all', brand: 'all', cat: 'all', chg: 'all', show: 'all', q: '' };
+  var bulk = { op: 'increase', mode: 'pct', value: '', target: 'selling', rounding: 'whole' };
+  var CH = { gone: ['Became unavailable', 't-gone', '#a15c00'], up: ['Price up ▲', 't-up', '#c0262d'], seller: ['Seller changed', 't-seller', '#a15c00'], back: ['Became available', 't-back', '#1f5fbf'], down: ['Price down ▼', 't-down', '#16a34a'] };
+
+  function cookie(n) { var m = document.cookie.match('(^|;)\\s*' + n + '\\s*=\\s*([^;]+)'); return m ? decodeURIComponent(m.pop()) : ''; }
+  function root() { return window.location.pathname.replace(/\/+$/, '').replace(/\/[^\/]*$/, ''); }
+  async function api(path, body) {
+    var opts = { headers: { Accept: 'application/json', 'X-XSRF-TOKEN': cookie('XSRF-TOKEN') }, credentials: 'same-origin' };
+    if (body !== undefined) { opts.method = 'POST'; opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    var r = await fetch(root() + '/admin-api/prices-updates' + path, opts), p = null;
+    try { p = await r.json(); } catch (e) { p = null; }
+    if (!r.ok) { var err = new Error('api ' + r.status); err.status = r.status; err.body = p; throw err; }
+    return p;
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function say(m) { try { window.toast(m); } catch (e) {} }
+  /* a late answer never paints over another screen */
+  function ours() { var c = document.querySelector('#content'); return !!c && (!c.firstElementChild || !!c.querySelector('[data-pu]')); }
+  function why(e, fb) {
+    if (e && e.status === 403) return 'Your role does not include Prices Updates. Ask the owner to add it in Users & Roles.';
+    if (e && e.status === 404) return 'Prices Updates is not in this server\'s route table yet. Clear the route cache and reload.';
+    if (e && e.status === 429) return 'Too many requests. Wait a minute and try again.';
+    return (e && e.body && (e.body.message || e.body.error)) || fb;
+  }
+  function aed(f) { if (f == null) return '—'; var v = f / 100; return 'AED ' + (f % 100 === 0 ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
+  function when(iso, withDay) {
+    if (!iso) return '—';
+    var d = new Date(String(iso).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? '' : 'Z'));
+    if (isNaN(d)) return '—';
+    var o = withDay === false ? { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Dubai' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Dubai' };
+    return d.toLocaleString('en-GB', o) + (withDay === false ? '' : ' UAE time');
+  }
+  function plat(k) { var p = (data.report.platforms || []).filter(function (x) { return x.key === k; })[0]; return p ? p.label : k; }
+  function platsShown() { return (data.report.platforms || []).map(function (p) { return p.key; }).filter(function (k) { return f.plat === 'all' || f.plat === k; }); }
+
+  /* ---------------------------------------------------------------- the row maths, from shown sites only */
+  function rowBest(p) {
+    var best = null;
+    platsShown().forEach(function (k) { var c = p.platforms[k]; if (c && c.buyable && (best === null || c.price < best.price)) best = { k: k, price: c.price }; });
+    return best;
+  }
+  function rowChanges(p) { var ks = platsShown(); return (p.changes || []).filter(function (c) { return ks.indexOf(c.platform) >= 0; }); }
+  function margin(p) { var b = rowBest(p); if (!b || !p.selling) return null; return Math.round((p.selling - b.price) / p.selling * 1000) / 10; }
+  function showKind(p) { var m = margin(p); if (m === null) return 'notfound'; if (m < 0) return 'loss'; if (m < 15) return 'low'; return 'ok'; }
+  function matches(p, skip) {
+    if (skip !== 'brand' && f.brand !== 'all' && String(p.brand_id) !== f.brand) return false;
+    if (skip !== 'cat' && f.cat !== 'all' && (p.category_ids || []).map(String).indexOf(f.cat) < 0) return false;
+    if (skip !== 'chg' && f.chg !== 'all') { var cs = rowChanges(p); if (f.chg === 'changed' ? !cs.length : !cs.some(function (c) { return c.type === f.chg; })) return false; }
+    if (skip !== 'show' && f.show !== 'all' && showKind(p) !== f.show) return false;
+    if (skip !== 'q' && f.q) { var q = f.q.toLowerCase(); if ((p.name + ' ' + p.brand).toLowerCase().indexOf(q) < 0) return false; }
+    return true;
+  }
+  function visible() { return (data.report.products || []).filter(function (p) { return matches(p); }); }
+
+  /* ---------------------------------------------------------------- shared pieces */
+  function subnav() {
+    return '<div class="pu-sub" role="navigation" aria-label="Prices Updates">' + Object.keys(SCREENS).map(function (id) {
+      return '<button type="button" data-pu-go="' + id + '"' + (id === screen ? ' aria-current="page"' : '') + '>' + SCREENS[id] + '</button>';
+    }).join('') + '</div>';
+  }
+  function progress() {
+    var a = data.report.checks.active, last = data.report.checks.last, can = data.can_manage;
+    if (a) {
+      var trig = a.trigger === 'scheduled' ? 'the schedule' : (a.trigger === 'added' ? 'newly added products' : 'hand');
+      return '<div class="pu-card pu-pad pu-prog" data-pu-prog role="status" aria-live="polite">'
+        + '<div class="pu-between"><div><b>' + esc(a.message || 'A check is running.') + '</b><div class="pu-small">' + (a.status === 'queued' ? 'Waiting to start' : 'Reading ' + esc(a.platform || 'the sites')) + ' · started by ' + esc(trig) + '</div></div>'
+        + '<span class="pu-pct">' + (a.percent | 0) + '%</span></div>'
+        + '<div class="pu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (a.percent | 0) + '"><i style="--p:' + (a.percent | 0) + '"></i></div>'
+        + '<div class="pu-between"><span class="pu-small">' + (a.processed | 0) + ' of ' + (a.total | 0) + ' products done</span>'
+        + (can ? '<button type="button" class="pu-btn" disabled aria-disabled="true" title="A check is already running">Check in progress…</button>' : '') + '</div></div>';
+    }
+    var lf = data.report.checks.last_failed;
+    return '<div class="pu-card pu-pad pu-between" data-pu-prog><div><b>' + (last ? 'Last report: ' + esc(when(last.finished_at)) : 'No report yet') + '</b>'
+      + '<div class="pu-small">' + (data.settings.auto ? 'Next automatic check: ' + esc(when(data.settings.next_at)) : 'Automatic checks are off (Prices Updates → Settings).') + '</div>'
+      + (lf && lf.error ? '<div class="pu-small" style="color:#c0262d">' + esc(lf.error) + '</div>' : '') + '</div>'
+      + (can ? '<button type="button" class="pu-btn pri" data-pu-run>Start check</button>' : '') + '</div>';
+  }
+  function head(title, lede) {
+    return '<div class="page-head"><div class="pu-small">Prices Updates → ' + esc(SCREENS[screen]) + '</div><h2>' + esc(title) + '</h2>' + (lede ? '<p>' + lede + '</p>' : '') + '</div>' + subnav()
+      + (banner ? '<div class="pu-msg ' + (banner.kind || 'err') + '" role="status">' + esc(banner.text) + (banner.undo ? ' <button type="button" class="pu-btn sm" data-pu-undo="' + esc(banner.undo) + '">Undo</button>' : '') + '</div>' : '');
+  }
+  function counts() {
+    var c = { products: 0, changed: 0, buyable: 0, gone: 0, up: 0, seller: 0, back: 0, down: 0, minMargin: null };
+    (data.report.products || []).forEach(function (p) {
+      c.products++; var cs = rowChanges(p); if (cs.length) c.changed++;
+      cs.forEach(function (x) { c[x.type]++; });
+      var m = margin(p); if (m !== null) { c.buyable++; if (c.minMargin === null || m < c.minMargin) c.minMargin = m; }
+    });
+    return c;
+  }
+  function kpis() {
+    var c = counts(), first = !data.report.checks.previous_at;
+    return '<div class="pu-kpis">'
+      + '<div class="pu-kpi"><span>Products checked</span><b>' + c.products + '</b><small>' + (data.report.scope.brand.length + data.report.scope.category.length) + ' brands / categories watched</small></div>'
+      + '<div class="pu-kpi"><span>Found to buy</span><b>' + c.buyable + '</b><small>' + (c.products - c.buyable) + ' not found</small></div>'
+      + '<div class="pu-kpi"><span>Lowest margin</span><b>' + (c.minMargin === null ? '—' : c.minMargin + '%') + '</b><small>your price against the cheapest buy</small></div>'
+      + '<div class="pu-kpi"><span>Changed since last check</span><b>' + (first && !c.changed ? '—' : c.changed) + '</b><small>' + (first && !c.changed ? 'first check' : c.up + ' up · ' + c.gone + ' gone · ' + c.down + ' down · ' + c.back + ' back') + '</small></div></div>';
+  }
+
+  /* ---------------------------------------------------------------- Overview */
+  function overview() {
+    var rows = (data.report.products || []).filter(function (p) { return p.changes && p.changes.length; });
+    rows.sort(function (a, b) { return rank(a.changes[0].type) - rank(b.changes[0].type); });
+    var hist = data.history || [];
+    return head('Prices Updates', 'Your products on the UAE sites you buy from: Noon (only "Sold by noon"), Amazon (only Amazon.ae or Esthetica), Chemist Warehouse and Aster. Every price links to its page.')
+      + progress() + kpis()
+      + '<div class="pu-grid"><div class="pu-card pu-pad"><div class="pu-between"><b>Changed since the last report</b><button type="button" class="pu-btn sm" data-pu-go="prices-list" data-pu-only>Only changed products →</button></div>'
+      + (rows.length ? '<ul class="pu-lst">' + rows.slice(0, 12).map(function (p) {
+        var c = p.changes[0], link = (p.platforms[c.platform] || {}).link;
+        return '<li><span><span class="pu-tag ' + CH[c.type][1] + '">' + CH[c.type][0] + '</span>' + esc(p.brand) + ' · ' + esc(p.name) + '<br><span class="pu-small">' + esc(plat(c.platform)) + ': ' + esc(aed(c.from)) + ' → ' + esc(aed(c.to)) + '</span></span>'
+          + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Open ↗</a>' : '') + '</li>';
+      }).join('') + '</ul>' : '<p class="pu-muted">Nothing changed since the previous report.</p>') + '</div>'
+      + '<div class="pu-card pu-pad"><b>Being checked</b><p class="pu-small">Every published product in these brands and categories, new ones included on the next check.</p>' + scopeChips(false)
+      + '<div class="pu-row" style="margin-top:10px"><button type="button" class="pu-btn sm" data-pu-go="prices-settings">Add brands or categories →</button></div>'
+      + '<hr style="border:0;border-top:1px solid var(--pu-line);margin:14px 0"><b>Price changes made here</b>'
+      + (hist.length ? '<ul class="pu-lst">' + hist.map(function (h) {
+        return '<li><span>' + esc(h.summary) + ' · ' + h.products + ' product' + (h.products === 1 ? '' : 's') + '<br><span class="pu-small">' + esc(when(h.at)) + '</span></span>'
+          + (h.undone ? '<span class="pu-small">Undone</span>' : (data.can_manage ? '<button type="button" class="pu-btn sm" data-pu-undo="' + esc(h.batch) + '">Undo</button>' : '')) + '</li>';
+      }).join('') + '</ul>' : '<p class="pu-muted">None yet.</p>') + runnerLine() + '</div></div>';
+  }
+  function runnerLine() {
+    var r = data.report.checks.runner;
+    return '<p class="pu-small" style="margin-top:12px">Noon and Amazon are read by your Mac (they refuse servers). ' + (r ? 'Last from the Mac: ' + esc(when(r.finished_at || r.started_at)) + ' (' + esc(r.status) + ').' : 'Nothing received from the Mac yet.') + '</p>';
+  }
+  function rank(t) { return { gone: 0, up: 1, seller: 2, back: 3, down: 4 }[t]; }
+  function scopeChips(removable) {
+    var s = data.report.scope, out = [];
+    s.brand.forEach(function (b) { out.push('<span class="pu-chip x">Brand · ' + esc(b.name) + (removable ? '<button type="button" aria-label="Stop checking ' + esc(b.name) + '" data-pu-rm="brand:' + b.id + '">×</button>' : '') + '</span>'); });
+    s.category.forEach(function (b) { out.push('<span class="pu-chip x">Category · ' + esc(b.name) + (removable ? '<button type="button" aria-label="Stop checking ' + esc(b.name) + '" data-pu-rm="category:' + b.id + '">×</button>' : '') + '</span>'); });
+    return '<div class="pu-chips">' + (out.join('') || '<span class="pu-muted">Nothing is being checked. Add a brand or a category.</span>') + '</div>';
+  }
+
+  /* ---------------------------------------------------------------- Supplier prices */
+  function chipRow(label, key, opts) {
+    return '<div class="pu-chips"><em>' + label + '</em>' + opts.map(function (o) {
+      return '<button type="button" class="pu-chip" data-pu-f="' + key + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (f[key] === String(o[0])) + '">' + esc(o[1]) + (o[2] != null ? '<span>' + o[2] + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function list() {
+    var R = data.report, all = R.products || [], last = R.checks.last;
+    var n = function (fn, skip) { return all.filter(function (p) { return matches(p, skip) && fn(p); }).length; };
+    var platOpts = [['all', 'All platforms', null]].concat(R.platforms.map(function (p) {
+      return [p.key, p.label, all.filter(function (x) { return x.platforms[p.key] && x.platforms[p.key].buyable; }).length];
+    }));
+    var brands = {}; all.forEach(function (p) { if (p.brand_id != null) brands[p.brand_id] = p.brand; });
+    var brandOpts = [['all', 'All brands', n(function () { return true; }, 'brand')]].concat(Object.keys(brands).sort(function (a, b) { return brands[a].localeCompare(brands[b]); }).map(function (id) { return [id, brands[id], n(function (p) { return String(p.brand_id) === id; }, 'brand')]; }));
+    var catOpts = [['all', 'All', null]].concat(R.scope.category.map(function (c) { return [String(c.id), c.name, n(function (p) { return (p.category_ids || []).indexOf(c.id) >= 0; }, 'cat')]; }));
+    var chgOpts = [['all', 'All', null], ['changed', 'Only changed products', n(function (p) { return rowChanges(p).length > 0; }, 'chg')]].concat(['gone', 'up', 'seller', 'back', 'down'].map(function (t) { return [t, CH[t][0], n(function (p) { return rowChanges(p).some(function (c) { return c.type === t; }); }, 'chg')]; }));
+    var showOpts = [['all', 'All', null], ['loss', 'Buying costs more than you sell', n(function (p) { return showKind(p) === 'loss'; }, 'show')], ['low', 'Margin under 15%', n(function (p) { return showKind(p) === 'low'; }, 'show')], ['notfound', 'Not found on the platforms shown', n(function (p) { return showKind(p) === 'notfound'; }, 'show')], ['ok', 'Healthy margin', n(function (p) { return showKind(p) === 'ok'; }, 'show')]];
+    var rows = visible(), ks = platsShown(), nsel = Object.keys(sel).length;
+    var pills = R.platforms.map(function (p) {
+      var found = all.filter(function (x) { return x.platforms[p.key] && x.platforms[p.key].state === 'found'; }).length;
+      return '<span class="pu-plat"><span class="pu-dot ' + (found ? 'ok' : '') + '"></span>' + esc(p.label) + ' · ' + (p.mode === 'runner' ? 'from your Mac · ' : '') + found + ' of ' + all.length + ' found</span>';
+    }).join('');
+    var body = '', curBrand = null;
+    rows.forEach(function (p) {
+      if (p.brand !== curBrand) { curBrand = p.brand; body += '<tr class="br"><td colspan="' + (6 + ks.length) + '">' + esc(p.brand || 'No brand') + '</td></tr>'; }
+      body += rowHtml(p, ks);
+    });
+    return head('Supplier prices', null) + progress()
+      + '<div class="pu-card pu-pad" style="margin-top:12px"><div class="pu-between"><div><b>' + (last ? 'Report received ' + esc(when(last.finished_at)) : 'No report yet') + '</b><div class="pu-small">' + (R.checks.previous_at ? 'Compared with the report of ' + esc(when(R.checks.previous_at)) : 'First check, so nothing to compare with yet') + '</div></div>'
+      + '<div class="pu-row">' + pills + '</div></div><p class="pu-small" style="margin:10px 0 0">Seller rule: Noon counts only "Sold by noon"; Amazon only "Sold by Amazon.ae" or "Esthetica". Other sellers are shown but ignored. A suggested match is not used as a buy price until you confirm it.</p></div>'
+      + kpis()
+      + '<div class="pu-card pu-pad">' + chipRow('Platform', 'plat', platOpts) + chipRow('Brand', 'brand', brandOpts) + (R.scope.category.length ? chipRow('Category', 'cat', catOpts) : '') + chipRow('Changes', 'chg', chgOpts) + chipRow('Show', 'show', showOpts) + '</div>'
+      + '<div class="pu-search" style="margin-top:12px"><input type="search" data-pu-q placeholder="Search a product…" aria-label="Search a product" value="' + esc(f.q) + '"></div>'
+      + '<div class="pu-card pu-scroll"><table class="pu-t"><thead><tr><th>' + (data.can_manage ? '<input type="checkbox" class="pu-cb" data-pu-all aria-label="Select all shown"' + (rows.length && rows.every(function (p) { return sel[p.id]; }) ? ' checked' : '') + '>' : '') + '</th><th>Product</th><th>Your price</th>'
+      + ks.map(function (k) { return '<th>' + esc(plat(k)) + '</th>'; }).join('') + '<th>Buy at</th><th>Margin</th><th>Since last check</th></tr></thead><tbody>'
+      + (body || '<tr><td colspan="' + (6 + ks.length) + '" class="pu-muted" style="padding:18px">No product matches these filters.</td></tr>') + '</tbody></table></div>'
+      + (data.can_manage && nsel ? bulkBar(nsel) : '');
+  }
+  function rowHtml(p, ks) {
+    var cs = rowChanges(p), b = rowBest(p), m = margin(p);
+    var edge = cs.length ? CH[cs[0].type][2] : null;
+    var cells = ks.map(function (k) { return cellHtml(p, k, b && b.k === k); }).join('');
+    var mk = m === null ? '' : (m < 0 ? 'neg' : (m < 15 ? 'lo' : 'pos'));
+    return '<tr class="' + (cs.length ? 'chg ' : '') + (sel[p.id] ? 'sel' : '') + '"' + (edge ? ' style="--edge:' + edge + '"' : '') + '>'
+      + '<td>' + (data.can_manage ? '<input type="checkbox" class="pu-cb" data-pu-sel="' + p.id + '" aria-label="Select ' + esc(p.name) + '"' + (sel[p.id] ? ' checked' : '') + '>' : '') + '</td>'
+      + '<td><div class="pu-prod">' + (p.thumb ? '<img class="pu-th" src="' + esc(p.thumb) + '" alt="" width="52" height="52" loading="lazy">' : '<span class="pu-th"></span>') + '<div><div class="pu-brand">' + esc(p.brand) + '</div><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>' + (p.variable ? '<div class="pu-small">Has options</div>' : '') + '</div></div></td>'
+      + '<td><b>' + esc(aed(p.selling)) + '</b>' + (p.sale_price && p.price && p.sale_price < p.price ? '<span class="pu-strike">' + esc(aed(p.price)) + '</span>' : '') + '<div class="pu-small">' + (p.stock_status === 'instock' ? 'In stock' : (p.stock_status === 'outofstock' ? 'Out of stock' : 'On backorder')) + '</div></td>'
+      + cells
+      + '<td>' + (b ? '<b>' + esc(aed(b.price)) + '</b><div class="pu-small">' + esc(plat(b.k)) + '</div>' : '—') + '</td>'
+      + '<td>' + (m === null ? '<span class="pu-tag t-none">Not found</span>' : '<span class="pu-m ' + mk + '">' + esc(aed(p.selling - b.price)) + '</span><div class="pu-small">' + m + '%</div>') + '</td>'
+      + '<td>' + (cs.length ? cs.map(function (c) { return '<span class="pu-tag ' + CH[c.type][1] + '">' + CH[c.type][0] + ' · ' + esc(plat(c.platform)) + '</span>'; }).join('<br>') : '<span class="pu-small">' + (data.report.checks.previous_at ? 'No change' : 'First check') + '</span>')
+      + (data.can_manage ? '<div class="pu-acts" style="margin-top:6px"><button type="button" class="pu-btn sm" data-pu-edit="' + p.id + '">Edit price</button>' + (p.stock_status !== 'outofstock' ? '<button type="button" class="pu-btn sm warn" data-pu-oos="' + p.id + '">Out of stock</button>' : '') + '</div>' : '') + '</td></tr>';
+  }
+  function cellHtml(p, k, isBest) {
+    var c = p.platforms[k] || { state: 'none' }, out = '';
+    var open = c.link ? '<a href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer">Open on ' + esc(plat(k)) + ' ↗</a>' : '';
+    var edit = data.can_manage ? ' <button type="button" class="pu-btn sm" data-pu-link="' + p.id + ':' + k + '">' + (c.link ? 'Change' : '+ Link') + '</button>' : '';
+    if (c.state === 'none') return '<td class="pu-c"><span class="why">— no link yet</span>' + edit + '</td>';
+    if (c.state === 'pending') out = '<span class="why">Pending: not read yet</span>';
+    else if (c.state === 'error') out = '<span class="why">Could not read the page this time</span>';
+    else if (c.state === 'unlisted') out = '<span class="why">— not listed</span>';
+    else {
+      out = '<b>' + esc(aed(c.price)) + '</b>' + (c.was && c.was > c.price ? '<span class="pu-strike">' + esc(aed(c.was)) + '</span>' : '');
+      if (c.prev_price != null && c.prev_buyable && c.price != null) {
+        var d = c.price - c.prev_price;
+        out += d === 0 ? '<span class="pu-pv same">= same as last report</span>' : '<span class="pu-pv ' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲ +' : '▼ −') + esc(aed(Math.abs(d)).replace('AED ', '')) + ' · was ' + esc(aed(c.prev_price)) + '</span>';
+      } else if (data.report.checks.previous_at && c.prev_state) out += '<span class="pu-pv same">was not available</span>';
+      out += c.in_stock === false ? '<span class="ign">Out of stock</span>' : '';
+      out += c.seller ? (c.eligible ? '<span class="sel">Sold by ' + esc(c.seller) + '</span>' : '<span class="ign">Sold by ' + esc(c.seller) + ': ignored</span>') : '';
+    }
+    if (c.confirmed === false) out += '<span class="pu-tag t-sug">Suggested match</span>' + (data.can_manage && c.link ? '<button type="button" class="pu-btn sm" data-pu-confirm="' + p.id + ':' + k + '">Confirm</button>' : '');
+    return '<td class="pu-c' + (isBest ? ' best' : '') + '">' + out + '<div>' + open + edit + '</div></td>';
+  }
+  function bulkBar(nsel) {
+    var priced = bulk.op === 'increase' || bulk.op === 'decrease', L = data.limits;
+    return '<div class="pu-bulk" data-pu-bulk><b>' + nsel + ' selected</b>'
+      + '<select data-pu-b="op" aria-label="Action"><option value="increase"' + (bulk.op === 'increase' ? ' selected' : '') + '>Increase price</option><option value="decrease"' + (bulk.op === 'decrease' ? ' selected' : '') + '>Decrease price</option><option value="out_of_stock"' + (bulk.op === 'out_of_stock' ? ' selected' : '') + '>Mark out of stock</option><option value="in_stock"' + (bulk.op === 'in_stock' ? ' selected' : '') + '>Mark in stock</option></select>'
+      + (priced ? '<span class="pu-seg"><button type="button" data-pu-mode="pct" aria-pressed="' + (bulk.mode === 'pct') + '">%</button><button type="button" data-pu-mode="aed" aria-pressed="' + (bulk.mode === 'aed') + '">AED</button></span>'
+        + '<input type="number" inputmode="decimal" min="0" step="0.5" max="' + (bulk.mode === 'pct' ? L.pct : L.aed) + '" data-pu-b="value" aria-label="Amount" value="' + esc(bulk.value) + '" placeholder="' + (bulk.mode === 'pct' ? '5' : '10') + '">'
+        + '<select data-pu-b="target" aria-label="Which price"><option value="selling"' + (bulk.target === 'selling' ? ' selected' : '') + '>Selling price (sale price when on sale)</option><option value="both"' + (bulk.target === 'both' ? ' selected' : '') + '>Regular and sale price</option></select>'
+        + '<select data-pu-b="rounding" aria-label="Rounding"><option value="whole"' + (bulk.rounding === 'whole' ? ' selected' : '') + '>Round to whole AED</option><option value="nine"' + (bulk.rounding === 'nine' ? ' selected' : '') + '>End in 9 (AED 109)</option></select>' : '')
+      + '<button type="button" class="pu-btn pri" data-pu-apply' + (busy ? ' disabled' : '') + '>' + (busy ? 'Applying…' : 'Apply') + '</button><button type="button" class="pu-btn" data-pu-clear>Clear</button>'
+      + '<span class="pu-small">Through the product editor\'s own save · up to ' + L.rows + ' products · Undo afterwards</span></div>';
+  }
+
+  /* ---------------------------------------------------------------- Email reports */
+  function email() {
+    var s = data.settings, rows = (data.report.products || []).filter(function (p) { return p.changes && p.changes.length; });
+    rows.sort(function (a, b) { return rank(a.changes[0].type) - rank(b.changes[0].type); });
+    var dis = data.can_manage ? '' : ' disabled';
+    return head('Email reports', 'After every check, one email with only the products that changed, worst first: became unavailable, price up, seller changed, became available, price down. Each line links to the page.')
+      + '<div class="pu-grid"><div class="pu-card pu-pad"><b>Sending</b>'
+      + '<label class="pu-ck"><input type="checkbox" data-pu-s="email_on"' + (s.email_on ? ' checked' : '') + dis + '> Email the report after each check</label>'
+      + '<label class="pu-ck"><input type="checkbox" data-pu-s="email_skip_empty"' + (s.email_skip_empty ? ' checked' : '') + dis + '> Skip the email when nothing changed</label>'
+      + '<label class="pu-f">Send to<input type="text" data-pu-s="email_to" value="' + esc((s.email_to || []).join(', ')) + '" placeholder="' + esc((s.default_to || []).join(', ') || 'name@example.com') + '"' + dis + '><small>Up to 5 addresses, separated by commas. Empty: the shop\'s merchant email' + ((s.default_to || []).length && !(s.email_to || []).length ? ' (' + esc(s.default_to.join(', ')) + ')' : '') + '.</small></label>'
+      + (data.can_manage ? '<div class="pu-row"><button type="button" class="pu-btn pri" data-pu-save="email">Save</button><button type="button" class="pu-btn" data-pu-test>Send test email</button></div>' : '') + '</div>'
+      + '<div class="pu-card pu-pad"><b>What the next email would list</b>' + (rows.length ? '<ul class="pu-lst">' + rows.slice(0, 15).map(function (p) {
+        return '<li><span>' + p.changes.map(function (c) { return '<span class="pu-tag ' + CH[c.type][1] + '">' + CH[c.type][0] + '</span>'; }).join('') + '<br>' + esc(p.brand) + ' · ' + esc(p.name) + '</span><a href="' + esc(p.url) + '" target="_blank" rel="noopener">Product</a></li>';
+      }).join('') + '</ul>' : '<p class="pu-muted">Nothing changed since the previous report' + (s.email_skip_empty ? ', so no email would be sent.' : '.') + '</p>') + '</div></div>';
+  }
+
+  /* ---------------------------------------------------------------- Settings */
+  function settings() {
+    var s = data.settings, dis = data.can_manage ? '' : ' disabled';
+    return head('Settings', null) + progress()
+      + '<div class="pu-grid" style="margin-top:12px"><div class="pu-card pu-pad"><b>Automatic checks</b>'
+      + '<div class="pu-switch" style="margin-top:10px"><button type="button" role="switch" aria-checked="' + !!s.auto + '" aria-label="Automatic checks" data-pu-auto' + dis + '></button><div><b>Automatic checks: ' + (s.auto ? 'On' : 'Off') + '</b><div class="pu-small">' + (s.auto ? 'Next: ' + esc(when(s.next_at)) : 'Only when you press Start check.') + '</div></div></div>'
+      + '<label class="pu-f">How often<select data-pu-s="frequency"' + dis + '>' + Object.keys(s.frequencies).map(function (k) { return '<option value="' + esc(k) + '"' + (s.frequency === k ? ' selected' : '') + '>' + esc(s.frequencies[k]) + '</option>'; }).join('') + '</select></label>'
+      + '<label class="pu-f">At (UAE time)<select data-pu-s="time"' + dis + '>' + s.times.map(function (t) { return '<option' + (s.time === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>'
+      + (data.can_manage ? '<button type="button" class="pu-btn pri" data-pu-save="schedule">Save</button>' : '') + '</div>'
+      + '<div class="pu-card pu-pad"><b>Brands and categories being checked</b><p class="pu-small">Every published product in them, de-duplicated. Products added to them later are picked up on the next check.</p>' + scopeChips(data.can_manage)
+      + (data.can_manage ? '<form class="pu-search" data-pu-find style="margin-top:8px"><input type="search" data-pu-fq placeholder="Find a brand or category on the shop…" aria-label="Find a brand or category" maxlength="60"><button type="submit" class="pu-btn">Search</button></form><div data-pu-results></div>' : '') + '</div>'
+      + '<div class="pu-card pu-pad"><b>Noon and Amazon: the Mac runner</b><p class="pu-small">Noon and Amazon refuse servers, so a small program on your Mac reads them (Monday and Thursday mornings, in a Chrome window kept off-screen) and sends the results here, signed with a key. See docs/PRICES-RUNNER.md.</p>'
+      + '<p class="pu-small">Key: ' + (s.has_secret ? 'made' : 'not made yet') + '</p>'
+      + (secretShown ? '<label class="pu-f">Copy this key into the runner now: it is not shown again<input class="pu-key" readonly value="' + esc(secretShown) + '" data-pu-keyv></label>' : '')
+      + (data.can_secret ? '<button type="button" class="pu-btn" data-pu-secret>' + (s.has_secret ? 'Make a new key (the old one stops)' : 'Make the key') + '</button>' : '<p class="pu-small">Only the owner can make the key.</p>')
+      + runnerLine() + '</div></div>';
+  }
+
+  /* ---------------------------------------------------------------- paint, load, poll */
+  function render() {
+    var c = document.querySelector('#content');
+    if (!c || !ours() || !screen) return;
+    if (!data) { c.innerHTML = '<div class="wrap" data-pu><div class="page-head"><h2>Prices Updates</h2><p>' + esc(banner ? banner.text : 'Loading…') + '</p></div></div>'; return; }
+    var y = window.scrollY;
+    c.innerHTML = '<div class="wrap" data-pu>' + (screen === 'prices-list' ? list() : screen === 'prices-email' ? email() : screen === 'prices-settings' ? settings() : overview()) + '</div>';
+    window.scrollTo(0, y);
+  }
+  async function load() {
+    var mine = ++seq;
+    try { var d = await api(''); if (mine !== seq || !ours()) return; data = d; }
+    catch (e) { if (mine !== seq) return; data = null; banner = { text: why(e, 'Could not load Prices Updates.') }; }
+    render(); watch();
+  }
+  /* poll ONLY while a check runs and this screen is on show */
+  function watch() {
+    if (pollT) { clearTimeout(pollT); pollT = null; }
+    if (!data || !data.report.checks.active) return;
+    pollT = setTimeout(poll, 2000);
+  }
+  async function poll() {
+    pollT = null;
+    if (!ours() || !screen || !document.querySelector('[data-pu]')) return;
+    var s;
+    try { s = await api('/status'); } catch (e) { banner = { text: why(e, 'Lost touch with the check. Reload to see where it is.') }; render(); return; }
+    if (!ours() || !data) return;
+    var was = data.report.checks.active;
+    data.report.checks.active = s.active;
+    if (!s.active) {
+      banner = s.last && s.last.status === 'failed' ? { text: s.last.error || 'The check stopped.' } : { kind: 'ok', text: 'Check finished: ' + (s.last ? s.last.found + ' prices found, ' + s.last.changes + ' change' + (s.last.changes === 1 ? '' : 's') + '.' : 'done.') };
+      if (was) return load();
+      return render();
+    }
+    var box = document.querySelector('[data-pu-prog]');
+    if (box) { var t = document.createElement('div'); t.innerHTML = progress(); box.replaceWith(t.firstChild); } else render();
+    watch();
+  }
+
+  async function run(only) {
+    if (busy) return; busy = true;
+    try { var r = await api('/run', only ? { only: only } : {}); banner = { kind: 'info', text: r.message }; data.report.checks.active = r.check; say(r.message); }
+    catch (e) { banner = { text: why(e, 'The check did not start.') }; if (e.body && e.body.check) data.report.checks.active = e.body.check; }
+    busy = false; render(); watch();
+  }
+  async function act(body) {
+    if (busy) return; busy = true; render();
+    try {
+      var r = await api('/actions', body);
+      lastBatch = r.batch || null;
+      banner = { kind: r.ok ? 'ok' : 'err', text: r.message + (r.skipped && r.skipped.length ? ' Skipped: ' + r.skipped.slice(0, 6).map(function (s) { return s.name + ' (' + s.why + ')'; }).join('; ') + (r.skipped.length > 6 ? '…' : '') : ''), undo: lastBatch };
+      if (r.ok) sel = {};
+    } catch (e) { banner = { text: why(e, 'Nothing was changed.') }; }
+    busy = false; await load();
+  }
+  async function undo(batch) {
+    if (busy) return; busy = true;
+    try { var r = await api('/actions/' + encodeURIComponent(batch) + '/undo', {}); banner = { kind: r.ok ? 'ok' : 'err', text: r.message }; }
+    catch (e) { banner = { text: why(e, 'Not undone.') }; }
+    busy = false; await load();
+  }
+  async function saveSettings(which) {
+    var g = function (k) { return document.querySelector('[data-pu] [data-pu-s="' + k + '"]'); }, body = {};
+    if (which === 'email') { body.email_on = g('email_on').checked; body.email_skip_empty = g('email_skip_empty').checked; body.email_to = g('email_to').value; }
+    else { body.frequency = g('frequency').value; body.time = g('time').value; }
+    try { var r = await api('/settings', body); data.settings = r.settings; banner = { kind: 'ok', text: 'Saved.' }; say('Saved'); }
+    catch (e) { banner = { text: why(e, 'Not saved.') }; }
+    render();
+  }
+
+  /* the Yes / No after adding a brand or category */
+  function ask(n, ids) {
+    var c = document.querySelector('[data-pu]'); if (!c) return;
+    var d = document.createElement('div'); d.className = 'pu-dlgback'; d.setAttribute('data-pu-dlg', '');
+    d.innerHTML = '<div class="pu-dlg" role="dialog" aria-modal="true" aria-labelledby="puDlgT"><h3 id="puDlgT">Check the ' + n + ' new product' + (n === 1 ? '' : 's') + ' now?</h3><p class="pu-small">Yes reads Chemist Warehouse and Aster for them straight away. No just saves; they are included in the next scheduled check.</p>'
+      + '<div class="pu-row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="pu-btn" data-pu-no>No, just save</button><button type="button" class="pu-btn pri" data-pu-yes>Yes, check now</button></div></div>';
+    c.appendChild(d);
+    d.querySelector('[data-pu-yes]').focus();
+    d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-pu-yes]')) { d.remove(); run(ids); }
+      else if (e.target.closest('[data-pu-no]') || e.target === d) { d.remove(); }
+    });
+  }
+  async function scopeChange(add, remove) {
+    try {
+      var r = await api('/scope', { add: add, remove: remove });
+      data.report.scope = r.scope;
+      banner = { kind: 'ok', text: 'Saved. ' + r.products + ' product' + (r.products === 1 ? '' : 's') + ' are being checked.' };
+      await load();
+      if (r.added_products && r.added_products.length) ask(r.added_products.length, r.added_products);
+    } catch (e) { banner = { text: why(e, 'Not saved.') }; render(); }
+  }
+  function linkDialog(pid, k, confirmOnly) {
+    var p = (data.report.products || []).filter(function (x) { return x.id === pid; })[0]; if (!p) return;
+    var c = p.platforms[k] || {}, host = { noon: 'www.noon.com', amazon: 'www.amazon.ae', cw: 'www.chemistwarehouse.ae', aster: 'www.myaster.com' }[k];
+    if (confirmOnly) return saveLink(pid, k, c.link, false);
+    var d = document.createElement('div'); d.className = 'pu-dlgback';
+    d.innerHTML = '<form class="pu-dlg" role="dialog" aria-modal="true" aria-labelledby="puLnT"><h3 id="puLnT">' + esc(p.name) + ' on ' + esc(plat(k)) + '</h3><p class="pu-small">Paste the product\'s page on https://' + host + '/ — the same size and variant as yours.</p>'
+      + '<input type="url" required maxlength="500" placeholder="https://' + host + '/…" value="' + esc(c.link || '') + '" aria-label="Page address">'
+      + '<div class="pu-row" style="justify-content:space-between;margin-top:12px">' + (c.link ? '<button type="button" class="pu-btn warn" data-pu-lrm>Remove link</button>' : '<span></span>') + '<span class="pu-row"><button type="button" class="pu-btn" data-pu-lx>Cancel</button><button type="submit" class="pu-btn pri">Save</button></span></div></form>';
+    document.querySelector('[data-pu]').appendChild(d);
+    var inp = d.querySelector('input'); inp.focus();
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-pu-lx]')) d.remove(); else if (e.target.closest('[data-pu-lrm]')) { d.remove(); saveLink(pid, k, null, true); } });
+    d.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); d.remove(); saveLink(pid, k, inp.value, false); });
+  }
+  async function saveLink(pid, k, url, remove) {
+    try { await api('/links/' + pid, remove ? { platform: k, remove: true } : { platform: k, url: url }); banner = { kind: 'ok', text: remove ? 'Link removed.' : 'Link saved. It is read on the next check.' }; await load(); }
+    catch (e) { banner = { text: why(e, 'Not saved.') }; render(); }
+  }
+
+  /* ---------------------------------------------------------------- events */
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest) return;
+    var dash = t.closest('[data-pu-dash]'); if (dash) { window.go(dash.getAttribute('data-pu-dash')); return; }
+    if (!t.closest('[data-pu]') || t.closest('[data-pu-dlg]')) return;
+    var g = t.closest('[data-pu-go]'); if (g) { if (g.hasAttribute('data-pu-only')) f.chg = 'changed'; window.go(g.getAttribute('data-pu-go')); return; }
+    if (t.closest('[data-pu-run]')) { run(null); return; }
+    var fb = t.closest('[data-pu-f]'); if (fb) { f[fb.getAttribute('data-pu-f')] = fb.getAttribute('data-v'); render(); return; }
+    var u = t.closest('[data-pu-undo]'); if (u) { undo(u.getAttribute('data-pu-undo')); return; }
+    var ed = t.closest('[data-pu-edit]'); if (ed) { sel = {}; sel[ed.getAttribute('data-pu-edit')] = true; if (bulk.op !== 'increase' && bulk.op !== 'decrease') bulk.op = 'increase'; render(); var bb = document.querySelector('[data-pu-bulk] [data-pu-b="value"]'); if (bb) bb.focus(); return; }
+    var oo = t.closest('[data-pu-oos]'); if (oo) { if (window.confirm('Mark this product out of stock on the shop?')) act({ op: 'out_of_stock', ids: [+oo.getAttribute('data-pu-oos')] }); return; }
+    var md = t.closest('[data-pu-mode]'); if (md) { bulk.mode = md.getAttribute('data-pu-mode'); render(); return; }
+    if (t.closest('[data-pu-clear]')) { sel = {}; render(); return; }
+    if (t.closest('[data-pu-apply]')) {
+      var ids = Object.keys(sel).map(Number), priced = bulk.op === 'increase' || bulk.op === 'decrease', v = parseFloat(bulk.value);
+      if (priced && !(v > 0)) { banner = { text: 'Enter the amount first.' }; render(); return; }
+      var what = priced ? (bulk.op === 'increase' ? 'Increase' : 'Decrease') + ' by ' + (bulk.mode === 'pct' ? v + '%' : 'AED ' + v) : (bulk.op === 'out_of_stock' ? 'Mark out of stock' : 'Mark in stock');
+      if (window.confirm(what + ' for ' + ids.length + ' product' + (ids.length === 1 ? '' : 's') + '? You can undo it afterwards.')) act({ op: bulk.op, mode: bulk.mode, value: v || 0, target: bulk.target, rounding: bulk.rounding, ids: ids });
+      return;
+    }
+    var lk = t.closest('[data-pu-link]'); if (lk) { var a = lk.getAttribute('data-pu-link').split(':'); linkDialog(+a[0], a[1], false); return; }
+    var cf = t.closest('[data-pu-confirm]'); if (cf) { var b = cf.getAttribute('data-pu-confirm').split(':'); linkDialog(+b[0], b[1], true); return; }
+    var sv = t.closest('[data-pu-save]'); if (sv) { saveSettings(sv.getAttribute('data-pu-save')); return; }
+    if (t.closest('[data-pu-test]')) { api('/test-email', {}).then(function (r) { banner = { kind: 'ok', text: r.message }; render(); }, function (er) { banner = { text: why(er, 'Not sent.') }; render(); }); return; }
+    var au = t.closest('[data-pu-auto]'); if (au) { api('/settings', { auto: !data.settings.auto }).then(function (r) { data.settings = r.settings; banner = { kind: 'ok', text: 'Automatic checks ' + (r.settings.auto ? 'on' : 'off') + '.' }; render(); }, function (er) { banner = { text: why(er, 'Not saved.') }; render(); }); return; }
+    if (t.closest('[data-pu-secret]')) { if (!window.confirm('Make a new key? The Mac runner stops working until you paste the new key into it.')) return; api('/runner-secret', {}).then(function (r) { secretShown = r.secret; data.settings.has_secret = true; banner = { kind: 'info', text: r.message }; render(); }, function (er) { banner = { text: why(er, 'No key was made.') }; render(); }); return; }
+    var rm = t.closest('[data-pu-rm]'); if (rm) { var x = rm.getAttribute('data-pu-rm').split(':'); if (window.confirm('Stop checking this ' + x[0] + '? Its products drop out of the list unless another watched brand or category holds them.')) scopeChange([], [{ kind: x[0], id: +x[1] }]); return; }
+    var ad = t.closest('[data-pu-add]'); if (ad) { var y = ad.getAttribute('data-pu-add').split(':'); scopeChange([{ kind: y[0], id: +y[1] }], []); return; }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('[data-pu]')) return;
+    if (t.hasAttribute('data-pu-sel')) { var id = t.getAttribute('data-pu-sel'); if (t.checked) sel[id] = true; else delete sel[id]; render(); }
+    else if (t.hasAttribute('data-pu-all')) { visible().forEach(function (p) { if (t.checked) sel[p.id] = true; else delete sel[p.id]; }); render(); }
+    else if (t.getAttribute('data-pu-b')) { bulk[t.getAttribute('data-pu-b')] = t.value; if (t.getAttribute('data-pu-b') === 'op') render(); }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('[data-pu]')) return;
+    if (t.hasAttribute('data-pu-q')) { f.q = t.value; var pos = t.selectionStart; render(); var q = document.querySelector('[data-pu-q]'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} } }
+    else if (t.getAttribute('data-pu-b') === 'value') bulk.value = t.value;
+  });
+  /* the picker searches on Enter / Search, never per keystroke */
+  document.addEventListener('submit', function (e) {
+    var fm = e.target; if (!fm.closest || !fm.closest('[data-pu]') || !fm.hasAttribute('data-pu-find')) return;
+    e.preventDefault();
+    var q = fm.querySelector('[data-pu-fq]').value, box = document.querySelector('[data-pu-results]');
+    api('/scope/search?q=' + encodeURIComponent(q)).then(function (r) {
+      if (!box || !ours()) return;
+      box.innerHTML = '<div class="pu-res">' + (r.results.length ? r.results.map(function (x) {
+        return '<div><span>' + (x.kind === 'brand' ? 'Brand' : 'Category') + ' · ' + esc(x.name) + '</span>' + (x.picked ? '<span class="pu-small">Being checked</span>' : '<button type="button" class="pu-btn sm" data-pu-add="' + x.kind + ':' + x.id + '">Add</button>') + '</div>';
+      }).join('') : '<div class="pu-muted">Nothing on the shop by that name.</div>') + '</div>';
+    }, function (er) { if (box) box.innerHTML = '<div class="pu-msg err">' + esc(why(er, 'Search failed.')) + '</div>'; });
+  });
+
+  /* ---------------------------------------------------------------- the Dashboard card */
+  function dashCard() {
+    var wrap = document.getElementById('kbbDashWrap'), rev = document.getElementById('kbbRevCard');
+    if (!wrap || !rev || wrap.querySelector('[data-pu-dashcard]')) return;
+    var box = document.createElement('div'); box.className = 'card pad pu-dash'; box.setAttribute('data-pu-dashcard', '');
+    box.innerHTML = '<b style="font-size:14px">Prices Updates</b><p style="font-size:12.5px;color:var(--ink-soft)">Loading…</p>';
+    rev.parentNode.insertBefore(box, rev.nextSibling);
+    api('/summary').then(function (s) {
+      if (!document.body.contains(box)) return;
+      var c = s.counts, l = s.checks.last, a = s.checks.active;
+      box.innerHTML = '<div class="between"><b style="font-size:14px">Prices Updates</b><button type="button" class="btn ghost sm" data-pu-dash="prices-overview">Open →</button></div>'
+        + '<p style="font-size:13px;margin:8px 0 4px"><b>' + s.changed + '</b> of ' + s.products + ' products changed since the last report' + (s.changed ? ': ' + c.up + ' price up, ' + c.gone + ' unavailable, ' + c.seller + ' seller changed, ' + c.back + ' available again, ' + c.down + ' price down.' : '.') + '</p>'
+        + '<p style="font-size:12px;color:var(--ink-soft);margin:0">' + (a ? esc(a.message) : (l ? 'Last report ' + esc(when(l.finished_at)) : 'No report yet')) + '</p>';
+    }, function () { box.remove(); /* no prices.view, or not installed: no card */ });
+  }
+
+  var previousGo = window.go;
+  window.go = function (id) {
+    if (!SCREENS[id]) { var r = previousGo.apply(this, arguments); if (id === 'dash') dashCard(); return r; }
+    var changed = screen !== id; screen = id; if (changed) banner = null;
+    document.querySelectorAll('.side .nav-item').forEach(function (b) { b.classList.toggle('on', b.dataset.go === id); });
+    var group = document.querySelector('#nav .nav-group[data-sec="Prices Updates"]'); if (group) group.classList.add('open');
+    var crumb = document.querySelector('#crumb'), title = document.querySelector('#ptitle');
+    if (crumb) crumb.textContent = 'Prices Updates'; if (title) title.textContent = SCREENS[id];
+    var side = document.querySelector('#side'); if (side) side.classList.remove('open');
+    var c = document.querySelector('#content'); if (c) c.innerHTML = '';
+    render(); load();
+    return undefined;
+  };
+
+  function addNav() {
+    if (typeof window.kbbAddNavEntry === 'function') {
+      // The other three rows register in prices-updates-nav-*.blade.php, one
+      // call per file, which is the shape the sidebar guard reads.
+      window.kbbAddNavEntry({ screen: 'prices-overview', label: 'Overview', icon: ICON, group: 'Prices Updates', after: [] });
+    }
+    dashCard();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addNav); else addNav();
+})();
+</script>
+@endverbatim

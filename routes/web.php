@@ -51,6 +51,9 @@ Route::withoutMiddleware(SeoFilesController::STATELESS)->group(function () {
     require __DIR__.'/marketing-catalog-feeds.php';
     require __DIR__.'/autopilot-api.php';
 
+    // Prices Updates: the owner's Mac runner for Noon and Amazon, HMAC-signed (Lane PRICES).
+    require __DIR__.'/price-runner.php';
+
     /*
      * The fourth document of the same kind (Lane WAL): Apple's domain
      * association file, machine-read, no session and no per-visitor content.
@@ -616,6 +619,7 @@ Route::middleware('auth:admin')->group(function () use ($adminPath) {
         // Customers' emails and phones: this guarded group only.
         // codrefusals.view / codrefusals.manage, owner.
         require __DIR__.'/cod-refusals-admin.php';
+        require __DIR__.'/prices-updates-admin.php';   // Prices Updates (Lane PRICES)
         require __DIR__.'/ads-autopilot-admin.php';
 
         // Growth & Marketing → Free gifts (Lane FG): spend ranges, their gifts,

@@ -149,6 +149,15 @@ final class AdminCapabilities
         // again. Owner only, like the Payments screen it sits on.
         'codrefusals.view' => ['owner'],
         'codrefusals.manage' => ['owner'],
+        // Prices Updates (Lane PRICES): supplier prices on Noon, Amazon,
+        // Chemist Warehouse and Aster against the shop's own. `view` reads the
+        // report; `manage` starts checks, edits the watched brands/categories,
+        // the schedule and email, and changes prices (through the product
+        // editor's own save). `secret` makes the Mac runner's signing key:
+        // owner only, it lets a machine write supplier observations.
+        'prices.view' => ['owner', 'manager'],
+        'prices.manage' => ['owner', 'manager'],
+        'prices.secret' => ['owner'],
         // Growth & Marketing -> Ads Autopilot (Lane AP-API). Connection keys
         // that read the shop's orders and revenue, the Meta measurement
         // switches and product cost prices. Owner only: a key is the whole
@@ -2258,6 +2267,12 @@ final class AdminCapabilities
         // (Lane CODR) Refused deliveries. The GET reads; every other verb writes.
         ['GET', 'admin-api/cod-refusals', 'codrefusals.view'],
         ['*', 'admin-api/cod-refusals/**', 'codrefusals.manage'],
+        // (Lane PRICES) Prices Updates. The runner key first (owner only),
+        // then every GET reads and every other verb writes.
+        ['POST', 'admin-api/prices-updates/runner-secret', 'prices.secret'],
+        ['GET', 'admin-api/prices-updates', 'prices.view'],
+        ['GET', 'admin-api/prices-updates/**', 'prices.view'],
+        ['*', 'admin-api/prices-updates/**', 'prices.manage'],
         // (Lane AP-API) Ads Autopilot. GETs read; every other verb writes.
         ['GET', 'admin-api/ads-autopilot', 'autopilot.view'],
         ['GET', 'admin-api/ads-autopilot/**', 'autopilot.view'],

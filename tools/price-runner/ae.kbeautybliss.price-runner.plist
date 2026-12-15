@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Prices Updates: run the Noon / Amazon check on Monday and Thursday at 07:00 (the Mac's own clock).
+     Replace /Users/YOU with your home folder, then: docs/PRICES-RUNNER.md, step 4. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>ae.kbeautybliss.price-runner</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/node</string>
+    <string>/Users/YOU/kbb-price-runner/runner.mjs</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/YOU/kbb-price-runner</string>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>/Users/YOU/.kbb-price-runner/runner.log</string>
+  <key>StandardErrorPath</key><string>/Users/YOU/.kbb-price-runner/runner.log</string>
+</dict>
+</plist>

@@ -1,0 +1,13 @@
+{
+  "name": "kbb-price-runner",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Prices Updates: reads Noon and Amazon on the owner's Mac and sends the results, signed, to the shop.",
+  "type": "module",
+  "scripts": {
+    "check": "node runner.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

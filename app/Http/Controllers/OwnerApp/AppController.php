@@ -394,6 +394,9 @@ final class AppController extends Controller
                     // Free gifts (Lane OAG): the console's two capabilities.
                     'gifts' => $can('freegifts.view'),
                     'gifts_edit' => $can('freegifts.manage'),
+                    // Prices Updates (Lane PRICES): the console's two capabilities.
+                    'prices' => $can('prices.view'),
+                    'prices_edit' => $can('prices.manage'),
                 ],
                 'notify' => OwnerAppEvents::groupsFrom($device->member->notify),
             ],

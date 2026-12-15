@@ -1,0 +1,599 @@
+<?php
+
+/**
+ * Prices Updates (Lane PRICES): supplier prices on Noon, Amazon, Chemist Warehouse and Aster.
+ *
+ * Each case names the defect it guards and, where it is short, the mutation that turns it red.
+ */
+
+use App\Models\AdminUser;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Product;
+use App\Services\PriceWatch\CheckRunner;
+use App\Services\PriceWatch\FetchRefused;
+use App\Services\PriceWatch\Mailer;
+use App\Services\PriceWatch\Platforms;
+use App\Services\PriceWatch\PriceActions;
+use App\Services\PriceWatch\PriceWatchSettings;
+use App\Services\PriceWatch\Report;
+use App\Services\PriceWatch\RunnerAuth;
+use App\Services\PriceWatch\SafeFetcher;
+use App\Services\PriceWatch\Scope;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+
+beforeEach(function () {
+    CheckRunner::$pause = 0;
+    SafeFetcher::$resolver = fn (string $h) => ['93.184.216.34'];
+    Http::preventStrayRequests();
+    DB::table('price_watch_scope')->delete();
+});
+
+afterEach(function () {
+    SafeFetcher::$resolver = null;
+    CarbonImmutable::setTestNow();
+    \Illuminate\Support\Carbon::setTestNow();
+});
+
+function pxwAdmin(string $role = 'owner'): AdminUser
+{
+    return AdminUser::create(['name' => 'PU '.$role, 'email' => 'pu-'.$role.'-'.Str::random(6).'@example.com', 'password' => bcrypt('secret'), 'role' => $role]);
+}
+
+function pxwBrand(string $name = 'Puglow'): Brand
+{
+    return Brand::create(['name' => $name, 'slug' => Str::slug($name).'-'.Str::random(4)]);
+}
+
+function pxwProduct(Brand $b, array $extra = []): Product
+{
+    static $n = 0;
+    $n++;
+
+    return Product::create(array_merge(['slug' => 'pu-prod-'.$n.'-'.Str::random(4), 'name' => 'Pu Product '.$n, 'brand_id' => $b->id,
+        'price' => 10000, 'status' => 'publish', 'is_visible' => 1, 'stock_status' => 'instock', 'type' => 'simple'], $extra));
+}
+
+function pxwWatch(string $kind, int $id): void
+{
+    DB::table('price_watch_scope')->insert(['kind' => $kind, 'ref_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
+}
+
+function pxwCheck(string $status = 'done', array $extra = []): int
+{
+    return DB::table('price_watch_checks')->insertGetId(array_merge(['trigger' => 'manual', 'status' => $status, 'total' => 1, 'processed' => 1,
+        'started_at' => now(), 'heartbeat_at' => now(), 'finished_at' => $status === 'done' ? now() : null, 'created_at' => now(), 'updated_at' => now()], $extra));
+}
+
+function pxwObs(int $check, int $product, string $platform, array $o): void
+{
+    CheckRunner::record($check, $product, $platform, $o + ['found' => true, 'in_stock' => true]);
+}
+
+function pxwSign(string $secret, string $action, string $body, ?int $ts = null, ?string $nonce = null): array
+{
+    $ts ??= time();
+    $nonce ??= Str::random(24);
+
+    return ['X-KBB-Timestamp' => (string) $ts, 'X-KBB-Nonce' => $nonce,
+        'X-KBB-Signature' => hash_hmac('sha256', RunnerAuth::message((string) $ts, $nonce, 'POST', '/price-runner/v1/'.$action, $body), $secret)];
+}
+
+/* ------------------------------------------------------------------ the seller rule */
+
+it('counts only the sellers the owner named, decided by the server from the name', function () {
+    // The defect this guards: an Amazon listing "Sold by Amazon Seller Services" or a marketplace seller treated as
+    // Amazon's own price. MUTATION: make eligible() a substring match and the second line is red.
+    expect(Platforms::eligible('noon', 'noon'))->toBeTrue()
+        ->and(Platforms::eligible('noon', 'Noon Seller Center'))->toBeFalse()
+        ->and(Platforms::eligible('amazon', 'Amazon.ae'))->toBeTrue()
+        ->and(Platforms::eligible('amazon', 'Esthetica'))->toBeTrue()
+        ->and(Platforms::eligible('amazon', 'Amazon Seller Services'))->toBeFalse()
+        ->and(Platforms::eligible('amazon', ''))->toBeFalse()
+        ->and(Platforms::eligible('cw', null))->toBeTrue()
+        ->and(Platforms::eligible('nope', 'noon'))->toBeFalse();
+});
+
+it('re-decides the seller rule on the server for a signed runner batch, whatever the Mac claims', function () {
+    // The defect: trusting an `eligible` flag from the Mac. The schema refuses that key outright, and the stored row's
+    // eligibility comes from the seller name alone.
+    $secret = PriceWatchSettings::make()->rotateSecret();
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b);
+    DB::table('price_watch_links')->insert(['product_id' => $p->id, 'platform' => 'amazon', 'url' => 'https://www.amazon.ae/dp/B000000001', 'external_id' => 'B000000001', 'confirmed' => 1, 'created_at' => now(), 'updated_at' => now()]);
+
+    $body = '{}';
+    $start = $this->call('POST', '/price-runner/v1/start', [], [], [], array_merge(['CONTENT_TYPE' => 'application/json'], pxwServer(pxwSign($secret, 'start', $body))), $body)->assertOk()->json();
+    expect($start['links'])->toHaveCount(1);
+
+    $bad = json_encode(['check' => $start['check'], 'results' => [['product' => $p->id, 'platform' => 'amazon', 'found' => true, 'in_stock' => true, 'price_fils' => 5000, 'seller' => 'Cheap Shop', 'eligible' => true]]]);
+    $this->call('POST', '/price-runner/v1/results', [], [], [], pxwServer(pxwSign($secret, 'results', $bad)), $bad)->assertStatus(422);
+
+    $good = json_encode(['check' => $start['check'], 'results' => [['product' => $p->id, 'platform' => 'amazon', 'found' => true, 'in_stock' => true, 'price_fils' => 5000, 'seller' => 'Cheap Shop', 'url' => 'https://evil.example/x']]]);
+    $this->call('POST', '/price-runner/v1/results', [], [], [], pxwServer(pxwSign($secret, 'results', $good)), $good)->assertOk();
+    $row = DB::table('price_watch_observations')->where('check_id', $start['check'])->first();
+    expect((bool) $row->eligible)->toBeFalse()->and($row->url)->toBeNull();
+});
+
+function pxwServer(array $headers): array
+{
+    $out = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+    foreach ($headers as $k => $v) {
+        $out['HTTP_'.strtoupper(str_replace('-', '_', $k))] = $v;
+    }
+
+    return $out;
+}
+
+/* ------------------------------------------------------------------ HMAC */
+
+it('refuses an unsigned, stale, replayed or tampered runner call with one answer', function () {
+    // The defects: a replayed capture re-posting old prices; a request signed five minutes ago accepted; no secret
+    // made yet meaning "anyone". MUTATION: drop useNonce() and the replay line returns 200.
+    $body = '{}';
+    $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign('x', 'start', $body)), $body)->assertStatus(401);   // no secret yet
+
+    $secret = PriceWatchSettings::make()->rotateSecret();
+    $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer([]), $body)->assertStatus(401)->assertExactJson(['error' => 'Not signed']);
+    $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body, time() - 301)), $body)->assertStatus(401);
+    $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign('wrong-secret', 'start', $body)), $body)->assertStatus(401);
+    $h = pxwSign($secret, 'start', $body);
+    $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer($h), '{"x":1}')->assertStatus(401);   // body changed
+    $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer($h), $body)->assertOk();
+    $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer($h), $body)->assertStatus(401);       // replay
+    // signed for another action
+    $x = pxwSign($secret, 'finish', $body);
+    $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer($x), $body)->assertStatus(401);
+});
+
+it('stores the runner secret encrypted, never in the autoloaded settings map', function () {
+    $s = PriceWatchSettings::make()->rotateSecret();
+    $raw = DB::table('settings')->where('key', PriceWatchSettings::SECRET_KEY)->first();
+    expect($raw)->not->toBeNull()->and((string) $raw->value)->not->toContain($s)->and(PriceWatchSettings::make()->secret())->toBe($s);
+});
+
+/* ------------------------------------------------------------------ SSRF */
+
+it('fetches only https pages on the platform\'s own hosts, at public addresses, with no redirects', function () {
+    // The defect: a link pointing the server at 169.254.169.254 (cloud metadata) or a private host, or a redirect
+    // out of the allowlist. MUTATION: drop the isPublic() check and the metadata line does not throw.
+    $refused = function (string $platform, string $url) {
+        try {
+            SafeFetcher::get($platform, $url);
+        } catch (FetchRefused) {
+            return true;
+        }
+
+        return false;
+    };
+    expect($refused('cw', 'http://www.chemistwarehouse.ae/products/x.js'))->toBeTrue()
+        ->and($refused('cw', 'https://evil.example/products/x.js'))->toBeTrue()
+        ->and($refused('cw', 'https://www.chemistwarehouse.ae:8443/x'))->toBeTrue()
+        ->and($refused('cw', 'https://user:pw@www.chemistwarehouse.ae/x'))->toBeTrue()
+        ->and($refused('noon', 'https://www.chemistwarehouse.ae/x'))->toBeTrue();
+
+    foreach (['169.254.169.254', '127.0.0.1', '10.0.0.5', '192.168.1.1', '172.16.0.1', '100.64.0.1', '::1', 'fd00::1'] as $ip) {
+        SafeFetcher::$resolver = fn () => [$ip];
+        expect($refused('cw', 'https://www.chemistwarehouse.ae/products/x.js'))->toBeTrue();
+    }
+
+    SafeFetcher::$resolver = fn () => ['93.184.216.34'];
+    Http::fake(['*' => Http::response('', 302, ['Location' => 'http://169.254.169.254/'])]);
+    expect($refused('cw', 'https://www.chemistwarehouse.ae/products/x.js'))->toBeTrue();
+});
+
+it('keeps and prints only links on the platform\'s own host', function () {
+    expect(\App\Services\PriceWatch\Scanners::safeLink('noon', 'https://www.noon.com/uae-en/x/N123/p/'))->not->toBeNull()
+        ->and(\App\Services\PriceWatch\Scanners::safeLink('noon', 'javascript:alert(1)'))->toBeNull()
+        ->and(\App\Services\PriceWatch\Scanners::safeLink('noon', 'https://www.noon.com.evil.io/x'))->toBeNull()
+        ->and(\App\Services\PriceWatch\Scanners::safeLink('amazon', 'https://www.noon.com/x'))->toBeNull();
+});
+
+/* ------------------------------------------------------------------ change detection */
+
+it('detects price up, price down, gone, back and a seller change against the previous report', function () {
+    // The defect the owner described: "this product was not available, but now it's available; the price was high,
+    // but now it's low". MUTATION: compare against the FIRST observation instead of the previous one and the
+    // third-check case is red.
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $up = pxwProduct($b);
+    $down = pxwProduct($b);
+    $gone = pxwProduct($b);
+    $back = pxwProduct($b);
+    $seller = pxwProduct($b);
+    $c1 = pxwCheck();
+    pxwObs($c1, $up->id, 'cw', ['price_fils' => 5000]);
+    pxwObs($c1, $down->id, 'cw', ['price_fils' => 5000]);
+    pxwObs($c1, $gone->id, 'aster', ['price_fils' => 5000]);
+    pxwObs($c1, $back->id, 'aster', ['price_fils' => 5000, 'in_stock' => false]);
+    pxwObs($c1, $seller->id, 'noon', ['price_fils' => 5000, 'seller' => 'noon']);
+    $c2 = pxwCheck();
+    pxwObs($c2, $up->id, 'cw', ['price_fils' => 6000]);
+    pxwObs($c2, $down->id, 'cw', ['price_fils' => 4000]);
+    pxwObs($c2, $gone->id, 'aster', ['found' => false, 'in_stock' => null]);
+    pxwObs($c2, $back->id, 'aster', ['price_fils' => 5500]);
+    pxwObs($c2, $seller->id, 'noon', ['price_fils' => 5000, 'seller' => 'Other Seller']);
+
+    $by = collect(Report::build()['products'])->keyBy('id');
+    expect(array_column($by[$up->id]['changes'], 'type'))->toBe(['up'])
+        ->and($by[$up->id]['platforms']['cw']['prev_price'])->toBe(5000)
+        ->and(array_column($by[$down->id]['changes'], 'type'))->toBe(['down'])
+        ->and(array_column($by[$gone->id]['changes'], 'type'))->toBe(['gone'])
+        ->and(array_column($by[$back->id]['changes'], 'type'))->toBe(['back'])
+        ->and(array_column($by[$seller->id]['changes'], 'type'))->toBe(['gone', 'seller']);
+
+    // a third check, same as the second: nothing changed any more
+    $c3 = pxwCheck();
+    pxwObs($c3, $up->id, 'cw', ['price_fils' => 6000]);
+    $by = collect(Report::build()['products'])->keyBy('id');
+    expect($by[$up->id]['changes'])->toBe([])->and($by[$up->id]['platforms']['cw']['prev_price'])->toBe(6000);
+});
+
+it('never reports a change from a page it could not read', function () {
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b);
+    pxwObs(pxwCheck(), $p->id, 'cw', ['price_fils' => 5000]);
+    pxwObs(pxwCheck(), $p->id, 'cw', ['found' => false, 'error' => 'the site did not answer']);
+    expect(collect(Report::build()['products'])->first()['changes'])->toBe([]);
+});
+
+it('does not use a suggested, unconfirmed match as the buy price', function () {
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b);
+    DB::table('price_watch_links')->insert(['product_id' => $p->id, 'platform' => 'cw', 'url' => 'https://www.chemistwarehouse.ae/products/x', 'external_id' => 'x', 'confirmed' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    pxwObs(pxwCheck(), $p->id, 'cw', ['price_fils' => 100]);
+    $row = collect(Report::build()['products'])->first();
+    expect($row['platforms']['cw']['buyable'])->toBeFalse()->and($row['best'])->toBeNull();
+});
+
+/* ------------------------------------------------------------------ email */
+
+it('sends no email when nothing changed, and lists only changed products worst first when something did', function () {
+    // The defect: an email every Monday and Thursday saying nothing. MUTATION: drop the skip test and the first
+    // assertNothingSent is red.
+    Mail::fake();
+    DB::table('settings')->updateOrInsert(['key' => 'mail_merchant_address'], ['value' => 'shop@example.com']);
+    \App\Models\Setting::flushMap();
+    \App\Services\SettingsService::forgetMemo();
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b, ['name' => 'Down one']);
+    $q = pxwProduct($b, ['name' => 'Gone one']);
+    $c1 = pxwCheck();
+    pxwObs($c1, $p->id, 'cw', ['price_fils' => 5000]);
+    pxwObs($c1, $q->id, 'cw', ['price_fils' => 5000]);
+    $c2 = pxwCheck();
+    pxwObs($c2, $p->id, 'cw', ['price_fils' => 5000]);
+    pxwObs($c2, $q->id, 'cw', ['price_fils' => 5000]);
+    expect(Mailer::afterCheck($c2, Report::build()))->toBe('skipped');
+    Mail::assertNothingSent();
+
+    $c3 = pxwCheck();
+    pxwObs($c3, $p->id, 'cw', ['price_fils' => 4000]);
+    pxwObs($c3, $q->id, 'cw', ['found' => false]);
+    expect(Mailer::afterCheck($c3, Report::build()))->toBe('sent');
+    Mail::assertSent(\App\Mail\PriceWatchReport::class, function ($m) use ($q, $p) {
+        return $m->hasTo('shop@example.com') && count($m->rows) === 2 && $m->rows[0]['id'] === $q->id && $m->rows[1]['id'] === $p->id;
+    });
+    expect(DB::table('price_watch_checks')->where('id', $c3)->value('mailed_at'))->not->toBeNull();
+});
+
+/* ------------------------------------------------------------------ schedule */
+
+it('is due on Monday and Thursday at 07:30 UAE time by default, once a day', function () {
+    // The owner: "by default keep bi weekly. Monday morning and Thursday morning". MUTATION: ship prices_auto '0'
+    // and the first line is red.
+    $at = fn (string $local) => CarbonImmutable::parse($local, 'Asia/Dubai');
+    expect(CheckRunner::due($at('2026-12-14 07:30')))->toBeTrue()      // Monday
+        ->and(CheckRunner::due($at('2026-12-14 07:29')))->toBeFalse()
+        ->and(CheckRunner::due($at('2026-12-15 08:00')))->toBeFalse()   // Tuesday
+        ->and(CheckRunner::due($at('2026-12-17 09:00')))->toBeTrue()    // Thursday, later is fine
+        ->and(CheckRunner::due($at('2026-12-19 08:00')))->toBeFalse();  // Saturday
+
+    \Illuminate\Support\Carbon::setTestNow($at('2026-12-14 07:31')->utc());
+    pxwCheck('done', ['trigger' => 'scheduled', 'created_at' => now()]);
+    expect(CheckRunner::due($at('2026-12-14 09:00')))->toBeFalse();    // already ran today
+
+    PriceWatchSettings::make()->save(['frequency' => 'weekly']);
+    expect(CheckRunner::due($at('2026-12-17 09:00')))->toBeFalse();
+    PriceWatchSettings::make()->save(['auto' => false]);
+    expect(CheckRunner::due($at('2026-12-21 09:00')))->toBeFalse()->and(CheckRunner::nextScheduled())->toBeNull();
+});
+
+it('ships automatic checks ON, twice a week at 07:30', function () {
+    expect(PriceWatchSettings::make()->values())->toMatchArray(['auto' => true, 'frequency' => 'twice_weekly', 'time' => '07:30', 'email_on' => true, 'email_skip_empty' => true]);
+});
+
+it('registers the minute tick in the scheduler', function () {
+    $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->filter(fn ($e) => str_contains((string) $e->command, 'kbb:prices-run'));
+    expect($events)->toHaveCount(1)->and($events->first()->expression)->toBe('* * * * *');
+});
+
+/* ------------------------------------------------------------------ the lock, progress, stall */
+
+it('refuses a second start while a check runs, with a sentence that says what is running', function () {
+    // The defect: two runs reading the same sites at once, or a Start button that did nothing. MUTATION: drop the
+    // active() check in start() and the second start returns ok.
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    pxwProduct($b);
+    pxwProduct($b);
+    $first = CheckRunner::start('manual');
+    expect($first['ok'])->toBeTrue();
+    DB::table('price_watch_checks')->where('id', $first['check']['id'])->update(['status' => 'running', 'processed' => 1, 'started_at' => now()]);
+    $second = CheckRunner::start('manual');
+    expect($second['ok'])->toBeFalse()
+        ->and($second['message'])->toContain('A check is already running')->toContain('1 of 2 products done');
+
+    $owner = pxwAdmin();
+    $this->actingAs($owner, 'admin')->postJson('/admin-api/prices-updates/run')->assertStatus(409)->assertJsonPath('ok', false);
+
+    // the short start lock: held by someone else -> refused, nothing inserted
+    DB::table('price_watch_checks')->delete();
+    $l = Cache::lock('price-watch:start', 10);
+    $l->get();
+    expect(CheckRunner::start('manual')['ok'])->toBeFalse()->and(DB::table('price_watch_checks')->count())->toBe(0);
+    $l->release();
+});
+
+it('works out the percentage from processed and total, and never past 100', function () {
+    expect(CheckRunner::percent(0, 0))->toBe(0)->and(CheckRunner::percent(12, 35))->toBe(34)
+        ->and(CheckRunner::percent(35, 35))->toBe(100)->and(CheckRunner::percent(50, 35))->toBe(100);
+    $row = CheckRunner::publicRow((object) ['id' => 1, 'trigger' => 'manual', 'status' => 'running', 'total' => 35, 'processed' => 12, 'current_platform' => 'aster',
+        'found' => 0, 'changes' => 0, 'error' => null, 'started_at' => now()->toDateTimeString(), 'created_at' => now()->toDateTimeString(), 'finished_at' => null]);
+    expect($row['percent'])->toBe(34)->and($row['platform'])->toBe('Aster');
+});
+
+it('marks a run with no heartbeat for 10 minutes failed, and a new start then works', function () {
+    // The defect: a worker killed mid-run leaves "Check in progress" for ever and the Start button grey for ever.
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    pxwProduct($b);
+    $id = pxwCheck('running', ['heartbeat_at' => now()->subMinutes(11), 'finished_at' => null]);
+    expect(CheckRunner::start('manual')['ok'])->toBeTrue();
+    $row = DB::table('price_watch_checks')->find($id);
+    expect($row->status)->toBe('failed')->and($row->error)->toContain('no progress for 10 minutes');
+});
+
+it('runs a check product by product, storing progress, and the scheduler minute finishes it', function () {
+    Mail::fake();
+    $b = pxwBrand('Glowx');
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b, ['name' => 'Glowx Toner 150ml']);
+    DB::table('price_watch_links')->insert([
+        ['product_id' => $p->id, 'platform' => 'cw', 'url' => 'https://www.chemistwarehouse.ae/products/glowx-toner', 'external_id' => 'glowx-toner', 'confirmed' => 1, 'created_at' => now(), 'updated_at' => now()],
+        ['product_id' => $p->id, 'platform' => 'aster', 'url' => 'https://www.myaster.com/en/online-pharmacy/p/glowx-toner/123456', 'external_id' => '123456', 'confirmed' => 1, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+    Http::fake([
+        'www.chemistwarehouse.ae/*' => Http::response(['available' => true, 'price' => 4500, 'compare_at_price' => 5000]),
+        'api.myaster.com/*' => Http::response([['sku' => '123456', 'variants' => [['priceWithTax' => 47.5, 'ogPriceWithTax' => 50, 'deliveryPromise' => ['isOutOfStock' => false, 'availableStock' => 3]]]]]),
+    ]);
+    $s = CheckRunner::start('manual');
+    CheckRunner::work();
+    $c = DB::table('price_watch_checks')->find($s['check']['id']);
+    expect($c->status)->toBe('done')->and((int) $c->processed)->toBe(1)->and((int) $c->found)->toBe(2);
+    $obs = DB::table('price_watch_observations')->where('check_id', $c->id)->get()->keyBy('platform');
+    expect((int) $obs['cw']->price_fils)->toBe(4500)->and((int) $obs['aster']->price_fils)->toBe(4750);
+});
+
+/* ------------------------------------------------------------------ the status endpoint and capabilities */
+
+it('returns only allowlisted fields from the status endpoint, and refuses roles without prices.view', function () {
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    pxwProduct($b);
+    pxwCheck('running', ['started_by' => 99, 'product_ids' => json_encode([1, 2]), 'finished_at' => null]);
+    $this->getJson('/admin-api/prices-updates/status')->assertStatus(401);
+    $j = $this->actingAs(pxwAdmin('manager'), 'admin')->getJson('/admin-api/prices-updates/status')->assertOk()->json();
+    expect(array_keys($j['active']))->toBe(['id', 'trigger', 'status', 'total', 'processed', 'percent', 'platform', 'found', 'changes', 'error', 'started_at', 'finished_at', 'message']);
+    foreach (['support', 'editor'] as $role) {
+        $who = pxwAdmin($role);
+        expect($this->actingAs($who, 'admin')->getJson('/admin-api/prices-updates/status')->status())->toBe(403)
+            ->and($this->actingAs($who, 'admin')->getJson('/admin-api/prices-updates')->status())->toBe(403)
+            ->and($this->actingAs($who, 'admin')->postJson('/admin-api/prices-updates/run')->status())->toBe(403)
+            ->and($this->actingAs($who, 'admin')->postJson('/admin-api/prices-updates/actions', ['op' => 'out_of_stock', 'ids' => [1]])->status())->toBe(403);
+    }
+    // the runner key is the owner's alone
+    expect($this->actingAs(pxwAdmin('manager'), 'admin')->postJson('/admin-api/prices-updates/runner-secret')->status())->toBe(403)
+        ->and($this->actingAs(pxwAdmin('owner'), 'admin')->postJson('/admin-api/prices-updates/runner-secret')->status())->toBe(200);
+});
+
+it('maps every Prices Updates path to its own capability, failing closed', function () {
+    $f = fn ($m, $p) => \App\Support\AdminCapabilities::forPath($m, $p);
+    expect($f('GET', 'admin-api/prices-updates'))->toBe('prices.view')
+        ->and($f('GET', 'admin-api/prices-updates/status'))->toBe('prices.view')
+        ->and($f('POST', 'admin-api/prices-updates/run'))->toBe('prices.manage')
+        ->and($f('POST', 'admin-api/prices-updates/actions'))->toBe('prices.manage')
+        ->and($f('POST', 'admin-api/prices-updates/runner-secret'))->toBe('prices.secret')
+        ->and($f('DELETE', 'admin-api/prices-updates'))->toBeNull();
+});
+
+it('mounts each route file exactly once', function () {
+    $web = file_get_contents(base_path('routes/web.php'));
+    expect(substr_count($web, "require __DIR__.'/prices-updates-admin.php';"))->toBe(1)
+        ->and(substr_count($web, "require __DIR__.'/price-runner.php';"))->toBe(1);
+    $app = file_get_contents(resource_path('views/admin/app.blade.php'));
+    expect(substr_count($app, "@include('admin.partials.prices-updates-screen')"))->toBe(1);
+});
+
+it('polls only while a run is active and stops when another screen is on show', function () {
+    // The landmine: a late answer painting over another screen (marketing-emails 2.60.488). The guard and the stop
+    // conditions are in the partial; this pins that they stay.
+    $js = file_get_contents(resource_path('views/admin/partials/prices-updates-screen.blade.php'));
+    expect($js)->toContain("function ours() { var c = document.querySelector('#content'); return !!c && (!c.firstElementChild || !!c.querySelector('[data-pu]')); }")
+        ->and($js)->toContain("if (!data || !data.report.checks.active) return;")
+        ->and($js)->toContain("if (!ours() || !screen || !document.querySelector('[data-pu]')) return;")
+        ->and($js)->toContain('pollT = setTimeout(poll, 2000)')
+        ->and($js)->not->toContain('setInterval')
+        ->and($js)->not->toContain('getBoundingClientRect')
+        ->and($js)->not->toContain('offsetWidth')
+        ->and($js)->toContain('width:calc(var(--p,0) * 1%)');
+});
+
+/* ------------------------------------------------------------------ bulk bounds and undo */
+
+it('bounds bulk actions and refuses products that are not being watched', function () {
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b);
+    $other = pxwProduct(pxwBrand('Elsewhere'));
+    $admin = pxwAdmin();
+    expect(PriceActions::apply(['op' => 'increase', 'mode' => 'pct', 'value' => 91, 'ids' => [$p->id]], $admin)['ok'])->toBeFalse()
+        ->and(PriceActions::apply(['op' => 'increase', 'mode' => 'pct', 'value' => 0, 'ids' => [$p->id]], $admin)['ok'])->toBeFalse()
+        ->and(PriceActions::apply(['op' => 'increase', 'mode' => 'aed', 'value' => 5001, 'ids' => [$p->id]], $admin)['ok'])->toBeFalse()
+        ->and(PriceActions::apply(['op' => 'drop_table', 'ids' => [$p->id]], $admin)['ok'])->toBeFalse()
+        ->and(PriceActions::apply(['op' => 'out_of_stock', 'ids' => range(1, 501)], $admin)['message'])->toContain('At most 500');
+    $r = PriceActions::apply(['op' => 'decrease', 'mode' => 'aed', 'value' => 200, 'ids' => [$p->id, $other->id]], $admin);
+    expect($r['ok'])->toBeFalse()->and(collect($r['skipped'])->pluck('id')->all())->toBe([$p->id, $other->id]);   // AED 100 - 200 <= 0; not watched
+    expect((int) Product::find($p->id)->price)->toBe(10000)->and((int) Product::find($other->id)->price)->toBe(10000);
+});
+
+it('applies a percentage through the product editor, rounds to whole dirhams, and undoes it', function () {
+    // The defects: a 5% rise writing AED 105.35 (the editor refuses fils on a change; the action must round first);
+    // an undo overwriting a price someone changed since. MUTATION: drop the snapshot comparison in undo() and the
+    // last product is put back over the person's edit.
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $a = pxwProduct($b, ['price' => 10030]);
+    $s = pxwProduct($b, ['price' => 12000, 'sale_price' => 9900]);
+    $later = pxwProduct($b, ['price' => 5000]);
+    $admin = pxwAdmin();
+    $r = PriceActions::apply(['op' => 'increase', 'mode' => 'pct', 'value' => 5, 'rounding' => 'whole', 'target' => 'selling', 'ids' => [$a->id, $s->id, $later->id]], $admin);
+    expect($r['done'])->toBe(3);
+    expect((int) Product::find($a->id)->price)->toBe(10500)              // 105.315 -> 105
+        ->and((int) Product::find($s->id)->price)->toBe(12000)           // selling = the sale price
+        ->and((int) Product::find($s->id)->sale_price)->toBe(10400)      // 103.95 -> 104
+        ->and((int) Product::find($later->id)->price)->toBe(5300);       // 52.5 -> 53 (half up)
+    expect(DB::table('price_change_log')->where('batch', $r['batch'])->count())->toBe(3);
+
+    Product::whereKey($later->id)->update(['price' => 6000]);   // somebody edits it afterwards
+    $u = PriceActions::undo($r['batch'], $admin);
+    expect($u['restored'])->toBe(2)->and($u['kept'])->toBe(1)
+        ->and((int) Product::find($a->id)->price)->toBe(10030)
+        ->and((int) Product::find($s->id)->sale_price)->toBe(9900)
+        ->and((int) Product::find($later->id)->price)->toBe(6000);
+    expect(PriceActions::undo($r['batch'], $admin)['ok'])->toBeFalse();   // twice is nothing
+});
+
+it('rounds to a price ending in 9 when asked, and marks out of stock with undo', function () {
+    expect(PriceActions::round(10531, 'nine'))->toBe(10900)->and(PriceActions::round(10200, 'nine'))->toBe(9900)
+        ->and(PriceActions::round(300, 'nine'))->toBe(900)->and(PriceActions::round(-100, 'whole'))->toBeNull();
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b);
+    $r = PriceActions::apply(['op' => 'out_of_stock', 'ids' => [$p->id]], pxwAdmin());
+    expect(Product::find($p->id)->stock_status)->toBe('outofstock');
+    PriceActions::undo($r['batch'], pxwAdmin());
+    expect(Product::find($p->id)->stock_status)->toBe('instock');
+});
+
+it('skips variable products for a price change', function () {
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $v = pxwProduct($b, ['type' => 'variable']);
+    $r = PriceActions::apply(['op' => 'increase', 'mode' => 'pct', 'value' => 5, 'ids' => [$v->id]], pxwAdmin());
+    expect($r['done'])->toBe(0)->and($r['skipped'][0]['why'])->toContain('options');
+});
+
+/* ------------------------------------------------------------------ scope */
+
+it('covers brands and categories de-duplicated, rejects unknown ids, and drops a removed brand', function () {
+    $b = pxwBrand('Scopeb');
+    $cat = Category::create(['name' => 'Toners PU', 'slug' => 'toners-pu-'.Str::random(4)]);
+    $both = pxwProduct($b, ['category_id' => $cat->id]);
+    $onlyB = pxwProduct($b);
+    $onlyC = pxwProduct(pxwBrand('Otherb'));
+    DB::table('category_product')->insert(['product_id' => $onlyC->id, 'category_id' => $cat->id]);
+    pxwProduct($b, ['status' => 'draft']);
+
+    $r = Scope::change([['kind' => 'brand', 'id' => $b->id], ['kind' => 'category', 'id' => $cat->id]], []);
+    expect($r['ok'])->toBeTrue()->and(Scope::productIds())->toBe([$both->id, $onlyB->id, $onlyC->id])
+        ->and($r['added_products'])->toBe([$both->id, $onlyB->id, $onlyC->id]);
+
+    expect(Scope::change([['kind' => 'brand', 'id' => 999999]], [])['ok'])->toBeFalse()
+        ->and(Scope::change([['kind' => 'tag', 'id' => 1]], [])['ok'])->toBeFalse()
+        ->and(Scope::change([['kind' => 'brand', 'id' => '1 OR 1=1']], [])['ok'])->toBeFalse();
+
+    Scope::change([], [['kind' => 'brand', 'id' => $b->id]]);
+    expect(Scope::productIds())->toBe([$both->id, $onlyC->id]);   // still in the category
+
+    // a product joining a watched category later is picked up without anything else
+    $new = pxwProduct(pxwBrand('Thirdb'), ['category_id' => $cat->id]);
+    expect(Scope::productIds())->toContain($new->id);
+});
+
+it('answers the scope endpoint with the new products, for the Yes / No question', function () {
+    $b = pxwBrand('Askb');
+    $p = pxwProduct($b);
+    $j = $this->actingAs(pxwAdmin(), 'admin')->postJson('/admin-api/prices-updates/scope', ['add' => [['kind' => 'brand', 'id' => $b->id]]])->assertOk()->json();
+    expect($j['added_products'])->toBe([$p->id]);
+    $this->actingAs(pxwAdmin(), 'admin')->postJson('/admin-api/prices-updates/scope', ['add' => [['kind' => 'brand', 'id' => 987654]]])->assertStatus(422);
+});
+
+/* ------------------------------------------------------------------ cost stays flat */
+
+it('reads the report in the same number of queries for 3 products as for 40', function () {
+    $count = function (int $n) {
+        DB::table('price_watch_scope')->delete();
+        $b = pxwBrand('Flat'.$n);
+        pxwWatch('brand', $b->id);
+        $c1 = pxwCheck();
+        $c2 = pxwCheck();
+        for ($i = 0; $i < $n; $i++) {
+            $p = pxwProduct($b);
+            pxwObs($c1, $p->id, 'cw', ['price_fils' => 5000]);
+            pxwObs($c2, $p->id, 'cw', ['price_fils' => 5100]);
+            DB::table('price_watch_links')->insert(['product_id' => $p->id, 'platform' => 'cw', 'url' => 'https://www.chemistwarehouse.ae/products/p'.$i, 'external_id' => 'p'.$i, 'confirmed' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        Report::build();   // warm: the settings map is read once per request, not per product
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $r = Report::build();
+        $q = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        expect($r['products'])->toHaveCount($n);
+
+        return $q;
+    };
+    expect($count(3))->toBe($count(40));
+});
+
+it('renders the admin page JSON for an owner without leaking product columns', function () {
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    pxwProduct($b, ['sku' => 'SECRET-SKU', 'wc_id' => 4242]);
+    $j = $this->actingAs(pxwAdmin(), 'admin')->getJson('/admin-api/prices-updates')->assertOk()->json();
+    $p = $j['report']['products'][0];
+    expect(array_keys($p))->not->toContain('sku')->not->toContain('wc_id')->not->toContain('total_sales')
+        ->and(json_encode($j))->not->toContain('SECRET-SKU')
+        ->and($j['settings']['auto'])->toBeTrue();
+});
+
+it('seeds the first real check for Abib, APRILSKIN and Aromatica from the 15 December research', function () {
+    // The defect this guards: a report screen that opens empty on the live shop, or a seed that runs twice.
+    DB::table('price_watch_checks')->delete();
+    $abib = pxwBrand('Abib');
+    pxwBrand('APRILSKIN');
+    pxwBrand('Other Brand');
+    $p = pxwProduct($abib, ['slug' => 'abib-glutathiosome-dark-spot-pad-vita-touch']);
+    $m = require database_path('migrations/2028_03_10_100000_create_price_watch_tables.php');
+    $seed = (new ReflectionClass($m))->getMethod('seed');
+    $seed->setAccessible(true);
+    $seed->invoke($m);
+    $seed->invoke($m);   // twice is once
+
+    expect(DB::table('price_watch_scope')->count())->toBe(2)
+        ->and(DB::table('price_watch_checks')->count())->toBe(1)
+        ->and(DB::table('price_watch_checks')->value('finished_at'))->toBe('2026-12-15 08:21:00');
+    $row = collect(Report::build()['products'])->firstWhere('id', $p->id);
+    expect($row['platforms']['cw']['price'])->toBe(5849)->and($row['platforms']['cw']['link'])->toBe('https://www.chemistwarehouse.ae/products/abib-glutathiosome-dark-spot-vita-touch-60-pads');
+});

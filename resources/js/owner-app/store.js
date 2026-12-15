@@ -136,7 +136,8 @@ function quick() {
   const c = (S.me && S.me.can) || {}, row = (href, icon, t, sub) => '<a class="row qk" href="' + href + '"><span class="ico">' + ic(icon) + '</span><div class="rm"><b>' + t + '</b><small>' + sub + '</small></div>' + ic('chev', 'chev s') + '</a>';
   const rows = (c.carts ? row('#/carts', 'cart', 'Cart tracking', 'Live carts and where shoppers left') : '')
     + (c.gifts ? row('#/gifts', 'gift', 'Free gifts', 'Ranges, gift products and the mode') : '')
-    + (c.gifts ? row('#/clicks', 'chart', 'Gift box clicks', 'View all, Gifts Criteria, ranges, photos') : '');
+    + (c.gifts ? row('#/clicks', 'chart', 'Gift box clicks', 'View all, Gifts Criteria, ranges, photos') : '')
+    + (c.prices ? row('#/prices', 'tag', 'Prices Updates', 'Supplier prices, changes and price actions') : '');
   return rows ? '<nav class="card qks" aria-label="Shortcuts">' + rows + '</nav>' : '';
 }
 
@@ -408,6 +409,8 @@ export async function renderMore(view) {
     + (me.can.gifts ? r('gift', 'Free gifts', ch, 'Spend ranges, gift products and the mode', 'href="#/gifts"') : '')
     // (2.60.629) Gift box clicks: its own screen.
     + (me.can.gifts ? r('chart', 'Gift box clicks', ch, 'View all, Gifts Criteria, ranges and photos', 'href="#/clicks?from=more"') : '')
+    // Prices Updates (Lane PRICES): supplier prices on Noon, Amazon, Chemist Warehouse and Aster.
+    + (me.can.prices ? r('tag', 'Prices Updates', ch, 'Supplier prices, changes and price actions', 'href="#/prices"') : '')
     + (me.can.customers && scr('customers') ? r('users', 'Customers', ch, '', 'href="#/customers"') : '')
     + (scr('notifications') ? r('bell', 'Notifications', ch, S.unread ? S.unread + ' unread' : 'All caught up', 'href="#/notifications"') : '')
     + (me.can.products && scr('products') ? r('stack', 'Low stock', ch, '', 'href="#/products?low"') : '');

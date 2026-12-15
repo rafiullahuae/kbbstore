@@ -373,6 +373,8 @@ it('renders the sidebar the console settled on, group by group and row by row', 
         // "bring the Orders to quick access ... under Cart Tracking, i mean at
         // no # 4 position". Fourth, under Cart Tracking; gone from Store.
         '' => ['dash', 'site-analytics', 'carttracking', 'orders'],
+        // Prices Updates (Lane PRICES): its own parent menu, the owner's words.
+        'Prices Updates' => ['prices-overview', 'prices-list', 'prices-email', 'prices-settings'],
         // 'domainswitch' — Platform → Domain switch (Lane DW), after Site address.
         'Platform' => ['theme', 'users', 'settings', 'siteaddr', 'domainswitch', 'cache'],
         // App: added after the capture, at the owner's request (5 October).

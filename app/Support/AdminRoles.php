@@ -260,6 +260,9 @@ final class AdminRoles
         ['shipping', 'Shipping & payments', [
             'codrefusals.view' => 'Refused deliveries: see who cash on delivery is hidden from',
             'codrefusals.manage' => 'Refused deliveries: switch it on or off, and allow cash on delivery again',
+            'prices.view' => 'Prices Updates: see supplier prices on Noon, Amazon, Chemist Warehouse and Aster',
+            'prices.manage' => 'Prices Updates: start checks, choose brands and categories, the schedule and email, and change prices',
+            'prices.secret' => 'Prices Updates: make the Mac runner\'s signing key (Full Admin only by default)',
             'quiqup.view' => 'Quiqup: see deliveries, the activity screen and a booking before it is sent',
             'quiqup.ship' => 'Quiqup: book, cancel and re-book couriers, and print labels (each booking is billed)',
             'quiqup.settings' => 'Quiqup: the API key, webhook, pickup address and status mapping (Full Admin only by default)',

@@ -63,6 +63,8 @@ declare(strict_types=1);
 |     POST /{app}/api/gifts/mode, /api/gifts/ranges[/{id}[/delete|/move]]  freegifts.manage (move: Lane GRD)
 |     POST /{app}/api/gifts/products/{id}/gift-stock  freegifts.manage (Lane GST)
 |     POST /{app}/api/gifts/products/{id}/delete      freegifts.manage (Lane GSX)
+|     GET  /{app}/api/prices, /api/prices/status      prices.view (Lane PRICES)
+|     POST /{app}/api/prices/run, /api/prices/actions[/{batch}/undo]  prices.manage (Lane PRICES)
 |     GET  /{app}/api/changes                             (filtered per capability)
 |     GET  /{app}/api/notifications                       (filtered per capability)
 |     POST /{app}/api/push, /api/push/off, /api/push/test -
@@ -165,6 +167,13 @@ if ($ownerAppPath !== null) {
                 // Admin\FreeGiftsController (one rule); freegifts.view to read
                 // and search, freegifts.manage to change, both checked in the
                 // controller (fail closed). No polling: read on open and on Sync.
+                // Prices Updates (Lane PRICES): the console's report, Start check with its progress, and price
+                // actions, through the same services. prices.view / prices.manage, checked in the controller.
+                Route::get('/prices', [\App\Http\Controllers\OwnerApp\PricesController::class, 'show'])->name('prices');
+                Route::get('/prices/status', [\App\Http\Controllers\OwnerApp\PricesController::class, 'status'])->name('prices.status');
+                Route::post('/prices/run', [\App\Http\Controllers\OwnerApp\PricesController::class, 'run'])->middleware('throttle:10,1,oa-prices-run')->name('prices.run');
+                Route::post('/prices/actions', [\App\Http\Controllers\OwnerApp\PricesController::class, 'actions'])->middleware('throttle:30,1,oa-prices-actions')->name('prices.actions');
+                Route::post('/prices/actions/{batch}/undo', [\App\Http\Controllers\OwnerApp\PricesController::class, 'undo'])->where('batch', '[0-9a-f-]{36}')->name('prices.undo');
                 Route::get('/gifts', [\App\Http\Controllers\OwnerApp\GiftsController::class, 'show'])->name('gifts');
                 Route::get('/gifts/clicks', [\App\Http\Controllers\OwnerApp\GiftsController::class, 'clicks'])->name('gifts.clicks');
                 Route::get('/gifts/products', [\App\Http\Controllers\OwnerApp\GiftsController::class, 'products'])->middleware('throttle:60,1,oa-gift-search')->name('gifts.products');
