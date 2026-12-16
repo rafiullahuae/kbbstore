@@ -891,3 +891,18 @@ it('turns every product into one card on a phone, with icon buttons and nothing 
         // every icon is constant markup with its own size, never a setting
         ->and($view)->toContain('<svg class="pu-i" width="14" height="14" viewBox="0 0 24 24"');
 });
+
+it('fits the computer table to its box with no sideways scroll, sizing type and buttons from the box', function () {
+    // The owner, 16 Dec 2026: "The desktop has still scroll ... auto adjust the font size spacing etc. as per the
+    // screen size. i don't want any scroll." Measured: table width == box width at 768, 1024, 1280, 1440 and 1920,
+    // no cell content wider than its cell. MUTATION: put back "min-width:1180px" on table.pu-t and the 1024 box
+    // scrolls sideways again -- red here.
+    $view = file_get_contents(resource_path('views/admin/partials/prices-updates-screen.blade.php'));
+    $desk = substr($view, strpos($view, '@media (min-width:701px){'));
+    expect($desk)->toContain('[data-pu] .pu-scroll{overflow-x:hidden;container-type:inline-size}')
+        ->and($desk)->toContain('[data-pu] table.pu-t{min-width:0;table-layout:fixed}')
+        ->and($view)->toContain('@container (max-width:1150px){')
+        ->and($view)->toContain('@container (max-width:1000px){')
+        // every clamp() has a plain value before it, so an older browser keeps a size
+        ->and($desk)->toContain('font-size:12.5px;font-size:clamp(11px,1.15cqi,13px)');
+});

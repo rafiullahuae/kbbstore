@@ -206,8 +206,8 @@
       + kpis()
       + '<details class="pu-card pu-pad pu-flt"' + (fOpen || !window.matchMedia('(max-width:700px)').matches ? ' open' : '') + '><summary data-pu-fsum><b>Filters</b><span class="pu-small">' + esc(fSummary(R)) + '</span></summary>' + chipRow('Platform', 'plat', platOpts) + chipRow('Brand', 'brand', brandOpts) + (R.scope.category.length ? chipRow('Category', 'cat', catOpts) : '') + chipRow('Changes', 'chg', chgOpts) + chipRow('Show', 'show', showOpts) + '</details>'
       + '<div class="pu-search" style="margin-top:12px"><input type="search" data-pu-q placeholder="Search a product…" aria-label="Search a product" value="' + esc(f.q) + '"></div>'
-      + '<div class="pu-card pu-scroll"><table class="pu-t"><thead><tr><th>' + (data.can_manage ? '<label class="pu-sa"><input type="checkbox" class="pu-cb" data-pu-all aria-label="Select all shown"' + (rows.length && rows.every(function (p) { return sel[p.id]; }) ? ' checked' : '') + '><span class="pu-mo">Select all shown</span></label>' : '') + '</th><th>Product</th><th>Your price</th>'
-      + ks.map(function (k) { return '<th>' + esc(plat(k)) + '</th>'; }).join('') + '<th>Buy at</th><th>Margin</th><th>Since last check</th></tr></thead><tbody>'
+      + '<div class="pu-card pu-scroll"><table class="pu-t"><thead><tr><th class="h-x">' + (data.can_manage ? '<label class="pu-sa"><input type="checkbox" class="pu-cb" data-pu-all aria-label="Select all shown"' + (rows.length && rows.every(function (p) { return sel[p.id]; }) ? ' checked' : '') + '><span class="pu-mo">Select all shown</span></label>' : '') + '</th><th class="h-pn">Product</th><th class="h-yp">Your price</th>'
+      + ks.map(function (k) { return '<th class="h-c">' + esc(plat(k)) + '</th>'; }).join('') + '<th class="h-by">Buy at</th><th class="h-mg">Margin</th><th class="h-cg">Since last check</th></tr></thead><tbody>'
       + (body || '<tr><td colspan="' + (6 + ks.length) + '" class="pu-muted" style="padding:18px">No product matches these filters.</td></tr>') + '</tbody></table></div>'
       + (data.can_manage && nsel ? bulkBar(nsel) : '');
   }
