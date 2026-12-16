@@ -88,7 +88,7 @@
 [data-pu] .pu-c .why,[data-pu] .pu-c .sel,[data-pu] .pu-c .ign,[data-pu] .pu-pv,[data-pu] .pu-small{font-size:11.5px;font-size:clamp(10.5px,1.05cqi,12px)}
 [data-pu] .pu-strike{display:inline-block;margin-left:2px}
 [data-pu] .pu-match{max-width:none}[data-pu] .pu-t td.pu-mg .pu-pv,[data-pu] .pu-t td.pu-mg .pu-small{white-space:normal}[data-pu] .pu-t td.pu-mg .pu-tag{font-size:10.5px;padding:2px 6px}
-[data-pu] .pu-t td .pu-ca{flex-wrap:wrap;gap:4px}
+[data-pu] .pu-t td .pu-ca{flex-wrap:nowrap;gap:3px}
 [data-pu] .pu-t .pu-tag{white-space:normal}
 }
 /* a narrow box (a laptop with the menu open): Buy at goes -- the cheapest site is already the green cell and the
@@ -102,12 +102,12 @@
 [data-pu] .pu-t td,[data-pu] .pu-t th{padding-left:4px;padding-right:4px}[data-pu] .pu-t td.pu-c b{white-space:nowrap;font-size:11px;letter-spacing:-.01em}[data-pu] .pu-t td.pu-c.best b{padding-left:3px;padding-right:3px;margin-left:0}[data-pu] .pu-t td.pu-c .sel,[data-pu] .pu-t td.pu-c .ign,[data-pu] .pu-t td.pu-c .why,[data-pu] .pu-t td .pu-pv,[data-pu] .pu-t td .pu-small{font-size:10.5px;letter-spacing:-.01em}[data-pu] .pu-t td.pu-c .pu-strike{display:block;margin:0}
 [data-pu] .pu-ca .pu-btn.sm,[data-pu] .pu-ca a{width:24px;height:24px;min-height:24px}
 }
-/* a narrower box: the buttons keep their icon and lose the word (the word stays as its tooltip) */
-@container (max-width:1150px){
+/* at every width the row's buttons are icons only, side by side; each says what it does in its hover tip (16 Dec 2026:
+   "these i need only icons with tool tips, to reduce the overal row heights") */
 [data-pu] .pu-ca .bl{display:none}
 [data-pu] .pu-ca .pu-btn.sm,[data-pu] .pu-ca a{width:26px;height:26px;min-height:26px;padding:0;justify-content:center}
+@container (max-width:1000px){[data-pu] .pu-ca .pu-btn.sm,[data-pu] .pu-ca a{width:22px;height:22px;min-height:22px}[data-pu] .pu-t td .pu-ca{gap:2px}[data-pu] .pu-ca .pu-i{width:12px;height:12px}}
 [data-pu] .pu-ca .pu-btn.ok{background:var(--pu-greenbg)}[data-pu] .pu-ca .pu-btn.warn{background:var(--pu-redbg)}
-}
 /* ── phone: the top of every Prices Updates screen, tighter and calmer (16 Dec 2026) ── */
 @media (max-width:700px){
 [data-pu] .pu-sub{flex-wrap:nowrap;gap:4px;margin:0 0 12px}[data-pu] .pu-sub button{flex:1 1 auto;font-size:12px;padding:7px 6px;min-height:34px;white-space:nowrap}

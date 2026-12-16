@@ -283,10 +283,10 @@
     var sure = '';
     if (c.learned) {
       out += '<span class="pu-tag t-auto" title="The system matched this page itself, from what you confirmed before">Auto-matched</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '');
-      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Looks right', 'Yes, it is the same product') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match', 'Not the same product: drop this page') : '';
+      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Looks right', 'This link is correct (no price is changed)') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match', 'Not the same product: drop this page') : '';
     } else if (c.confirmed === false) {
       out += '<span class="pu-tag t-sug">Suggested match</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '');
-      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Confirm', 'Yes, it is the same product: use its price') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match', 'Not the same product: drop this page') : '';
+      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Confirm', 'This link is correct (no price is changed)') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match', 'Not the same product: drop this page') : '';
     }
     /* every action on one short row: Confirm · Wrong match · Open ↗ · Change (16 Dec 2026, "reduce the rows height") */
     var empty = c.state === 'unlisted' && c.confirmed !== false;
@@ -473,7 +473,7 @@
   function linkDialog(pid, k, confirmOnly) {
     var p = (data.report.products || []).filter(function (x) { return x.id === pid; })[0]; if (!p) return;
     var c = p.platforms[k] || {}, host = { noon: 'www.noon.com', amazon: 'www.amazon.ae', cw: 'www.chemistwarehouse.ae', aster: 'www.myaster.com' }[k];
-    if (confirmOnly) return saveLink(pid, k, c.link, false);
+    if (confirmOnly) return saveLink(pid, k, c.link, false, 'Confirmed: the system now knows this ' + plat(k) + ' link is the right product. Nothing on your shop was changed.');
     var d = document.createElement('div'); d.className = 'pu-dlgback';
     d.innerHTML = '<form class="pu-dlg" role="dialog" aria-modal="true" aria-labelledby="puLnT"><h3 id="puLnT">' + esc(p.name) + ' on ' + esc(plat(k)) + '</h3><p class="pu-small">Paste the product\'s page on https://' + host + '/ — the same size and variant as yours.</p>'
       + '<input type="url" required maxlength="500" placeholder="https://' + host + '/…" value="' + esc(c.link || '') + '" aria-label="Page address">'
@@ -487,8 +487,8 @@
     try { await api('/links/' + pid, { platform: k, wrong: true }); banner = { kind: 'ok', text: 'Removed. That page will not be suggested for this product again.' }; await load(); }
     catch (e) { banner = { text: why(e, 'Not removed.') }; render(); }
   }
-  async function saveLink(pid, k, url, remove) {
-    try { await api('/links/' + pid, remove ? { platform: k, remove: true } : { platform: k, url: url }); banner = { kind: 'ok', text: remove ? 'Link removed.' : 'Link saved. It is read on the next check.' }; await load(); }
+  async function saveLink(pid, k, url, remove, said) {
+    try { await api('/links/' + pid, remove ? { platform: k, remove: true } : { platform: k, url: url }); banner = { kind: 'ok', text: remove ? 'Link removed.' : (said || 'Link saved. It is read on the next check.') }; await load(); }
     catch (e) { banner = { text: why(e, 'Not saved.') }; render(); }
   }
 

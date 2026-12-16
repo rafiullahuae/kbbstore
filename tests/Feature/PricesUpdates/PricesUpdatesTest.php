@@ -546,6 +546,8 @@ it('saves the regular and sale price exactly as typed by hand, the default way t
     // every icon in a row says what it does on hover, in one line, drawn by CSS and never in the way of a click
     expect($v)->toContain("'edit', 'Edit price', 'Edit the regular and sale price')")->and($v)->toContain("'no', 'Wrong match', 'Not the same product: drop this page')")
         ->and($v)->toContain('data-tip="Open this product on ')->and($v)->toMatch('/\[data-tip\]:hover::after\{content:attr\(data-tip\);[^}]*pointer-events:none/');
+    // the row's icons sit on one line at every width
+    expect($v)->toContain('[data-pu] .pu-t td .pu-ca{flex-wrap:nowrap;gap:3px}')->and($v)->toContain("'ok', 'Confirm', 'This link is correct (no price is changed)')");
     // ... with a red cross that closes it without saving
     expect($v)->toContain('<button type="button" class="pu-close" data-pu-clear title="Close without saving"');
     // ... with the rest of the screen faded a little while it is open, the edited row and the panel left as they are
@@ -561,6 +563,21 @@ it('tries a page the site was slow or busy on again before calling it unreadable
     expect($r['error'])->toBeNull()->and($r['price_fils'])->toBe(6775)->and($r['in_stock'])->toBeTrue();
     // a final answer is not retried: a bad id never reaches the network
     expect(\App\Services\PriceWatch\Scanners::scan('aster', ['url' => 'x', 'external_id' => 'abc'])['error'])->toBe('bad SKU');
+});
+
+it('only records that a link is right when Confirm is pressed, and never changes a price on the shop', function () {
+    // 16 Dec 2026: "the green confirm button ... is only to inform the system that we confirmed that the link is fully
+    // accurate". MUTATION: run a price action from link() and the product's price or the change log moves -- red.
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b, ['price' => 12000, 'sale_price' => 9900]);
+    DB::table('price_watch_links')->insert(['product_id' => $p->id, 'platform' => 'noon', 'url' => 'https://www.noon.com/uae-en/x/N70012345V/p/',
+        'external_id' => 'N70012345V', 'confirmed' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $this->actingAs(pxwAdmin(), 'admin')->postJson('/admin-api/prices-updates/links/'.$p->id, ['platform' => 'noon', 'url' => 'https://www.noon.com/uae-en/x/N70012345V/p/'])->assertOk();
+    expect((bool) DB::table('price_watch_links')->where('product_id', $p->id)->value('confirmed'))->toBeTrue()
+        ->and(Learning::summary()['noon']['right'])->toBe(1)
+        ->and((int) Product::find($p->id)->price)->toBe(12000)->and((int) Product::find($p->id)->sale_price)->toBe(9900)
+        ->and(DB::table('price_change_log')->count())->toBe(0);
 });
 
 it('skips variable products for a price change', function () {
@@ -953,7 +970,7 @@ it('fits the computer table to its box with no sideways scroll, sizing type and 
     $desk = substr($view, strpos($view, '@media (min-width:701px){'));
     expect($desk)->toContain('[data-pu] .pu-scroll{overflow-x:hidden;container-type:inline-size}')
         ->and($desk)->toContain('[data-pu] table.pu-t{min-width:0;table-layout:fixed}')
-        ->and($view)->toContain('@container (max-width:1150px){')
+        ->and($view)->toContain("/* at every width the row's buttons are icons only, side by side")
         ->and($view)->toContain('@container (max-width:1000px){')
         // every clamp() has a plain value before it, so an older browser keeps a size
         ->and($desk)->toContain('font-size:12.5px;font-size:clamp(11px,1.15cqi,13px)');

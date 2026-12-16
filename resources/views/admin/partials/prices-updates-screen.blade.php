@@ -99,7 +99,7 @@
 [data-pu] .pu-c .why,[data-pu] .pu-c .sel,[data-pu] .pu-c .ign,[data-pu] .pu-pv,[data-pu] .pu-small{font-size:11.5px;font-size:clamp(10.5px,1.05cqi,12px)}
 [data-pu] .pu-strike{display:inline-block;margin-left:2px}
 [data-pu] .pu-match{max-width:none}[data-pu] .pu-t td.pu-mg .pu-pv,[data-pu] .pu-t td.pu-mg .pu-small{white-space:normal}[data-pu] .pu-t td.pu-mg .pu-tag{font-size:10.5px;padding:2px 6px}
-[data-pu] .pu-t td .pu-ca{flex-wrap:wrap;gap:4px}
+[data-pu] .pu-t td .pu-ca{flex-wrap:nowrap;gap:3px}
 [data-pu] .pu-t .pu-tag{white-space:normal}
 }
 /* a narrow box (a laptop with the menu open): Buy at goes -- the cheapest site is already the green cell and the
@@ -113,12 +113,12 @@
 [data-pu] .pu-t td,[data-pu] .pu-t th{padding-left:4px;padding-right:4px}[data-pu] .pu-t td.pu-c b{white-space:nowrap;font-size:11px;letter-spacing:-.01em}[data-pu] .pu-t td.pu-c.best b{padding-left:3px;padding-right:3px;margin-left:0}[data-pu] .pu-t td.pu-c .sel,[data-pu] .pu-t td.pu-c .ign,[data-pu] .pu-t td.pu-c .why,[data-pu] .pu-t td .pu-pv,[data-pu] .pu-t td .pu-small{font-size:10.5px;letter-spacing:-.01em}[data-pu] .pu-t td.pu-c .pu-strike{display:block;margin:0}
 [data-pu] .pu-ca .pu-btn.sm,[data-pu] .pu-ca a{width:24px;height:24px;min-height:24px}
 }
-/* a narrower box: the buttons keep their icon and lose the word (the word stays as its tooltip) */
-@container (max-width:1150px){
+/* at every width the row's buttons are icons only, side by side; each says what it does in its hover tip (16 Dec 2026:
+   "these i need only icons with tool tips, to reduce the overal row heights") */
 [data-pu] .pu-ca .bl{display:none}
 [data-pu] .pu-ca .pu-btn.sm,[data-pu] .pu-ca a{width:26px;height:26px;min-height:26px;padding:0;justify-content:center}
+@container (max-width:1000px){[data-pu] .pu-ca .pu-btn.sm,[data-pu] .pu-ca a{width:22px;height:22px;min-height:22px}[data-pu] .pu-t td .pu-ca{gap:2px}[data-pu] .pu-ca .pu-i{width:12px;height:12px}}
 [data-pu] .pu-ca .pu-btn.ok{background:var(--pu-greenbg)}[data-pu] .pu-ca .pu-btn.warn{background:var(--pu-redbg)}
-}
 /* ── phone: the top of every Prices Updates screen, tighter and calmer (16 Dec 2026) ── */
 @media (max-width:700px){
 [data-pu] .pu-sub{flex-wrap:nowrap;gap:4px;margin:0 0 12px}[data-pu] .pu-sub button{flex:1 1 auto;font-size:12px;padding:7px 6px;min-height:34px;white-space:nowrap}
@@ -509,10 +509,10 @@
     var sure = '';
     if (c.learned) {
       out += '<span class="pu-tag t-auto" title="The system matched this page itself, from what you confirmed before">Auto-matched</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '');
-      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Looks right', 'Yes, it is the same product') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match', 'Not the same product: drop this page') : '';
+      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Looks right', 'This link is correct (no price is changed)') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match', 'Not the same product: drop this page') : '';
     } else if (c.confirmed === false) {
       out += '<span class="pu-tag t-sug">Suggested match</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '');
-      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Confirm', 'Yes, it is the same product: use its price') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match', 'Not the same product: drop this page') : '';
+      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Confirm', 'This link is correct (no price is changed)') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match', 'Not the same product: drop this page') : '';
     }
     /* every action on one short row: Confirm · Wrong match · Open ↗ · Change (16 Dec 2026, "reduce the rows height") */
     var empty = c.state === 'unlisted' && c.confirmed !== false;
@@ -699,7 +699,7 @@
   function linkDialog(pid, k, confirmOnly) {
     var p = (data.report.products || []).filter(function (x) { return x.id === pid; })[0]; if (!p) return;
     var c = p.platforms[k] || {}, host = { noon: 'www.noon.com', amazon: 'www.amazon.ae', cw: 'www.chemistwarehouse.ae', aster: 'www.myaster.com' }[k];
-    if (confirmOnly) return saveLink(pid, k, c.link, false);
+    if (confirmOnly) return saveLink(pid, k, c.link, false, 'Confirmed: the system now knows this ' + plat(k) + ' link is the right product. Nothing on your shop was changed.');
     var d = document.createElement('div'); d.className = 'pu-dlgback';
     d.innerHTML = '<form class="pu-dlg" role="dialog" aria-modal="true" aria-labelledby="puLnT"><h3 id="puLnT">' + esc(p.name) + ' on ' + esc(plat(k)) + '</h3><p class="pu-small">Paste the product\'s page on https://' + host + '/ — the same size and variant as yours.</p>'
       + '<input type="url" required maxlength="500" placeholder="https://' + host + '/…" value="' + esc(c.link || '') + '" aria-label="Page address">'
@@ -713,8 +713,8 @@
     try { await api('/links/' + pid, { platform: k, wrong: true }); banner = { kind: 'ok', text: 'Removed. That page will not be suggested for this product again.' }; await load(); }
     catch (e) { banner = { text: why(e, 'Not removed.') }; render(); }
   }
-  async function saveLink(pid, k, url, remove) {
-    try { await api('/links/' + pid, remove ? { platform: k, remove: true } : { platform: k, url: url }); banner = { kind: 'ok', text: remove ? 'Link removed.' : 'Link saved. It is read on the next check.' }; await load(); }
+  async function saveLink(pid, k, url, remove, said) {
+    try { await api('/links/' + pid, remove ? { platform: k, remove: true } : { platform: k, url: url }); banner = { kind: 'ok', text: remove ? 'Link removed.' : (said || 'Link saved. It is read on the next check.') }; await load(); }
     catch (e) { banner = { text: why(e, 'Not saved.') }; render(); }
   }
 
