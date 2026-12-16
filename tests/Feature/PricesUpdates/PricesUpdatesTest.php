@@ -543,6 +543,9 @@ it('saves the regular and sale price exactly as typed by hand, the default way t
     expect($v)->toContain("var bulk = { kind: 'manual'")->and($v)->toContain("['manual', 'Type the prices'], ['formula', 'By formula']");
     // ... and opens in place, under the product clicked, never as a bar stuck to the bottom of the screen
     expect($v)->toContain("if (at === p.id) body += '<tr class=\"pu-edr\">")->and($v)->not->toMatch('/\.pu-bulk\{[^}]*position:sticky/');
+    // every icon in a row says what it does on hover, in one line, drawn by CSS and never in the way of a click
+    expect($v)->toContain("'edit', 'Edit price', 'Edit the regular and sale price')")->and($v)->toContain("'no', 'Wrong match', 'Not the same product: drop this page')")
+        ->and($v)->toContain('data-tip="Open this product on ')->and($v)->toMatch('/\[data-tip\]:hover::after\{content:attr\(data-tip\);[^}]*pointer-events:none/');
     // ... with a red cross that closes it without saving
     expect($v)->toContain('<button type="button" class="pu-close" data-pu-clear title="Close without saving"');
     // ... with the rest of the screen faded a little while it is open, the edited row and the panel left as they are

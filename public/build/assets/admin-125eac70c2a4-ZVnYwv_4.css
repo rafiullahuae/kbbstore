@@ -167,6 +167,12 @@
 [data-pu] .pu-cb{width:18px;height:18px;accent-color:var(--pu-green)}
 [data-pu] .pu-bulk{margin-top:12px;background:var(--pu-card);border:2px solid var(--ink,#14171c);border-radius:14px;box-shadow:0 6px 20px rgba(16,24,40,.10);padding:12px 14px;text-align:left;white-space:normal;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 [data-pu] .pu-bulk input{width:92px}
+/* the one-line hover tips: a mouse only (a phone has no hover), never in the way of a click (pointer-events:none), and
+   the last column's tips open leftwards so the table's edge does not cut them */
+@media (hover:hover) and (pointer:fine){[data-pu] [data-tip]{position:relative}
+[data-pu] [data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:30;white-space:nowrap;padding:6px 9px;border-radius:7px;background:#14171c;color:#fff;font:500 12px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;animation:pu-tip .15s .25s both}
+[data-pu] .pu-ra [data-tip]:hover::after{left:auto;right:0;transform:none}
+@keyframes pu-tip{from{opacity:0}to{opacity:1}}}
 [data-pu] .pu-bulk{position:relative;padding-right:54px}[data-pu] .pu-bulk>.pu-close{position:absolute;top:10px;right:10px;width:36px;height:36px;display:grid;place-items:center;border:1px solid #f3c4c6;border-radius:999px;background:var(--pu-redbg);color:var(--pu-red);cursor:pointer;padding:0}[data-pu] .pu-bulk>.pu-close:hover{background:var(--pu-red);color:#fff}[data-pu] .pu-bulk>.pu-close svg{width:18px;height:18px}
 /* While the edit panel is open, everything but the product(s) being edited and the panel fades and blurs a little
    (16 Dec 2026). Pure CSS (:has), no script; a faded row comes back on hover, so ticking another one still works. A
