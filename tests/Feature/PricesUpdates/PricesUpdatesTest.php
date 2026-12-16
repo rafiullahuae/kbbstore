@@ -541,6 +541,8 @@ it('saves the regular and sale price exactly as typed by hand, the default way t
     // the admin screen opens on "Type the prices"; the formula is the second choice
     $v = file_get_contents(resource_path('views/admin/partials/prices-updates-screen.blade.php'));
     expect($v)->toContain("var bulk = { kind: 'manual'")->and($v)->toContain("['manual', 'Type the prices'], ['formula', 'By formula']");
+    // ... and opens in place, under the product clicked, never as a bar stuck to the bottom of the screen
+    expect($v)->toContain("if (at === p.id) body += '<tr class=\"pu-edr\">")->and($v)->not->toMatch('/\.pu-bulk\{[^}]*position:sticky/');
     expect(file_get_contents(resource_path('js/owner-app/prices.js')))->toContain("const st = { kind: 'manual'");
 });
 

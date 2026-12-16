@@ -6,7 +6,7 @@
   var screen = null, data = null, banner = null, seq = 0, pollT = null, busy = false, sel = {}, lastBatch = null, secretShown = null;
   var f = { plat: 'all', brand: 'all', cat: 'all', chg: 'all', show: 'all', q: '' };
   var fOpen = false; /* the phone's Filters panel; always open on a computer */
-  var bulk = { kind: 'manual', op: 'increase', sop: 'out_of_stock', mode: 'pct', value: '', target: 'selling', rounding: 'whole' }, typed = {};
+  var bulk = { kind: 'manual', op: 'increase', sop: 'out_of_stock', mode: 'pct', value: '', target: 'selling', rounding: 'whole' }, typed = {}, anchor = null;
   var CH = { gone: ['Became unavailable', 't-gone', '#a15c00'], up: ['Price up ▲', 't-up', '#c0262d'], seller: ['Seller changed', 't-seller', '#a15c00'], back: ['Became available', 't-back', '#1f5fbf'], down: ['Price down ▼', 't-down', '#16a34a'] };
 
   function cookie(n) { var m = document.cookie.match('(^|;)\\s*' + n + '\\s*=\\s*([^;]+)'); return m ? decodeURIComponent(m.pop()) : ''; }
@@ -204,10 +204,13 @@
       var found = all.filter(function (x) { return x.platforms[p.key] && x.platforms[p.key].state === 'found'; }).length;
       return '<span class="pu-plat"><span class="pu-dot ' + (found ? 'ok' : '') + '"></span>' + esc(p.label) + ' · ' + (p.mode === 'runner' ? 'from your Mac · ' : '') + found + ' of ' + all.length + ' found</span>';
     }).join('');
-    var body = '', curBrand = null;
+    var body = '', curBrand = null, at = data.can_manage && nsel ? panelAt(rows) : null;
     rows.forEach(function (p) {
       if (p.brand !== curBrand) { curBrand = p.brand; body += '<tr class="br"><td colspan="' + (6 + ks.length) + '">' + esc(p.brand || 'No brand') + '</td></tr>'; }
       body += rowHtml(p, ks);
+      /* the edit panel opens in place, right under the product that was clicked (16 Dec 2026: "i don't want bottom
+         sticky. i want instant on screen place when click edit price") */
+      if (at === p.id) body += '<tr class="pu-edr"><td colspan="' + (6 + ks.length) + '">' + bulkBar(nsel) + '</td></tr>';
     });
     return head('Supplier prices', null) + progress()
       + '<div class="pu-card pu-pad" style="margin-top:12px"><div class="pu-between"><div><b>' + (last ? 'Report received ' + esc(when(last.finished_at)) : 'No report yet') + '</b><div class="pu-small">' + (R.checks.previous_at ? 'Compared with the report of ' + esc(when(R.checks.previous_at)) : 'First check, so nothing to compare with yet') + '</div></div>'
@@ -218,7 +221,18 @@
       + '<div class="pu-card pu-scroll"><table class="pu-t"><thead><tr><th class="h-x">' + (data.can_manage ? '<label class="pu-sa"><input type="checkbox" class="pu-cb" data-pu-all aria-label="Select all shown"' + (rows.length && rows.every(function (p) { return sel[p.id]; }) ? ' checked' : '') + '><span class="pu-mo">Select all shown</span></label>' : '') + '</th><th class="h-pn">Product</th><th class="h-yp">Your price</th>'
       + ks.map(function (k) { return '<th class="h-c">' + esc(plat(k)) + '</th>'; }).join('') + '<th class="h-by">Buy at</th><th class="h-mg">Margin</th><th class="h-cg">Since last check</th></tr></thead><tbody>'
       + (body || '<tr><td colspan="' + (6 + ks.length) + '" class="pu-muted" style="padding:18px">No product matches these filters.</td></tr>') + '</tbody></table></div>'
-      + (data.can_manage && nsel ? bulkBar(nsel) : '');
+      + (data.can_manage && nsel && at === null ? bulkBar(nsel) : '');
+  }
+  /* Where the panel sits: under the product last clicked (Edit price or its tick box) if it is still selected and on
+     show, else under the first selected product on show; selected but all filtered away, under the table. */
+  function panelAt(rows) {
+    var first = null;
+    for (var i = 0; i < rows.length; i++) {
+      if (!sel[rows[i].id]) continue;
+      if (rows[i].id === anchor) return anchor;
+      if (first === null) first = rows[i].id;
+    }
+    return first;
   }
   function rowHtml(p, ks) {
     var cs = rowChanges(p), b = rowBest(p), m = margin(p);
@@ -486,7 +500,7 @@
     if (t.closest('[data-pu-run]')) { run(null); return; }
     var fb = t.closest('[data-pu-f]'); if (fb) { f[fb.getAttribute('data-pu-f')] = fb.getAttribute('data-v'); render(); return; }
     var u = t.closest('[data-pu-undo]'); if (u) { undo(u.getAttribute('data-pu-undo')); return; }
-    var ed = t.closest('[data-pu-edit]'); if (ed) { sel = {}; sel[ed.getAttribute('data-pu-edit')] = true; if (bulk.kind === 'stock') bulk.kind = 'manual'; render(); var bb = document.querySelector('[data-pu-bulk] ' + (bulk.kind === 'manual' ? '[data-pu-ty]' : '[data-pu-b="value"]')); if (bb) bb.focus(); return; }
+    var ed = t.closest('[data-pu-edit]'); if (ed) { sel = {}; sel[ed.getAttribute('data-pu-edit')] = true; anchor = +ed.getAttribute('data-pu-edit'); bulk.kind = 'manual'; render(); var bb = document.querySelector('[data-pu-bulk] ' + (bulk.kind === 'manual' ? '[data-pu-ty]' : '[data-pu-b="value"]')); if (bb) bb.focus(); return; }
     var kd = t.closest('[data-pu-kind]'); if (kd) { bulk.kind = kd.getAttribute('data-pu-kind'); render(); return; }
     var oo = t.closest('[data-pu-oos]'); if (oo) { if (window.confirm('Mark this product out of stock on the shop?')) act({ op: 'out_of_stock', ids: [+oo.getAttribute('data-pu-oos')] }); return; }
     var md = t.closest('[data-pu-mode]'); if (md) { bulk.mode = md.getAttribute('data-pu-mode'); render(); return; }
@@ -517,7 +531,7 @@
   });
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t.closest || !t.closest('[data-pu]')) return;
-    if (t.hasAttribute('data-pu-sel')) { var id = t.getAttribute('data-pu-sel'); if (t.checked) sel[id] = true; else delete sel[id]; render(); }
+    if (t.hasAttribute('data-pu-sel')) { var id = t.getAttribute('data-pu-sel'); if (t.checked) { sel[id] = true; anchor = +id; } else delete sel[id]; render(); }
     else if (t.hasAttribute('data-pu-all')) { visible().forEach(function (p) { if (t.checked) sel[p.id] = true; else delete sel[p.id]; }); render(); }
     else if (t.getAttribute('data-pu-b')) { bulk[t.getAttribute('data-pu-b')] = t.value; }
   });

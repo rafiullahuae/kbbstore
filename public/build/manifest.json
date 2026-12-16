@@ -104,10 +104,6 @@
     "file": "assets/admin-2a4a9148c521-Cdr8-jhF.js",
     "src": "admin-console/2a4a9148c52120fe1c2fa3d2673aab8056ffe43d.js"
   },
-  "admin-console/2ca2b4aeebe3b9afa6bac78f9a09b6a02ca5a4b0.js": {
-    "file": "assets/admin-2ca2b4aeebe3-CMNZlwCu.js",
-    "src": "admin-console/2ca2b4aeebe3b9afa6bac78f9a09b6a02ca5a4b0.js"
-  },
   "admin-console/2e529e90b38d484edf0f43f6ec538986a6fc3ff4.js": {
     "file": "assets/admin-2e529e90b38d-lCD92dNB.js",
     "src": "admin-console/2e529e90b38d484edf0f43f6ec538986a6fc3ff4.js"
@@ -232,10 +228,6 @@
     "file": "assets/admin-519f01e43e8d-Bx1tJ1Qw.js",
     "src": "admin-console/519f01e43e8d8fb2a419eac898781b32cb861c95.js"
   },
-  "admin-console/51e74a649d071ce67dd163d6899ea23bd02b4115.css": {
-    "file": "assets/admin-51e74a649d07-CuoMUTBc.css",
-    "src": "admin-console/51e74a649d071ce67dd163d6899ea23bd02b4115.css"
-  },
   "admin-console/53e3e57919402620b49bb07705730b357f2f64e5.css": {
     "file": "assets/admin-53e3e5791940-R-fTYrrd.css",
     "src": "admin-console/53e3e57919402620b49bb07705730b357f2f64e5.css"
@@ -316,6 +308,10 @@
     "file": "assets/admin-767dc641d15c-B_bjZ20R.js",
     "src": "admin-console/767dc641d15c76e128abf9e7a17da7fb988573d9.js"
   },
+  "admin-console/77ecf685871873f9498ff2b60e7b46ec3436f12d.css": {
+    "file": "assets/admin-77ecf6858718-oenWrSpW.css",
+    "src": "admin-console/77ecf685871873f9498ff2b60e7b46ec3436f12d.css"
+  },
   "admin-console/7aadd4e00bfc3a07ac2b0bb7664708980894bb93.css": {
     "file": "assets/admin-7aadd4e00bfc-BHmuj1fs.css",
     "src": "admin-console/7aadd4e00bfc3a07ac2b0bb7664708980894bb93.css"
@@ -379,6 +375,10 @@
   "admin-console/996ce3f59fdadb5adb05c66d46139142b62efbbf.js": {
     "file": "assets/admin-996ce3f59fda-DfVdhmwN.js",
     "src": "admin-console/996ce3f59fdadb5adb05c66d46139142b62efbbf.js"
+  },
+  "admin-console/9b0f248b41b2c64ef1aa5a156cd80fefe5dba6f7.js": {
+    "file": "assets/admin-9b0f248b41b2-c-cyGxmC.js",
+    "src": "admin-console/9b0f248b41b2c64ef1aa5a156cd80fefe5dba6f7.js"
   },
   "admin-console/9c3ec50547cef9ea3cfc79b57cbaf639f7039f2c.js": {
     "file": "assets/admin-9c3ec50547ce-BZ0UJQLy.js",
