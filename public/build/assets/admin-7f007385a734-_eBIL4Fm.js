@@ -5,6 +5,7 @@
   var ICON = '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>';
   var screen = null, data = null, banner = null, seq = 0, pollT = null, busy = false, sel = {}, lastBatch = null, secretShown = null;
   var f = { plat: 'all', brand: 'all', cat: 'all', chg: 'all', show: 'all', q: '' };
+  var fOpen = false; /* the phone's Filters panel; always open on a computer */
   var bulk = { op: 'increase', mode: 'pct', value: '', target: 'selling', rounding: 'whole' };
   var CH = { gone: ['Became unavailable', 't-gone', '#a15c00'], up: ['Price up ▲', 't-up', '#c0262d'], seller: ['Seller changed', 't-seller', '#a15c00'], back: ['Became available', 't-back', '#1f5fbf'], down: ['Price down ▼', 't-down', '#16a34a'] };
 
@@ -28,6 +29,12 @@
     if (e && e.status === 429) return 'Too many requests. Wait a minute and try again.';
     return (e && e.body && (e.body.message || e.body.error)) || fb;
   }
+  /* small line icons for the action buttons; constant markup, sized by attribute (16 Dec 2026, "icons buttons") */
+  var ICONS = { ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', no: '<path d="M6 6l12 12M18 6L6 18"/>', open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>',
+    oos: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>' };
+  function ic(n) { return '<svg class="pu-i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>'; }
+  function ibtn(cls, attr, icon, label) { return '<button type="button" class="pu-btn sm' + cls + '" ' + attr + ' title="' + label + '" aria-label="' + label + '">' + ic(icon) + '<span class="bl">' + label + '</span></button>'; }
   function aed(f) { if (f == null) return '—'; var v = f / 100; return 'AED ' + (f % 100 === 0 ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
   function when(iso, withDay) {
     if (!iso) return '—';
@@ -158,6 +165,15 @@
   }
 
   /* ---------------------------------------------------------------- Supplier prices */
+  function fSummary(R) {
+    var on = [];
+    if (f.plat !== 'all') on.push(plat(f.plat));
+    if (f.brand !== 'all') { var b = (R.products || []).filter(function (x) { return String(x.brand_id) === f.brand; })[0]; on.push(b ? b.brand : 'a brand'); }
+    if (f.cat !== 'all') on.push('a category');
+    if (f.chg !== 'all') on.push(f.chg === 'changed' ? 'changed only' : CH[f.chg][0]);
+    if (f.show !== 'all') on.push('margin filter');
+    return on.length ? on.join(' · ') : 'All products';
+  }
   function chipRow(label, key, opts) {
     return '<div class="pu-chips"><em>' + label + '</em>' + opts.map(function (o) {
       return '<button type="button" class="pu-chip" data-pu-f="' + key + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (f[key] === String(o[0])) + '">' + esc(o[1]) + (o[2] != null ? '<span>' + o[2] + '</span>' : '') + '</button>';
@@ -188,9 +204,9 @@
       + '<div class="pu-card pu-pad" style="margin-top:12px"><div class="pu-between"><div><b>' + (last ? 'Report received ' + esc(when(last.finished_at)) : 'No report yet') + '</b><div class="pu-small">' + (R.checks.previous_at ? 'Compared with the report of ' + esc(when(R.checks.previous_at)) : 'First check, so nothing to compare with yet') + '</div></div>'
       + '<div class="pu-row">' + pills + '</div></div><p class="pu-small" style="margin:10px 0 0">Seller rule: Noon counts only "Sold by noon"; Amazon only "Sold by Amazon.ae" or "Esthetica". Other sellers are shown but ignored. A suggested match is not used as a buy price until you confirm it.</p></div>'
       + kpis()
-      + '<div class="pu-card pu-pad">' + chipRow('Platform', 'plat', platOpts) + chipRow('Brand', 'brand', brandOpts) + (R.scope.category.length ? chipRow('Category', 'cat', catOpts) : '') + chipRow('Changes', 'chg', chgOpts) + chipRow('Show', 'show', showOpts) + '</div>'
+      + '<details class="pu-card pu-pad pu-flt"' + (fOpen || !window.matchMedia('(max-width:700px)').matches ? ' open' : '') + '><summary data-pu-fsum><b>Filters</b><span class="pu-small">' + esc(fSummary(R)) + '</span></summary>' + chipRow('Platform', 'plat', platOpts) + chipRow('Brand', 'brand', brandOpts) + (R.scope.category.length ? chipRow('Category', 'cat', catOpts) : '') + chipRow('Changes', 'chg', chgOpts) + chipRow('Show', 'show', showOpts) + '</details>'
       + '<div class="pu-search" style="margin-top:12px"><input type="search" data-pu-q placeholder="Search a product…" aria-label="Search a product" value="' + esc(f.q) + '"></div>'
-      + '<div class="pu-card pu-scroll"><table class="pu-t"><thead><tr><th>' + (data.can_manage ? '<input type="checkbox" class="pu-cb" data-pu-all aria-label="Select all shown"' + (rows.length && rows.every(function (p) { return sel[p.id]; }) ? ' checked' : '') + '>' : '') + '</th><th>Product</th><th>Your price</th>'
+      + '<div class="pu-card pu-scroll"><table class="pu-t"><thead><tr><th>' + (data.can_manage ? '<label class="pu-sa"><input type="checkbox" class="pu-cb" data-pu-all aria-label="Select all shown"' + (rows.length && rows.every(function (p) { return sel[p.id]; }) ? ' checked' : '') + '><span class="pu-mo">Select all shown</span></label>' : '') + '</th><th>Product</th><th>Your price</th>'
       + ks.map(function (k) { return '<th>' + esc(plat(k)) + '</th>'; }).join('') + '<th>Buy at</th><th>Margin</th><th>Since last check</th></tr></thead><tbody>'
       + (body || '<tr><td colspan="' + (6 + ks.length) + '" class="pu-muted" style="padding:18px">No product matches these filters.</td></tr>') + '</tbody></table></div>'
       + (data.can_manage && nsel ? bulkBar(nsel) : '');
@@ -200,19 +216,19 @@
     var edge = cs.length ? CH[cs[0].type][2] : null;
     var cells = ks.map(function (k) { return cellHtml(p, k, b && b.k === k); }).join('');
     var mk = m === null ? '' : (m < 0 ? 'neg' : (m < 15 ? 'lo' : 'pos'));
-    return '<tr class="' + (cs.length ? 'chg ' : '') + (sel[p.id] ? 'sel' : '') + '"' + (edge ? ' style="--edge:' + edge + '"' : '') + '>'
-      + '<td>' + (data.can_manage ? '<input type="checkbox" class="pu-cb" data-pu-sel="' + p.id + '" aria-label="Select ' + esc(p.name) + '"' + (sel[p.id] ? ' checked' : '') + '>' : '') + '</td>'
-      + '<td><div class="pu-prod">' + (p.thumb ? '<img class="pu-th" src="' + esc(p.thumb) + '" alt="" width="52" height="52" loading="lazy">' : '<span class="pu-th"></span>') + '<div><div class="pu-brand">' + esc(p.brand) + '</div><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>' + (p.is_new && data.report.checks.previous_at ? '<span class="pu-tag t-new" title="Not in the report before">New</span>' : '') + (p.variable ? '<div class="pu-small">Has options</div>' : '') + '</div></div></td>'
-      + '<td><b>' + esc(aed(p.selling)) + '</b>' + (p.sale_price && p.price && p.sale_price < p.price ? '<span class="pu-strike">' + esc(aed(p.price)) + '</span>' : '') + '<div class="pu-small">' + (p.stock_status === 'instock' ? 'In stock' : (p.stock_status === 'outofstock' ? 'Out of stock' : 'On backorder')) + '</div></td>'
+    return '<tr class="pu-r ' + (cs.length ? 'chg ' : '') + (sel[p.id] ? 'sel' : '') + '"' + (edge ? ' style="--edge:' + edge + '"' : '') + '>'
+      + '<td class="pu-x">' + (data.can_manage ? '<input type="checkbox" class="pu-cb" data-pu-sel="' + p.id + '" aria-label="Select ' + esc(p.name) + '"' + (sel[p.id] ? ' checked' : '') + '>' : '') + '</td>'
+      + '<td class="pu-pn"><div class="pu-prod">' + (p.thumb ? '<img class="pu-th" src="' + esc(p.thumb) + '" alt="" width="52" height="52" loading="lazy">' : '<span class="pu-th"></span>') + '<div><div class="pu-brand">' + esc(p.brand) + '</div><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>' + (p.is_new && data.report.checks.previous_at ? '<span class="pu-tag t-new" title="Not in the report before">New</span>' : '') + (p.variable ? '<div class="pu-small">Has options</div>' : '') + '</div></div></td>'
+      + '<td class="pu-yp"><span class="pu-mo">You sell</span><b>' + esc(aed(p.selling)) + '</b>' + (p.sale_price && p.price && p.sale_price < p.price ? '<span class="pu-strike">' + esc(aed(p.price)) + '</span>' : '') + '<div class="pu-small">' + (p.stock_status === 'instock' ? 'In stock' : (p.stock_status === 'outofstock' ? 'Out of stock' : 'On backorder')) + '</div></td>'
       + cells
-      + '<td>' + (b ? '<b>' + esc(aed(b.price)) + '</b><div class="pu-small">' + esc(plat(b.k)) + '</div>' : '—') + '</td>'
-      + '<td class="pu-mg">' + marginHtml(p, b, m, mk) + '</td>'
-      + '<td>' + (cs.length ? cs.map(function (c) { return '<span class="pu-tag ' + CH[c.type][1] + '">' + CH[c.type][0] + ' · ' + esc(plat(c.platform)) + '</span>'; }).join('<br>') : '<span class="pu-small">' + (data.report.checks.previous_at ? 'No change' : 'First check') + '</span>')
-      + (data.can_manage ? '<div class="pu-ca" style="margin-top:6px"><button type="button" class="pu-btn sm" data-pu-edit="' + p.id + '">Edit price</button>' + (p.stock_status !== 'outofstock' ? '<button type="button" class="pu-btn sm warn" data-pu-oos="' + p.id + '">Out of stock</button>' : '') + '</div>' : '') + '</td></tr>';
+      + '<td class="pu-by"><span class="pu-mo">Buy at</span>' + (b ? '<b>' + esc(aed(b.price)) + '</b><div class="pu-small">' + esc(plat(b.k)) + '</div>' : '<b>—</b>') + '</td>'
+      + '<td class="pu-mg"><span class="pu-mo">Margin</span>' + marginHtml(p, b, m, mk) + '</td>'
+      + '<td class="pu-cg' + (cs.length ? '' : ' nc') + '">' + (cs.length ? cs.map(function (c) { return '<span class="pu-tag ' + CH[c.type][1] + '">' + CH[c.type][0] + ' · ' + esc(plat(c.platform)) + '</span>'; }).join('<br class="pu-dt">') : '<span class="pu-small">' + (data.report.checks.previous_at ? 'No change' : 'First check') + '</span>')
+      + (data.can_manage ? '<div class="pu-ca pu-ra">' + ibtn('', 'data-pu-edit="' + p.id + '"', 'edit', 'Edit price') + (p.stock_status !== 'outofstock' ? ibtn(' warn', 'data-pu-oos="' + p.id + '"', 'oos', 'Out of stock') : '') + '</div>' : '') + '</td></tr>';
   }
   /* our price and the margin in one place, with the margin's move since the report before (16 Dec 2026) */
   function marginHtml(p, b, m, mk) {
-    var ours = p.selling ? '<div class="pu-small">You sell ' + esc(aed(p.selling)) + '</div>' : '';
+    var ours = p.selling ? '<div class="pu-small pu-ys">You sell ' + esc(aed(p.selling)) + '</div>' : '';
     if (m === null) return '<span class="pu-tag t-none">Not found</span>' + ours;
     var pb = rowPrevBest(p), mv = '';
     if (data.report.checks.previous_at && pb !== null) {
@@ -223,9 +239,10 @@
   }
   function cellHtml(p, k, isBest) {
     var c = p.platforms[k] || { state: 'none' }, out = '';
-    var open = c.link ? '<a href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer" title="Open on ' + esc(plat(k)) + '">Open ↗</a>' : '';
-    var edit = data.can_manage ? '<button type="button" class="pu-btn sm" data-pu-link="' + p.id + ':' + k + '">' + (c.link ? 'Change' : '+ Link') + '</button>' : '';
-    if (c.state === 'none') return '<td class="pu-c"><span class="why">— no link yet</span><div class="pu-ca">' + edit + '</div></td>';
+    var open = c.link ? '<a href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer" title="Open on ' + esc(plat(k)) + '" aria-label="Open on ' + esc(plat(k)) + '">' + ic('open') + '<span class="bl">Open</span></a>' : '';
+    var edit = data.can_manage ? ibtn('', 'data-pu-link="' + p.id + ':' + k + '"', c.link ? 'edit' : 'link', c.link ? 'Change' : 'Add link') : '';
+    var pn = plat(k), pl = '<span class="pu-pl" title="' + esc(pn) + '">' + esc(pn.length > 9 ? pn.split(/\s+/).map(function (w) { return w.charAt(0); }).join('') : pn) + '</span>';
+    if (c.state === 'none') return '<td class="pu-c e">' + pl + '<span class="why">— no link yet</span><div class="pu-ca">' + edit + '</div></td>';
     if (c.state === 'pending') out = '<span class="why">Pending: not read yet</span>';
     else if (c.state === 'error') out = '<span class="why">Could not read the page this time</span>';
     else if (c.state === 'unlisted') out = '<span class="why">— not listed</span>';
@@ -242,10 +259,11 @@
     var sure = '';
     if (c.confirmed === false) {
       out += '<span class="pu-tag t-sug">Suggested match</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '');
-      sure = data.can_manage && c.link ? '<button type="button" class="pu-btn sm" data-pu-confirm="' + p.id + ':' + k + '">Confirm</button><button type="button" class="pu-btn sm warn" data-pu-wrong="' + p.id + ':' + k + '">Wrong match</button>' : '';
+      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Confirm') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match') : '';
     }
     /* every action on one short row: Confirm · Wrong match · Open ↗ · Change (16 Dec 2026, "reduce the rows height") */
-    return '<td class="pu-c' + (isBest ? ' best' : '') + '">' + out + '<div class="pu-ca">' + sure + open + edit + '</div></td>';
+    var empty = c.state === 'unlisted' && c.confirmed !== false;
+    return '<td class="pu-c' + (isBest ? ' best' : '') + (empty ? ' e' : '') + (c.confirmed === false ? ' s' : '') + '">' + pl + out + '<div class="pu-ca">' + sure + open + edit + '</div></td>';
   }
   function bulkBar(nsel) {
     var priced = bulk.op === 'increase' || bulk.op === 'decrease', L = data.limits;
@@ -425,6 +443,7 @@
     var t = e.target; if (!t.closest) return;
     var dash = t.closest('[data-pu-dash]'); if (dash) { window.go(dash.getAttribute('data-pu-dash')); return; }
     if (!t.closest('[data-pu]') || t.closest('[data-pu-dlg]')) return;
+    if (t.closest('[data-pu-fsum]')) { fOpen = !t.closest('details').open; return; }
     var g = t.closest('[data-pu-go]'); if (g) { if (g.hasAttribute('data-pu-only')) f.chg = 'changed'; window.go(g.getAttribute('data-pu-go')); return; }
     if (t.closest('[data-pu-run]')) { run(null); return; }
     var fb = t.closest('[data-pu-f]'); if (fb) { f[fb.getAttribute('data-pu-f')] = fb.getAttribute('data-v'); render(); return; }

@@ -872,7 +872,22 @@ it('tags a product New only when the report before never read it, and draws one 
         ->and($by[$never->id]['is_new'])->toBeFalse();   // never read anywhere: "Not found", not New
 
     $view = file_get_contents(resource_path('views/admin/partials/prices-updates-screen.blade.php'));
-    expect($view)->toContain('>Open ↗</a>')->not->toContain('>Open on \' + esc(plat(k))')
+    expect($view)->toContain("ic('open') + '<span class=\"bl\">Open</span></a>")->not->toContain('>Open on \' + esc(plat(k))')
         ->and($view)->toContain('<div class="pu-ca">\' + sure + open + edit + \'</div>')
         ->and($view)->toContain('You sell ')->and($view)->toContain("(p.is_new && data.report.checks.previous_at ? '<span class=\"pu-tag t-new\"");
+});
+
+it('turns every product into one card on a phone, with icon buttons and nothing scrolling sideways', function () {
+    // The owner, 16 Dec 2026: "in mobile, i don't want scroller horizontal, each row should be box type row, but less
+    // heighted. with icons buttons." Measured at 390px: scrollWidth 390, cards 192-358px tall (were 301-416 as table
+    // rows reached by a sideways scroll). MUTATION: drop "min-width:0" from the phone block and the 1180px table
+    // comes back -- red here, and a sideways scroller on the phone.
+    $view = file_get_contents(resource_path('views/admin/partials/prices-updates-screen.blade.php'));
+    $phone = substr($view, strpos($view, '/* ── phone: every product is one card'));
+    expect($phone)->toContain('[data-pu] table.pu-t{min-width:0;display:block}')
+        ->and($phone)->toContain('[data-pu] .pu-scroll{overflow:visible;')
+        ->and($phone)->toContain('[data-pu] .pu-ca .bl{display:none}')
+        ->and(substr_count($view, 'ibtn('))->toBeGreaterThanOrEqual(6)
+        // every icon is constant markup with its own size, never a setting
+        ->and($view)->toContain('<svg class="pu-i" width="14" height="14" viewBox="0 0 24 24"');
 });

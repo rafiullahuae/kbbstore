@@ -78,7 +78,66 @@
 [data-pu] .pu-ca .pu-btn.sm{white-space:nowrap;padding:0 7px;min-height:24px;height:24px;line-height:22px;font-size:11px;border-radius:6px}
 [data-pu] .pu-ca a{display:inline-flex;align-items:center;height:24px;box-sizing:border-box;padding:0 7px;border:1px solid var(--pu-line);border-radius:6px;font-size:11px;font-weight:700}
 [data-pu] .t-new{background:var(--pu-bluebg);color:var(--pu-blue);font-size:10px;padding:1px 6px;margin:0 0 0 6px;vertical-align:1px}
-[data-pu] .pu-mg .pu-pv{font-size:11.5px;white-space:nowrap}[data-pu] .pu-mg .pu-small{white-space:nowrap}
+[data-pu] .pu-mg .pu-pv{font-size:11.5px;white-space:nowrap}
+[data-pu] .pu-i{flex:0 0 auto;display:block}[data-pu] .pu-ca .pu-btn.sm,[data-pu] .pu-ca a{gap:4px}[data-pu] .pu-ca .pu-btn.sm{display:inline-flex;align-items:center}
+[data-pu] .pu-btn.ok{color:var(--pu-green)}[data-pu] .pu-mo,[data-pu] .pu-pl{display:none}[data-pu] .pu-sa{display:inline-flex;align-items:center;gap:8px}
+[data-pu] .pu-flt>summary{display:none}
+/* ── phone: the top of every Prices Updates screen, tighter and calmer (16 Dec 2026) ── */
+@media (max-width:700px){
+[data-pu] .pu-sub{flex-wrap:nowrap;gap:4px;margin:0 0 12px}[data-pu] .pu-sub button{flex:1 1 auto;font-size:12px;padding:7px 6px;min-height:34px;white-space:nowrap}
+[data-pu] .pu-pad{padding:13px}[data-pu] .pu-card{border-radius:14px}[data-pu] .pu-pad b{font-size:14px;line-height:1.35}
+[data-pu] .pu-small{font-size:11.5px;line-height:1.45}[data-pu] .pu-row{gap:6px}
+[data-pu] .pu-plat{font-size:11px;padding:3px 8px;gap:5px}
+[data-pu] .pu-btn{min-height:38px;padding:8px 12px;font-size:12.5px}
+[data-pu] .pu-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}[data-pu] .pu-kpi{padding:10px 12px;border-radius:12px}[data-pu] .pu-kpi span{font-size:10px}[data-pu] .pu-kpi b{font-size:20px;margin:2px 0 0}[data-pu] .pu-kpi small{display:block;font-size:11px;line-height:1.35}
+[data-pu] .pu-chips{gap:5px;margin:0 0 10px}[data-pu] .pu-chips>em{font-size:10px;margin:2px 0 0}[data-pu] .pu-chip{font-size:12px;padding:5px 10px;min-height:30px}
+[data-pu] .pu-search input{min-height:40px;border-radius:12px}
+[data-pu] .pu-flt{padding:0}[data-pu] .pu-flt>summary{display:flex;align-items:center;gap:8px;padding:12px 13px;cursor:pointer;list-style:none}[data-pu] .pu-flt>summary::-webkit-details-marker{display:none}
+[data-pu] .pu-flt>summary .pu-small{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-pu] .pu-flt>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--pu-soft);border-bottom:2px solid var(--pu-soft);transform:rotate(45deg);margin:-4px 4px 0 0}[data-pu] .pu-flt[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+[data-pu] .pu-flt[open]{padding:0 13px 4px}[data-pu] .pu-flt[open]>summary{padding:12px 0}
+}
+/* ── phone: every product is one card, nothing scrolls sideways (16 Dec 2026, the owner) ── */
+@media (max-width:700px){
+[data-pu] .pu-scroll{overflow:visible;background:none;border:0;box-shadow:none}
+[data-pu] table.pu-t{min-width:0;display:block}[data-pu] .pu-t tbody{display:block}
+[data-pu] .pu-t thead{display:block}[data-pu] .pu-t thead tr{display:flex;padding:0 2px 8px}[data-pu] .pu-t thead th{display:none;border:0;background:none}
+[data-pu] .pu-t thead th:first-child{display:block;padding:0;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--pu-soft)}
+[data-pu] .pu-mo{display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pu-soft);margin-bottom:2px}
+[data-pu] .pu-sa .pu-mo{display:inline;font-size:13px;letter-spacing:0;text-transform:none;margin:0}
+[data-pu] .pu-t tr.br{display:block}[data-pu] .pu-t tr.br td{display:block;background:none;border:0;padding:14px 4px 6px;color:var(--pu-soft)}
+[data-pu] .pu-t tr.pu-r{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense;gap:6px;position:relative;margin:0 0 10px;padding:10px;background:var(--pu-card);border:1px solid var(--pu-line);border-radius:16px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.05)}
+[data-pu] .pu-t tr.pu-r.chg{border-left:4px solid var(--edge,#8a929c)}[data-pu] .pu-t tr.chg td:first-child{box-shadow:none}
+[data-pu] .pu-t tr.pu-r.sel{background:#f1faf4;border-color:#bfe5cc}[data-pu] .pu-t tr.sel td{background:none}
+[data-pu] .pu-t tr.pu-r>td{display:block;padding:0;border:0;min-width:0;font-size:12.5px;overflow:hidden}
+[data-pu] .pu-t tr.pu-r>td.pu-x{position:absolute;top:10px;right:10px}
+[data-pu] .pu-t tr.pu-r>td.pu-pn{grid-column:1/-1;order:1;padding-right:118px;min-height:44px}
+[data-pu] .pu-prod .pu-brand{display:none}[data-pu] .pu-prod .pu-tag{margin:2px 0 0}[data-pu] .pu-prod{width:auto;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}[data-pu] .pu-th{width:44px;height:44px}
+[data-pu] .pu-prod a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.3}
+[data-pu] .pu-t tr.pu-r>td.pu-yp,[data-pu] .pu-t tr.pu-r>td.pu-by,[data-pu] .pu-t tr.pu-r>td.pu-mg{grid-column:span 4;order:2;background:var(--pu-bg);border-radius:10px;padding:7px 8px}
+[data-pu] .pu-t tr.pu-r>td.pu-mg{order:3}[data-pu] .pu-yp b,[data-pu] .pu-by b{font-size:13.5px;white-space:nowrap}
+[data-pu] .pu-yp .pu-strike{display:none}[data-pu] .pu-yp .pu-small,[data-pu] .pu-by .pu-small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-pu] .pu-mg .pu-ys{display:none}[data-pu] .pu-mg .pu-pv{font-size:10.5px;white-space:normal;line-height:1.25}[data-pu] .pu-mg .pu-tag{margin:0;font-size:10.5px}[data-pu] .pu-mg .pu-m{font-size:13.5px}
+[data-pu] .pu-t tr.pu-r>td.pu-c{grid-column:span 6;order:4;border:1px solid var(--pu-line);border-radius:10px;padding:7px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;align-content:flex-start}
+[data-pu] .pu-t tr.pu-r>td.pu-c>*{flex:0 0 100%}[data-pu] .pu-t tr.pu-r>td.pu-c>b,[data-pu] .pu-t tr.pu-r>td.pu-c>.pu-strike{flex:0 0 auto}
+[data-pu] .pu-t tr.pu-r>td.pu-c:not(.e):not(.s){grid-column:1/-1;position:relative;padding-right:84px;min-height:44px}[data-pu] .pu-t tr.pu-r>td.pu-c.s>.pu-pl,[data-pu] .pu-t tr.pu-r>td.pu-c:not(.e):not(.s)>.pu-pl{flex:0 0 auto;margin:0 2px 0 0;align-self:center}[data-pu] .pu-t tr.pu-r>td.pu-c:not(.e):not(.s)>.pu-ca{position:absolute;right:7px;top:50%;transform:translateY(-50%);margin:0;width:auto}
+[data-pu] .pu-t tr.pu-r>td.pu-c.best{border-color:#9ed8b2;background:var(--pu-greenbg)}
+[data-pu] .pu-t tr.pu-r>td.pu-c.s{grid-column:1/-1;border-color:#f1d29a;background:#fffaf0}
+[data-pu] .pu-t tr.pu-r>td.pu-c.e{grid-column:span 3;flex-wrap:nowrap;justify-content:space-between;padding:5px 5px 5px 8px;background:none;border-style:dashed}
+[data-pu] .pu-t tr.pu-r>td.pu-c.e>*{flex:0 0 auto}[data-pu] .pu-t tr.pu-r>td.pu-c.e>.pu-pl{flex:1 1 auto;min-width:0}[data-pu] .pu-t tr.pu-r>td.pu-c.e{align-self:start;min-height:40px}[data-pu] .pu-t tr.pu-r>td.pu-c.e .why{display:none}[data-pu] .pu-t tr.pu-r>td.pu-c.e .pu-pl{margin:0;color:#8a929c;font-size:9.5px;letter-spacing:.02em}[data-pu] .pu-t tr.pu-r>td.pu-c.e{padding:4px 4px 4px 7px;gap:2px}
+[data-pu] .pu-pl{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--pu-soft);margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-pu] .pu-c .why,[data-pu] .pu-c .sel,[data-pu] .pu-c .ign,[data-pu] .pu-c .pu-pv{font-size:11px;line-height:1.3}
+[data-pu] .pu-c .pu-match{max-width:none;font-size:11px}
+[data-pu] .pu-t tr.pu-r>td.pu-cg{grid-column:1/-1;order:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px;overflow:visible}[data-pu] .pu-t tr.pu-r>td.pu-cg.nc{height:0;margin-top:-6px}[data-pu] .pu-t tr.pu-r>td.pu-cg.nc>.pu-small{display:none}
+[data-pu] .pu-cg .pu-tag{margin:0;font-size:10.5px}[data-pu] .pu-cg .pu-dt{display:none}[data-pu] .pu-cg>.pu-small{font-size:11px}
+[data-pu] .pu-ca.pu-ra{position:absolute;top:10px;right:44px;margin:0}
+[data-pu] .pu-ca{margin-top:4px;gap:6px}[data-pu] .pu-c.e .pu-ca{margin:0}
+[data-pu] .pu-ca .bl{display:none}
+[data-pu] .pu-ca .pu-btn.sm,[data-pu] .pu-ca a{width:32px;height:32px;min-height:32px;padding:0;justify-content:center;border-radius:9px;background:var(--pu-card)}
+[data-pu] .pu-c.e .pu-ca .pu-btn.sm{width:28px;height:28px;min-height:28px}
+[data-pu] .pu-ca .pu-i{width:16px;height:16px}
+[data-pu] .pu-ca .pu-btn.ok{background:var(--pu-greenbg);border-color:#9ed8b2}[data-pu] .pu-ca .pu-btn.warn{background:var(--pu-redbg);border-color:#f3c2c4}
+}[data-pu] .pu-mg .pu-small{white-space:nowrap}
 [data-pu] .pu-cb{width:18px;height:18px;accent-color:var(--pu-green)}
 [data-pu] .pu-bulk{position:sticky;bottom:0;z-index:6;margin-top:12px;background:var(--pu-card);border:1px solid var(--pu-line);border-radius:14px;box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 [data-pu] .pu-bulk input{width:92px}
@@ -116,6 +175,7 @@
   var ICON = '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>';
   var screen = null, data = null, banner = null, seq = 0, pollT = null, busy = false, sel = {}, lastBatch = null, secretShown = null;
   var f = { plat: 'all', brand: 'all', cat: 'all', chg: 'all', show: 'all', q: '' };
+  var fOpen = false; /* the phone's Filters panel; always open on a computer */
   var bulk = { op: 'increase', mode: 'pct', value: '', target: 'selling', rounding: 'whole' };
   var CH = { gone: ['Became unavailable', 't-gone', '#a15c00'], up: ['Price up ▲', 't-up', '#c0262d'], seller: ['Seller changed', 't-seller', '#a15c00'], back: ['Became available', 't-back', '#1f5fbf'], down: ['Price down ▼', 't-down', '#16a34a'] };
 
@@ -139,6 +199,12 @@
     if (e && e.status === 429) return 'Too many requests. Wait a minute and try again.';
     return (e && e.body && (e.body.message || e.body.error)) || fb;
   }
+  /* small line icons for the action buttons; constant markup, sized by attribute (16 Dec 2026, "icons buttons") */
+  var ICONS = { ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', no: '<path d="M6 6l12 12M18 6L6 18"/>', open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>',
+    oos: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>' };
+  function ic(n) { return '<svg class="pu-i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>'; }
+  function ibtn(cls, attr, icon, label) { return '<button type="button" class="pu-btn sm' + cls + '" ' + attr + ' title="' + label + '" aria-label="' + label + '">' + ic(icon) + '<span class="bl">' + label + '</span></button>'; }
   function aed(f) { if (f == null) return '—'; var v = f / 100; return 'AED ' + (f % 100 === 0 ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
   function when(iso, withDay) {
     if (!iso) return '—';
@@ -269,6 +335,15 @@
   }
 
   /* ---------------------------------------------------------------- Supplier prices */
+  function fSummary(R) {
+    var on = [];
+    if (f.plat !== 'all') on.push(plat(f.plat));
+    if (f.brand !== 'all') { var b = (R.products || []).filter(function (x) { return String(x.brand_id) === f.brand; })[0]; on.push(b ? b.brand : 'a brand'); }
+    if (f.cat !== 'all') on.push('a category');
+    if (f.chg !== 'all') on.push(f.chg === 'changed' ? 'changed only' : CH[f.chg][0]);
+    if (f.show !== 'all') on.push('margin filter');
+    return on.length ? on.join(' · ') : 'All products';
+  }
   function chipRow(label, key, opts) {
     return '<div class="pu-chips"><em>' + label + '</em>' + opts.map(function (o) {
       return '<button type="button" class="pu-chip" data-pu-f="' + key + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (f[key] === String(o[0])) + '">' + esc(o[1]) + (o[2] != null ? '<span>' + o[2] + '</span>' : '') + '</button>';
@@ -299,9 +374,9 @@
       + '<div class="pu-card pu-pad" style="margin-top:12px"><div class="pu-between"><div><b>' + (last ? 'Report received ' + esc(when(last.finished_at)) : 'No report yet') + '</b><div class="pu-small">' + (R.checks.previous_at ? 'Compared with the report of ' + esc(when(R.checks.previous_at)) : 'First check, so nothing to compare with yet') + '</div></div>'
       + '<div class="pu-row">' + pills + '</div></div><p class="pu-small" style="margin:10px 0 0">Seller rule: Noon counts only "Sold by noon"; Amazon only "Sold by Amazon.ae" or "Esthetica". Other sellers are shown but ignored. A suggested match is not used as a buy price until you confirm it.</p></div>'
       + kpis()
-      + '<div class="pu-card pu-pad">' + chipRow('Platform', 'plat', platOpts) + chipRow('Brand', 'brand', brandOpts) + (R.scope.category.length ? chipRow('Category', 'cat', catOpts) : '') + chipRow('Changes', 'chg', chgOpts) + chipRow('Show', 'show', showOpts) + '</div>'
+      + '<details class="pu-card pu-pad pu-flt"' + (fOpen || !window.matchMedia('(max-width:700px)').matches ? ' open' : '') + '><summary data-pu-fsum><b>Filters</b><span class="pu-small">' + esc(fSummary(R)) + '</span></summary>' + chipRow('Platform', 'plat', platOpts) + chipRow('Brand', 'brand', brandOpts) + (R.scope.category.length ? chipRow('Category', 'cat', catOpts) : '') + chipRow('Changes', 'chg', chgOpts) + chipRow('Show', 'show', showOpts) + '</details>'
       + '<div class="pu-search" style="margin-top:12px"><input type="search" data-pu-q placeholder="Search a product…" aria-label="Search a product" value="' + esc(f.q) + '"></div>'
-      + '<div class="pu-card pu-scroll"><table class="pu-t"><thead><tr><th>' + (data.can_manage ? '<input type="checkbox" class="pu-cb" data-pu-all aria-label="Select all shown"' + (rows.length && rows.every(function (p) { return sel[p.id]; }) ? ' checked' : '') + '>' : '') + '</th><th>Product</th><th>Your price</th>'
+      + '<div class="pu-card pu-scroll"><table class="pu-t"><thead><tr><th>' + (data.can_manage ? '<label class="pu-sa"><input type="checkbox" class="pu-cb" data-pu-all aria-label="Select all shown"' + (rows.length && rows.every(function (p) { return sel[p.id]; }) ? ' checked' : '') + '><span class="pu-mo">Select all shown</span></label>' : '') + '</th><th>Product</th><th>Your price</th>'
       + ks.map(function (k) { return '<th>' + esc(plat(k)) + '</th>'; }).join('') + '<th>Buy at</th><th>Margin</th><th>Since last check</th></tr></thead><tbody>'
       + (body || '<tr><td colspan="' + (6 + ks.length) + '" class="pu-muted" style="padding:18px">No product matches these filters.</td></tr>') + '</tbody></table></div>'
       + (data.can_manage && nsel ? bulkBar(nsel) : '');
@@ -311,19 +386,19 @@
     var edge = cs.length ? CH[cs[0].type][2] : null;
     var cells = ks.map(function (k) { return cellHtml(p, k, b && b.k === k); }).join('');
     var mk = m === null ? '' : (m < 0 ? 'neg' : (m < 15 ? 'lo' : 'pos'));
-    return '<tr class="' + (cs.length ? 'chg ' : '') + (sel[p.id] ? 'sel' : '') + '"' + (edge ? ' style="--edge:' + edge + '"' : '') + '>'
-      + '<td>' + (data.can_manage ? '<input type="checkbox" class="pu-cb" data-pu-sel="' + p.id + '" aria-label="Select ' + esc(p.name) + '"' + (sel[p.id] ? ' checked' : '') + '>' : '') + '</td>'
-      + '<td><div class="pu-prod">' + (p.thumb ? '<img class="pu-th" src="' + esc(p.thumb) + '" alt="" width="52" height="52" loading="lazy">' : '<span class="pu-th"></span>') + '<div><div class="pu-brand">' + esc(p.brand) + '</div><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>' + (p.is_new && data.report.checks.previous_at ? '<span class="pu-tag t-new" title="Not in the report before">New</span>' : '') + (p.variable ? '<div class="pu-small">Has options</div>' : '') + '</div></div></td>'
-      + '<td><b>' + esc(aed(p.selling)) + '</b>' + (p.sale_price && p.price && p.sale_price < p.price ? '<span class="pu-strike">' + esc(aed(p.price)) + '</span>' : '') + '<div class="pu-small">' + (p.stock_status === 'instock' ? 'In stock' : (p.stock_status === 'outofstock' ? 'Out of stock' : 'On backorder')) + '</div></td>'
+    return '<tr class="pu-r ' + (cs.length ? 'chg ' : '') + (sel[p.id] ? 'sel' : '') + '"' + (edge ? ' style="--edge:' + edge + '"' : '') + '>'
+      + '<td class="pu-x">' + (data.can_manage ? '<input type="checkbox" class="pu-cb" data-pu-sel="' + p.id + '" aria-label="Select ' + esc(p.name) + '"' + (sel[p.id] ? ' checked' : '') + '>' : '') + '</td>'
+      + '<td class="pu-pn"><div class="pu-prod">' + (p.thumb ? '<img class="pu-th" src="' + esc(p.thumb) + '" alt="" width="52" height="52" loading="lazy">' : '<span class="pu-th"></span>') + '<div><div class="pu-brand">' + esc(p.brand) + '</div><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>' + (p.is_new && data.report.checks.previous_at ? '<span class="pu-tag t-new" title="Not in the report before">New</span>' : '') + (p.variable ? '<div class="pu-small">Has options</div>' : '') + '</div></div></td>'
+      + '<td class="pu-yp"><span class="pu-mo">You sell</span><b>' + esc(aed(p.selling)) + '</b>' + (p.sale_price && p.price && p.sale_price < p.price ? '<span class="pu-strike">' + esc(aed(p.price)) + '</span>' : '') + '<div class="pu-small">' + (p.stock_status === 'instock' ? 'In stock' : (p.stock_status === 'outofstock' ? 'Out of stock' : 'On backorder')) + '</div></td>'
       + cells
-      + '<td>' + (b ? '<b>' + esc(aed(b.price)) + '</b><div class="pu-small">' + esc(plat(b.k)) + '</div>' : '—') + '</td>'
-      + '<td class="pu-mg">' + marginHtml(p, b, m, mk) + '</td>'
-      + '<td>' + (cs.length ? cs.map(function (c) { return '<span class="pu-tag ' + CH[c.type][1] + '">' + CH[c.type][0] + ' · ' + esc(plat(c.platform)) + '</span>'; }).join('<br>') : '<span class="pu-small">' + (data.report.checks.previous_at ? 'No change' : 'First check') + '</span>')
-      + (data.can_manage ? '<div class="pu-ca" style="margin-top:6px"><button type="button" class="pu-btn sm" data-pu-edit="' + p.id + '">Edit price</button>' + (p.stock_status !== 'outofstock' ? '<button type="button" class="pu-btn sm warn" data-pu-oos="' + p.id + '">Out of stock</button>' : '') + '</div>' : '') + '</td></tr>';
+      + '<td class="pu-by"><span class="pu-mo">Buy at</span>' + (b ? '<b>' + esc(aed(b.price)) + '</b><div class="pu-small">' + esc(plat(b.k)) + '</div>' : '<b>—</b>') + '</td>'
+      + '<td class="pu-mg"><span class="pu-mo">Margin</span>' + marginHtml(p, b, m, mk) + '</td>'
+      + '<td class="pu-cg' + (cs.length ? '' : ' nc') + '">' + (cs.length ? cs.map(function (c) { return '<span class="pu-tag ' + CH[c.type][1] + '">' + CH[c.type][0] + ' · ' + esc(plat(c.platform)) + '</span>'; }).join('<br class="pu-dt">') : '<span class="pu-small">' + (data.report.checks.previous_at ? 'No change' : 'First check') + '</span>')
+      + (data.can_manage ? '<div class="pu-ca pu-ra">' + ibtn('', 'data-pu-edit="' + p.id + '"', 'edit', 'Edit price') + (p.stock_status !== 'outofstock' ? ibtn(' warn', 'data-pu-oos="' + p.id + '"', 'oos', 'Out of stock') : '') + '</div>' : '') + '</td></tr>';
   }
   /* our price and the margin in one place, with the margin's move since the report before (16 Dec 2026) */
   function marginHtml(p, b, m, mk) {
-    var ours = p.selling ? '<div class="pu-small">You sell ' + esc(aed(p.selling)) + '</div>' : '';
+    var ours = p.selling ? '<div class="pu-small pu-ys">You sell ' + esc(aed(p.selling)) + '</div>' : '';
     if (m === null) return '<span class="pu-tag t-none">Not found</span>' + ours;
     var pb = rowPrevBest(p), mv = '';
     if (data.report.checks.previous_at && pb !== null) {
@@ -334,9 +409,10 @@
   }
   function cellHtml(p, k, isBest) {
     var c = p.platforms[k] || { state: 'none' }, out = '';
-    var open = c.link ? '<a href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer" title="Open on ' + esc(plat(k)) + '">Open ↗</a>' : '';
-    var edit = data.can_manage ? '<button type="button" class="pu-btn sm" data-pu-link="' + p.id + ':' + k + '">' + (c.link ? 'Change' : '+ Link') + '</button>' : '';
-    if (c.state === 'none') return '<td class="pu-c"><span class="why">— no link yet</span><div class="pu-ca">' + edit + '</div></td>';
+    var open = c.link ? '<a href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer" title="Open on ' + esc(plat(k)) + '" aria-label="Open on ' + esc(plat(k)) + '">' + ic('open') + '<span class="bl">Open</span></a>' : '';
+    var edit = data.can_manage ? ibtn('', 'data-pu-link="' + p.id + ':' + k + '"', c.link ? 'edit' : 'link', c.link ? 'Change' : 'Add link') : '';
+    var pn = plat(k), pl = '<span class="pu-pl" title="' + esc(pn) + '">' + esc(pn.length > 9 ? pn.split(/\s+/).map(function (w) { return w.charAt(0); }).join('') : pn) + '</span>';
+    if (c.state === 'none') return '<td class="pu-c e">' + pl + '<span class="why">— no link yet</span><div class="pu-ca">' + edit + '</div></td>';
     if (c.state === 'pending') out = '<span class="why">Pending: not read yet</span>';
     else if (c.state === 'error') out = '<span class="why">Could not read the page this time</span>';
     else if (c.state === 'unlisted') out = '<span class="why">— not listed</span>';
@@ -353,10 +429,11 @@
     var sure = '';
     if (c.confirmed === false) {
       out += '<span class="pu-tag t-sug">Suggested match</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '');
-      sure = data.can_manage && c.link ? '<button type="button" class="pu-btn sm" data-pu-confirm="' + p.id + ':' + k + '">Confirm</button><button type="button" class="pu-btn sm warn" data-pu-wrong="' + p.id + ':' + k + '">Wrong match</button>' : '';
+      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Confirm') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match') : '';
     }
     /* every action on one short row: Confirm · Wrong match · Open ↗ · Change (16 Dec 2026, "reduce the rows height") */
-    return '<td class="pu-c' + (isBest ? ' best' : '') + '">' + out + '<div class="pu-ca">' + sure + open + edit + '</div></td>';
+    var empty = c.state === 'unlisted' && c.confirmed !== false;
+    return '<td class="pu-c' + (isBest ? ' best' : '') + (empty ? ' e' : '') + (c.confirmed === false ? ' s' : '') + '">' + pl + out + '<div class="pu-ca">' + sure + open + edit + '</div></td>';
   }
   function bulkBar(nsel) {
     var priced = bulk.op === 'increase' || bulk.op === 'decrease', L = data.limits;
@@ -536,6 +613,7 @@
     var t = e.target; if (!t.closest) return;
     var dash = t.closest('[data-pu-dash]'); if (dash) { window.go(dash.getAttribute('data-pu-dash')); return; }
     if (!t.closest('[data-pu]') || t.closest('[data-pu-dlg]')) return;
+    if (t.closest('[data-pu-fsum]')) { fOpen = !t.closest('details').open; return; }
     var g = t.closest('[data-pu-go]'); if (g) { if (g.hasAttribute('data-pu-only')) f.chg = 'changed'; window.go(g.getAttribute('data-pu-go')); return; }
     if (t.closest('[data-pu-run]')) { run(null); return; }
     var fb = t.closest('[data-pu-f]'); if (fb) { f[fb.getAttribute('data-pu-f')] = fb.getAttribute('data-v'); render(); return; }
