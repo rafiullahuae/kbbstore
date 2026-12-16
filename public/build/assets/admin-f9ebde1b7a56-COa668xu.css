@@ -167,6 +167,7 @@
 [data-pu] .pu-cb{width:18px;height:18px;accent-color:var(--pu-green)}
 [data-pu] .pu-bulk{margin-top:12px;background:var(--pu-card);border:2px solid var(--ink,#14171c);border-radius:14px;box-shadow:0 6px 20px rgba(16,24,40,.10);padding:12px 14px;text-align:left;white-space:normal;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 [data-pu] .pu-bulk input{width:92px}
+[data-pu] .pu-bulk{position:relative;padding-right:54px}[data-pu] .pu-bulk>.pu-close{position:absolute;top:10px;right:10px;width:36px;height:36px;display:grid;place-items:center;border:1px solid #f3c4c6;border-radius:999px;background:var(--pu-redbg);color:var(--pu-red);cursor:pointer;padding:0}[data-pu] .pu-bulk>.pu-close:hover{background:var(--pu-red);color:#fff}[data-pu] .pu-bulk>.pu-close svg{width:18px;height:18px}
 /* While the edit panel is open, everything but the product(s) being edited and the panel fades and blurs a little
    (16 Dec 2026). Pure CSS (:has), no script; a faded row comes back on hover, so ticking another one still works. A
    browser without :has() simply shows no fade. */

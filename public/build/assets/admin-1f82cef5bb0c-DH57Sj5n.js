@@ -324,7 +324,8 @@
     } else {
       mid = '<select data-pu-b="sop" aria-label="Stock"><option value="out_of_stock"' + (bulk.sop === 'out_of_stock' ? ' selected' : '') + '>Mark out of stock</option><option value="in_stock"' + (bulk.sop === 'in_stock' ? ' selected' : '') + '>Mark in stock</option></select>';
     }
-    return '<div class="pu-bulk' + (k === 'manual' ? ' m' : '') + '" data-pu-bulk><b>' + nsel + ' selected</b>' + kinds + mid
+    /* the red ✕ closes the box without saving anything (16 Dec 2026) -- the same as Clear */
+    return '<div class="pu-bulk' + (k === 'manual' ? ' m' : '') + '" data-pu-bulk><button type="button" class="pu-close" data-pu-clear title="Close without saving" aria-label="Close without saving">' + ic('no') + '</button><b>' + nsel + ' selected</b>' + kinds + mid
       + '<button type="button" class="pu-btn pri" data-pu-apply' + (busy ? ' disabled' : '') + '>' + (busy ? 'Applying…' : (k === 'manual' ? 'Save prices' : 'Apply')) + '</button><button type="button" class="pu-btn" data-pu-clear>Clear</button>'
       + '<span class="pu-small">Through the product editor\'s own save · up to ' + L.rows + ' products · Undo afterwards</span></div>';
   }
@@ -504,7 +505,7 @@
     var kd = t.closest('[data-pu-kind]'); if (kd) { bulk.kind = kd.getAttribute('data-pu-kind'); render(); return; }
     var oo = t.closest('[data-pu-oos]'); if (oo) { if (window.confirm('Mark this product out of stock on the shop?')) act({ op: 'out_of_stock', ids: [+oo.getAttribute('data-pu-oos')] }); return; }
     var md = t.closest('[data-pu-mode]'); if (md) { bulk.mode = md.getAttribute('data-pu-mode'); render(); return; }
-    if (t.closest('[data-pu-clear]')) { sel = {}; render(); return; }
+    if (t.closest('[data-pu-clear]')) { sel = {}; typed = {}; render(); return; }
     if (t.closest('[data-pu-apply]')) {
       var ids = Object.keys(sel).map(Number), n = ids.length + ' product' + (ids.length === 1 ? '' : 's');
       if (bulk.kind === 'manual') {
@@ -528,6 +529,10 @@
     if (t.closest('[data-pu-secret]')) { if (!window.confirm('Make a new key? The Mac runner stops working until you paste the new key into it.')) return; api('/runner-secret', {}).then(function (r) { secretShown = r.secret; data.settings.has_secret = true; banner = { kind: 'info', text: r.message }; render(); }, function (er) { banner = { text: why(er, 'No key was made.') }; render(); }); return; }
     var rm = t.closest('[data-pu-rm]'); if (rm) { var x = rm.getAttribute('data-pu-rm').split(':'); if (window.confirm('Stop checking this ' + x[0] + '? Its products drop out of the list unless another watched brand or category holds them.')) scopeChange([], [{ kind: x[0], id: +x[1] }]); return; }
     var ad = t.closest('[data-pu-add]'); if (ad) { var y = ad.getAttribute('data-pu-add').split(':'); scopeChange([{ kind: y[0], id: +y[1] }], []); return; }
+  });
+  /* Esc closes the edit box too, without saving */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.querySelector('[data-pu] [data-pu-bulk]') && !document.querySelector('[data-pu-dlg]')) { sel = {}; typed = {}; render(); }
   });
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t.closest || !t.closest('[data-pu]')) return;
