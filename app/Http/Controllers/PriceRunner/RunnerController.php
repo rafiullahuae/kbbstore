@@ -65,13 +65,15 @@ final class RunnerController extends Controller
         $ids = Scope::productIds();
         $links = DB::table('price_watch_links')->whereIn('product_id', $ids ?: [0])->whereIn('platform', Platforms::runnerKeys())
             ->orderBy('product_id')->get(['product_id', 'platform', 'url']);
+        $search = $this->searchList($ids, $links);
         $now = now();
-        $id = DB::table('price_watch_checks')->insertGetId(['trigger' => 'runner', 'status' => 'running', 'total' => count($links),
+        // every search and every page read is one step of the progress bar
+        $id = DB::table('price_watch_checks')->insertGetId(['trigger' => 'runner', 'status' => 'running', 'total' => count($links) + count($search),
             'processed' => 0, 'started_at' => $now, 'heartbeat_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
 
         return response()->json(['check' => $id, 'links' => $links->map(fn ($l) => [
             'product' => (int) $l->product_id, 'platform' => (string) $l->platform, 'url' => Scanners::safeLink((string) $l->platform, (string) $l->url),
-        ])->filter(fn ($l) => $l['url'] !== null)->values(), 'search' => $this->searchList($ids, $links)]);
+        ])->filter(fn ($l) => $l['url'] !== null)->values(), 'search' => $search]);
     }
 
     /**
@@ -84,6 +86,12 @@ final class RunnerController extends Controller
     private function searchList(array $ids, \Illuminate\Support\Collection $links): array
     {
         $have = $links->mapWithKeys(fn ($l) => [$l->product_id.'|'.$l->platform => true])->all();
+        // When each was last searched: in the database, because applying an update clears the cache -- and with it
+        // this memory, which sent the Mac through all 45 unmatched searches again on 15 Dec.
+        $searched = [];
+        foreach (DB::table('price_watch_searches')->whereIn('product_id', $ids ?: [0])->where('searched_at', '>', now()->subDays(self::SEARCH_AGAIN_DAYS))->get(['product_id', 'platform']) as $x) {
+            $searched[$x->product_id.'|'.$x->platform] = true;
+        }
         $products = DB::table('products')->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
             ->whereIn('products.id', $ids ?: [0])->orderBy('products.id')->get(['products.id', 'products.name', 'brands.name as brand']);
         $out = [];
@@ -92,7 +100,7 @@ final class RunnerController extends Controller
                 if (count($out) >= self::MAX_SEARCH * 2) {
                     break 2;
                 }
-                if (isset($have[$p->id.'|'.$k]) || trim((string) $p->brand) === '' || Cache::has(self::searchedKey($k, (int) $p->id))) {
+                if (isset($have[$p->id.'|'.$k]) || trim((string) $p->brand) === '' || isset($searched[$p->id.'|'.$k])) {
                     continue;
                 }
                 $out[] = ['product' => (int) $p->id, 'platform' => $k, 'query' => Scanners::searchQuery((string) $p->brand, (string) $p->name)];
@@ -100,11 +108,6 @@ final class RunnerController extends Controller
         }
 
         return $out;
-    }
-
-    public static function searchedKey(string $platform, int $product): string
-    {
-        return 'price-watch:searched:'.$platform.':'.$product;
     }
 
     /**
@@ -139,7 +142,8 @@ final class RunnerController extends Controller
         $new = [];
         foreach ($rows as $row) {
             $p = $products[$row['product']] ?? null;
-            Cache::put(self::searchedKey($row['platform'], $row['product']), true, now()->addDays(self::SEARCH_AGAIN_DAYS));
+            DB::table('price_watch_searches')->upsert([['product_id' => $row['product'], 'platform' => $row['platform'], 'searched_at' => now()]],
+                ['product_id', 'platform'], ['searched_at']);
             if ($p === null) {
                 continue;
             }
@@ -154,11 +158,8 @@ final class RunnerController extends Controller
                 $new[] = ['product' => $row['product'], 'platform' => $row['platform'], 'url' => $pick['url']];
             }
         }
-        if ($new !== []) {
-            DB::table('price_watch_checks')->where('id', $check->id)->increment('total', count($new), ['heartbeat_at' => now(), 'updated_at' => now()]);
-        } else {
-            DB::table('price_watch_checks')->where('id', $check->id)->update(['heartbeat_at' => now(), 'updated_at' => now()]);
-        }
+        DB::table('price_watch_checks')->where('id', $check->id)->update(['total' => DB::raw('total + '.count($new)),
+            'processed' => DB::raw('processed + '.count($rows)), 'heartbeat_at' => now(), 'updated_at' => now()]);
 
         return response()->json(['ok' => true, 'links' => $new]);
     }
@@ -185,8 +186,9 @@ final class RunnerController extends Controller
         foreach ($clean as $c) {
             CheckRunner::record((int) $check->id, $c['product'], $c['platform'], $c['obs']);
         }
-        $n = DB::table('price_watch_observations')->where('check_id', $check->id)->count();
-        DB::table('price_watch_checks')->where('id', $check->id)->update(['processed' => min((int) $check->total, $n), 'heartbeat_at' => now(), 'updated_at' => now()]);
+        // searches already counted in suggest; each page read adds one, never past the total
+        DB::table('price_watch_checks')->where('id', $check->id)->update(['processed' => min((int) $check->total, (int) $check->processed + count($clean)),
+            'heartbeat_at' => now(), 'updated_at' => now()]);
 
         return response()->json(['ok' => true, 'stored' => count($clean)]);
     }

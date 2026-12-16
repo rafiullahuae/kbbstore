@@ -27,7 +27,7 @@
 [data-pu] .pu-btn[disabled],[data-pu] .pu-btn[aria-disabled=true]{background:#e5e7eb;border-color:#e5e7eb;color:#8a929c;cursor:not-allowed}
 [data-pu] .pu-msg{font-size:13px;padding:10px 12px;border-radius:10px;margin:0 0 12px}
 [data-pu] .pu-msg.ok{background:var(--pu-greenbg);color:#0b6e3a}[data-pu] .pu-msg.err{background:var(--pu-redbg);color:var(--pu-red)}[data-pu] .pu-msg.info{background:var(--pu-bluebg);color:var(--pu-blue)}
-[data-pu] .pu-prog{display:grid;gap:8px}[data-pu] .pu-mac{margin-top:4px}[data-pu] .pu-mac.on{color:var(--pu-green)}[data-pu] .pu-mac.off{color:var(--pu-amber)}
+[data-pu] .pu-prog{display:grid;gap:8px}[data-pu] .pu-mac{margin-top:4px}[data-pu] .pu-mac.on{color:var(--pu-green)}[data-pu] .pu-mac.off{color:var(--pu-amber)}[data-pu] .pu-mac-run{display:grid;gap:6px;margin-top:8px}
 [data-pu] .pu-bar{height:10px;border-radius:99px;background:var(--pu-bg);overflow:hidden;border:1px solid var(--pu-line)}
 [data-pu] .pu-bar>i{display:block;height:100%;width:calc(var(--p,0) * 1%);background:var(--pu-green);border-radius:99px;transition:width .4s}
 [data-pu] .pu-pct{font-size:22px;font-weight:800}
@@ -176,8 +176,9 @@
     var m = data.report.checks.mac, r = data.report.checks.runner;
     if (!m || !m.key) return '<div class="pu-small pu-mac">Noon &amp; Amazon: your Mac is not set up yet (Prices Updates → Settings → Mac runner).</div>';
     var seen = m.seen_at ? 'last seen ' + esc(when(m.seen_at)) : 'not seen yet';
-    if (macBusy()) return '<div class="pu-small pu-mac on">Noon &amp; Amazon: your Mac is working now'
-      + (r.total ? ' — ' + (r.processed | 0) + ' of ' + (r.total | 0) + ' pages read' : ' — searching for your products') + '.</div>';
+    if (macBusy()) return '<div class="pu-mac-run" role="status" aria-live="polite"><div class="pu-between"><span class="pu-small pu-mac on">Noon &amp; Amazon: your Mac is working now'
+      + (r.total ? ' — ' + (r.processed | 0) + ' of ' + (r.total | 0) + ' pages read' : ' — searching for your products') + '.</span><span class="pu-pct">' + (r.percent | 0) + '%</span></div>'
+      + '<div class="pu-bar" role="progressbar" aria-label="Your Mac: Noon and Amazon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (r.percent | 0) + '"><i style="--p:' + (r.percent | 0) + '"></i></div></div>';
     if (m.waiting) return m.online
       ? '<div class="pu-small pu-mac on">Noon &amp; Amazon: your Mac starts within a minute.</div>'
       : '<div class="pu-small pu-mac off">Noon &amp; Amazon: waiting for your Mac (' + seen + '). It starts as soon as the Mac is open and online.</div>';

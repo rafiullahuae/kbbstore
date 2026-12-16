@@ -822,3 +822,29 @@ it('refuses an unsigned or replayed "wanted" question', function () {
     $this->call('POST', '/price-runner/v1/wanted', [], [], [], pxwServer($h), $body)->assertOk();
     expect($this->call('POST', '/price-runner/v1/wanted', [], [], [], pxwServer($h), $body)->status())->toBe(401);
 });
+
+it('remembers what the Mac searched across an update\'s cache clear, and counts searches in the progress', function () {
+    // 16 Dec: applying 2.60.704 / .705 ran cache:clear, the "already searched" memory lived in the cache, and the Mac
+    // searched all 45 unmatched products again (11 minutes instead of 5). MUTATION: keep the memory in the cache and
+    // the second start lists both searches again.
+    $secret = PriceWatchSettings::make()->rotateSecret();
+    $b = pxwBrand('Abib');
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b, ['name' => 'Abib Heartleaf Essence Calming Pump']);
+    $body = '{}';
+    $s1 = $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body)), $body)->assertOk()->json();
+    expect($s1['search'])->toHaveCount(2)
+        ->and((int) DB::table('price_watch_checks')->where('id', $s1['check'])->value('total'))->toBe(2);
+    $sug = json_encode(['check' => $s1['check'], 'suggestions' => [
+        ['product' => $p->id, 'platform' => 'noon', 'candidates' => []], ['product' => $p->id, 'platform' => 'amazon', 'candidates' => []]]]);
+    $this->call('POST', '/price-runner/v1/suggest', [], [], [], pxwServer(pxwSign($secret, 'suggest', $sug)), $sug)->assertOk();
+    expect((int) DB::table('price_watch_checks')->where('id', $s1['check'])->value('processed'))->toBe(2);
+
+    \Illuminate\Support\Facades\Cache::flush();
+    $s2 = $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body)), $body)->assertOk()->json();
+    expect($s2['search'])->toBe([]);
+
+    $this->travel(7)->days();
+    $s3 = $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body)), $body)->assertOk()->json();
+    expect($s3['search'])->toHaveCount(2);
+});

@@ -17,7 +17,6 @@ use App\Services\PriceWatch\Scope;
 use App\Support\AdminRoles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -132,7 +131,7 @@ final class PricesUpdatesApiController extends Controller
                         'external_id' => (string) $old->external_id, 'created_at' => now()]);
                 }
                 DB::table('price_watch_observations')->where('product_id', $product)->where('platform', $platform)->where('url', $old->url)->delete();
-                Cache::forget(\App\Http\Controllers\PriceRunner\RunnerController::searchedKey($platform, $product));
+                DB::table('price_watch_searches')->where('product_id', $product)->where('platform', $platform)->delete();
             }
 
             return response()->json(['ok' => true]);

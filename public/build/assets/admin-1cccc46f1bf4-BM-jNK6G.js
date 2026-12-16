@@ -70,8 +70,9 @@
     var m = data.report.checks.mac, r = data.report.checks.runner;
     if (!m || !m.key) return '<div class="pu-small pu-mac">Noon &amp; Amazon: your Mac is not set up yet (Prices Updates → Settings → Mac runner).</div>';
     var seen = m.seen_at ? 'last seen ' + esc(when(m.seen_at)) : 'not seen yet';
-    if (macBusy()) return '<div class="pu-small pu-mac on">Noon &amp; Amazon: your Mac is working now'
-      + (r.total ? ' — ' + (r.processed | 0) + ' of ' + (r.total | 0) + ' pages read' : ' — searching for your products') + '.</div>';
+    if (macBusy()) return '<div class="pu-mac-run" role="status" aria-live="polite"><div class="pu-between"><span class="pu-small pu-mac on">Noon &amp; Amazon: your Mac is working now'
+      + (r.total ? ' — ' + (r.processed | 0) + ' of ' + (r.total | 0) + ' pages read' : ' — searching for your products') + '.</span><span class="pu-pct">' + (r.percent | 0) + '%</span></div>'
+      + '<div class="pu-bar" role="progressbar" aria-label="Your Mac: Noon and Amazon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (r.percent | 0) + '"><i style="--p:' + (r.percent | 0) + '"></i></div></div>';
     if (m.waiting) return m.online
       ? '<div class="pu-small pu-mac on">Noon &amp; Amazon: your Mac starts within a minute.</div>'
       : '<div class="pu-small pu-mac off">Noon &amp; Amazon: waiting for your Mac (' + seen + '). It starts as soon as the Mac is open and online.</div>';

@@ -9,7 +9,7 @@
 //   POST <shop>/price-runner/v1/start    -> { check, links: [{ product, platform, url }], search: [{ product, platform, query }] }
 //   POST <shop>/price-runner/v1/suggest  <- what each search's results page listed; the SHOP picks the match (stored
 //                                           unconfirmed) and answers with the new pages to read in this run
-//   POST <shop>/price-runner/v1/results  <- up to 25 rows at a time
+//   POST <shop>/price-runner/v1/results  <- 5 rows at a time
 //   POST <shop>/price-runner/v1/finish   -> the shop compares with the last report and emails the changes
 //
 // Every request carries X-KBB-Timestamp, X-KBB-Nonce and X-KBB-Signature = hex HMAC-SHA256(key,
@@ -30,7 +30,7 @@ import { chromium } from 'playwright-core';
 
 const HOME = join(homedir(), '.kbb-price-runner');
 const CONFIG = join(HOME, 'config.json');
-const BATCH = 25;
+const BATCH = 5; // sent every 5 searches / pages, so the shop's progress bar moves while the Mac works
 const LOCK = join(HOME, 'run.lock');
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -203,12 +203,21 @@ async function main() {
   const todo = (start.search || []).filter((s) => s && (s.platform === 'noon' || s.platform === 'amazon') && typeof s.query === 'string');
   console.log(new Date().toISOString(), 'check', start.check, '-', links.length, 'pages to read,', todo.length, 'searches');
 
-  // The owner's own Chrome, a profile of its own, a real window placed far off-screen.
+  // The owner's own Chrome, a profile of its own, a real window -- minimised to the Dock the moment it opens. Hidden
+  // (headless) Chrome is not an option: Amazon answers it with a "continue shopping" page instead of the product
+  // (measured 16 Dec). Minimised reads exactly like a window on screen, and the three flags keep Chrome from slowing
+  // a minimised page down.
   const ctx = await chromium.launchPersistentContext(join(HOME, 'profile'), {
     channel: 'chrome', headless: false, viewport: { width: 1280, height: 900 }, locale: 'en-AE', timezoneId: 'Asia/Dubai',
-    args: ['--window-position=-2400,-2400', '--window-size=1280,900', '--no-first-run', '--no-default-browser-check'],
+    args: ['--window-position=-2400,-2400', '--window-size=1280,900', '--no-first-run', '--no-default-browser-check',
+      '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
   });
   const page = ctx.pages()[0] || await ctx.newPage();
+  try {
+    const cdp = await ctx.newCDPSession(page);
+    const { windowId } = await cdp.send('Browser.getWindowForTarget');
+    await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'minimized' } });
+  } catch (e) { console.log('could not minimise the window:', clip(e.message, 100)); }
   let buf = [], done = 0;
   try {
     // Amazon answers a cold deep link with its "Sorry" page; a visit to the home page first sets it up.
