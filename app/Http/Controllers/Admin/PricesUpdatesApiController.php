@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminUser;
 use App\Services\PriceWatch\CheckRunner;
+use App\Services\PriceWatch\Learning;
 use App\Services\PriceWatch\Mailer;
 use App\Services\PriceWatch\Platforms;
 use App\Services\PriceWatch\PriceActions;
@@ -123,6 +124,9 @@ final class PricesUpdatesApiController extends Controller
         if ($r->boolean('remove') || $r->boolean('wrong')) {
             $old = DB::table('price_watch_links')->where('product_id', $product)->where('platform', $platform)->first();
             DB::table('price_watch_links')->where('product_id', $product)->where('platform', $platform)->delete();
+            if ($old !== null && $r->boolean('wrong') && (! $old->confirmed || ($old->learned ?? false))) {
+                Learning::decided($platform, false);   // a page the system picked was wrong: the site loses trust
+            }
             if ($old !== null && $r->boolean('wrong')) {
                 // "Wrong match": never suggest this page for this product again, and drop what was read from it so
                 // its price and stock stop showing. The product is searched again on the next check.
@@ -145,8 +149,12 @@ final class PricesUpdatesApiController extends Controller
         if ($ext === null) {
             return response()->json(['ok' => false, 'message' => 'That is not a product page on '.Platforms::ALL[$platform]['label'].'.'], 422);
         }
+        $old = DB::table('price_watch_links')->where('product_id', $product)->where('platform', $platform)->first();
+        if ($old !== null && (string) $old->external_id === $ext && (! $old->confirmed || ($old->learned ?? false))) {
+            Learning::decided($platform, true);   // the owner confirmed a page the system picked: the site earns trust
+        }
         DB::table('price_watch_links')->updateOrInsert(['product_id' => $product, 'platform' => $platform],
-            ['url' => $safe, 'external_id' => $ext, 'title' => null, 'confirmed' => true, 'updated_at' => now(), 'created_at' => now()]);
+            ['url' => $safe, 'external_id' => $ext, 'title' => null, 'confirmed' => true, 'learned' => false, 'misses' => 0, 'updated_at' => now(), 'created_at' => now()]);
 
         return response()->json(['ok' => true]);
     }
@@ -167,7 +175,7 @@ final class PricesUpdatesApiController extends Controller
 
     public function actions(Request $r): JsonResponse
     {
-        $res = PriceActions::apply($r->only(['op', 'mode', 'value', 'target', 'rounding', 'ids']), $this->admin(), 'admin');
+        $res = PriceActions::apply($r->only(['op', 'mode', 'value', 'target', 'rounding', 'ids', 'prices']), $this->admin(), 'admin');
 
         return response()->json($res, $res['ok'] || isset($res['skipped']) ? 200 : 422);
     }

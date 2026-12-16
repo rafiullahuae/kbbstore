@@ -188,6 +188,14 @@ final class CheckRunner
             $products = DB::table('products')->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
                 ->whereIn('products.id', $ids ?: [0])->get(['products.id', 'products.name', 'products.description', 'products.short_description', 'brands.name as brand'])->keyBy('id');
             $rejected = Scanners::rejected($ids);
+            // the same search memory as the Mac's: a product that matched nothing is not searched again until it is due
+            $searchRows = DB::table('price_watch_searches')->whereIn('product_id', $ids ?: [0])->whereIn('platform', $servers)->get(['product_id', 'platform', 'searched_at', 'misses']);
+            $waiting = Learning::waiting($searchRows);
+            $misses = [];
+            foreach ($searchRows as $x) {
+                $misses[$x->product_id.'|'.$x->platform] = (int) $x->misses;
+            }
+            $trust = Learning::summary();
 
             foreach (array_values($ids) as $i => $pid) {
                 foreach ($servers as $k) {
@@ -196,13 +204,18 @@ final class CheckRunner
                     }
                     DB::table('price_watch_checks')->where('id', $id)->update(['current_platform' => $k, 'heartbeat_at' => now()]);
                     $link = $links[$pid][$k] ?? null;
-                    if ($link === null && ($p = $products[$pid] ?? null) !== null) {
-                        $found = Scanners::discover($k, (string) ($p->brand ?? ''), (string) $p->name,
-                            trim((string) $p->description.' '.(string) $p->short_description), $rejected[$pid.'|'.$k] ?? []);
+                    if ($link === null && ! isset($waiting[$pid.'|'.$k]) && ($p = $products[$pid] ?? null) !== null && trim((string) $p->brand) !== '') {
+                        $desc = trim((string) $p->description.' '.(string) $p->short_description);
+                        $tries = $misses[$pid.'|'.$k] ?? 0;
+                        $found = Scanners::discover($k, (string) $p->brand, (string) $p->name, $desc, $rejected[$pid.'|'.$k] ?? [],
+                            Learning::query((string) $p->brand, (string) $p->name, $tries));
                         self::pause();
+                        Learning::searched($pid, $k, $found !== null, $tries);
                         if ($found !== null) {
+                            $sure = Learning::confirmsItself($trust[$k]['trusted'] ?? false, (string) $p->brand, (string) $p->name, $desc, $found['title']);
                             DB::table('price_watch_links')->insertOrIgnore(['product_id' => $pid, 'platform' => $k, 'url' => $found['url'],
-                                'external_id' => $found['external_id'], 'title' => mb_substr($found['title'], 0, 200), 'confirmed' => false, 'created_at' => now(), 'updated_at' => now()]);
+                                'external_id' => $found['external_id'], 'title' => mb_substr($found['title'], 0, 200), 'confirmed' => $sure, 'learned' => $sure,
+                                'created_at' => now(), 'updated_at' => now()]);
                             $link = (object) ['url' => $found['url'], 'external_id' => $found['external_id']];
                         }
                     }
@@ -253,6 +266,9 @@ final class CheckRunner
                 'observed_at' => now(),
             ]
         );
+        // a page that keeps answering "gone" is dropped and searched for afresh (Learning::pageRead)
+        Learning::pageRead($productId, $platform, Scanners::safeLink($platform, isset($o['url']) ? (string) $o['url'] : null),
+            (bool) ($o['found'] ?? false), isset($o['error']) ? (string) $o['error'] : null);
     }
 
     private static function pause(): void

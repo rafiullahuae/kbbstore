@@ -131,6 +131,17 @@ final class Matcher
     }
 
     /**
+     * An exact match, the only kind the system may confirm by itself (Learning): every meaningful word on both sides
+     * (score 1.0), and our size is known -- score() has then already required the page to carry the same size.
+     *
+     * @param  array<string, mixed>  $ours  from product()
+     */
+    public static function sure(string $brand, array $ours, string $title): bool
+    {
+        return ($ours['vol'] !== [] || $ours['cnt'] !== []) && self::score($brand, $ours, $title) === 1.0;
+    }
+
+    /**
      * The meaningful words of $a that $b does not have, allowing for a word written apart on one side
      * ("heartleaf" / "heart leaf", "sunstick" / "sun stick").
      *

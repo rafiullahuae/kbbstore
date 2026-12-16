@@ -71,6 +71,10 @@
 [data-pu] .pu-i{flex:0 0 auto;display:block}[data-pu] .pu-ca .pu-btn.sm,[data-pu] .pu-ca a{gap:4px}[data-pu] .pu-ca .pu-btn.sm{display:inline-flex;align-items:center}
 [data-pu] .pu-btn.ok{color:var(--pu-green)}[data-pu] .pu-mo,[data-pu] .pu-pl{display:none}[data-pu] .pu-sa{display:inline-flex;align-items:center;gap:8px}
 [data-pu] .pu-flt>summary{display:none}
+[data-pu] .t-auto{background:var(--pu-bluebg);color:var(--pu-blue)}
+[data-pu] .pu-learn{margin-top:10px;padding-top:10px;border-top:1px dashed var(--pu-line)}
+[data-pu] .pu-lrn{display:inline-flex;gap:4px;align-items:center;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--pu-bg);border:1px solid var(--pu-line);color:var(--pu-soft)}
+[data-pu] .pu-lrn b{color:var(--ink,#14171c)}[data-pu] .pu-lrn.on{background:var(--pu-greenbg);border-color:#bfe5cc;color:#0b6e3a}
 /* ── computer and tablet: the table always fits its box, no sideways scroll; type, spacing and buttons shrink
    with the box (16 Dec 2026, the owner: "auto adjust the font size spacing etc. as per the screen size") ── */
 @media (min-width:701px){
@@ -144,7 +148,7 @@
 [data-pu] .pu-t tr.pu-r>td.pu-c>*{flex:0 0 100%}[data-pu] .pu-t tr.pu-r>td.pu-c>b,[data-pu] .pu-t tr.pu-r>td.pu-c>.pu-strike{flex:0 0 auto}
 [data-pu] .pu-t tr.pu-r>td.pu-c:not(.e):not(.s){grid-column:1/-1;position:relative;padding-right:84px;min-height:44px}[data-pu] .pu-t tr.pu-r>td.pu-c.s>.pu-pl,[data-pu] .pu-t tr.pu-r>td.pu-c:not(.e):not(.s)>.pu-pl{flex:0 0 auto;margin:0 2px 0 0;align-self:center}[data-pu] .pu-t tr.pu-r>td.pu-c:not(.e):not(.s)>.pu-ca{position:absolute;right:7px;top:50%;transform:translateY(-50%);margin:0;width:auto}
 [data-pu] .pu-t tr.pu-r>td.pu-c.best{border-color:#9ed8b2;background:var(--pu-greenbg)}
-[data-pu] .pu-t tr.pu-r>td.pu-c.s{grid-column:1/-1;border-color:#f1d29a;background:#fffaf0}
+[data-pu] .pu-t tr.pu-r>td.pu-c.s{grid-column:1/-1;border-color:#f1d29a;background:#fffaf0}[data-pu] .pu-t tr.pu-r>td.pu-c.s.l{border-color:#b9cff3;background:#f3f7ff}
 [data-pu] .pu-t tr.pu-r>td.pu-c.e{grid-column:span 3;flex-wrap:nowrap;justify-content:space-between;padding:5px 5px 5px 8px;background:none;border-style:dashed}
 [data-pu] .pu-t tr.pu-r>td.pu-c.e>*{flex:0 0 auto}[data-pu] .pu-t tr.pu-r>td.pu-c.e>.pu-pl{flex:1 1 auto;min-width:0}[data-pu] .pu-t tr.pu-r>td.pu-c.e{align-self:start;min-height:40px}[data-pu] .pu-t tr.pu-r>td.pu-c.e .why{display:none}[data-pu] .pu-t tr.pu-r>td.pu-c.e .pu-pl{margin:0;color:#8a929c;font-size:9.5px;letter-spacing:.02em}[data-pu] .pu-t tr.pu-r>td.pu-c.e{padding:4px 4px 4px 7px;gap:2px}
 [data-pu] .pu-pl{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--pu-soft);margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -163,6 +167,12 @@
 [data-pu] .pu-cb{width:18px;height:18px;accent-color:var(--pu-green)}
 [data-pu] .pu-bulk{position:sticky;bottom:0;z-index:6;margin-top:12px;background:var(--pu-card);border:1px solid var(--pu-line);border-radius:14px;box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 [data-pu] .pu-bulk input{width:92px}
+[data-pu] .pu-man{flex:1 1 100%;order:3;display:grid;gap:6px;max-height:42vh;overflow-y:auto;padding:2px}
+[data-pu] .pu-mr{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--pu-line);border-radius:10px}
+[data-pu] .pu-mn{flex:1 1 200px;min-width:0;font:600 13px/1.3 inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-pu] .pu-mr label{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 inherit;color:var(--pu-soft)}
+[data-pu] .pu-mr input{width:84px}
+[data-pu] .pu-bulk.m .pu-btn,[data-pu] .pu-bulk.m>.pu-small{order:4}
 [data-pu] .pu-seg{display:inline-flex;border:1px solid var(--pu-line);border-radius:10px;overflow:hidden}
 [data-pu] .pu-seg button{font:600 13px/1 inherit;border:0;background:var(--pu-card);color:inherit;padding:8px 12px;cursor:pointer;min-height:40px}
 [data-pu] .pu-seg button[aria-pressed=true]{background:var(--ink,#14171c);color:#fff}

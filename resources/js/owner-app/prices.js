@@ -2,7 +2,7 @@
 
    The console's Prices Updates → Supplier prices, phone first: brand and platform chips, a Changed chip, a card
    per product with its picture, the cheapest accepted buy price, the change since the last report (▲ / ▼), the
-   link to every site, and a bulk sheet (increase / decrease by % or AED, mark out of stock) with Undo.
+   link to every site, and a bulk sheet (type the regular and sale price, or increase / decrease by % or AED, or mark out of stock) with Undo.
 
    ONE RULE. Nothing here decides anything: the report is the server's (App\Services\PriceWatch\Report), every
    price change goes through the admin product editor's own save (PriceActions), and Start check takes the same
@@ -120,7 +120,7 @@ function card(p) {
     if (!c.link) return '<span class="pz-l x">' + esc(label(k)) + ' —</span>';
     const t = c.state === 'found' && c.price != null ? (c.buyable ? (c.price / 100).toFixed(c.price % 100 ? 2 : 0) : (c.in_stock === false ? 'out' : (c.eligible ? '—' : 'other seller'))) : (c.state === 'pending' ? 'pending' : 'not listed');
     // a suggested page is not yet trusted: it never sets the buy price and is labelled until it is confirmed
-    return '<a class="pz-l' + (c.confirmed === false ? ' sug' : '') + '" href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer"' + (c.match ? ' title="' + esc(c.match) + '"' : '') + '>' + esc(label(k)) + ' ' + esc(c.confirmed === false ? 'suggested, check' : t) + ' ↗</a>';
+    return '<a class="pz-l' + (c.confirmed === false ? ' sug' : '') + '" href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer"' + (c.match ? ' title="' + esc(c.match) + '"' : '') + '>' + esc(label(k)) + ' ' + esc(c.confirmed === false ? 'suggested, check' : (c.learned ? t + ' · auto-matched' : t)) + ' ↗</a>';
   }).join('');
   return '<article class="card pz-card' + (sel ? ' on' : '') + (cs.length ? ' pz-' + cs[0].type : '') + '">'
     + (can() ? '<label class="pz-cb"><input type="checkbox" data-psel="' + p.id + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '"></label>' : '')
@@ -170,25 +170,44 @@ export async function renderPrices(v) {
 
 /* ------------------------------------------------------------ actions */
 
+/* The sheet asks first: type the prices (the default, 16 Dec 2026), a formula, or stock. */
 function bulkSheet() {
   const ids = Object.keys(P.sel).map(Number), L = P.d.limits;
-  const st = { op: 'increase', mode: 'pct', target: 'selling', rounding: 'whole' };
+  const st = { kind: 'manual', op: 'increase', mode: 'pct', target: 'selling', rounding: 'whole' };
+  const fa = (f) => (f == null || f <= 0 ? '' : (f % 100 === 0 ? String(f / 100) : (f / 100).toFixed(2)));
+  const byId = {}; (P.d.products || []).forEach((p) => { byId[p.id] = p; });
+  const typed = {};
+  ids.forEach((id) => { const p = byId[id]; if (p && !p.variable) typed[id] = { regular: fa(p.price), sale: p.sale_price > 0 && p.sale_price < p.price ? fa(p.sale_price) : '' }; });
   const seg = (k, opts) => '<div class="chips pz-seg" role="group">' + opts.map((o) => '<button type="button" data-bs="' + k + '" data-v="' + o[0] + '"' + (st[k] === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
+  const manual = () => '<div class="pz-man">' + ids.map((id) => {
+    const p = byId[id]; if (!p) return '';
+    if (!typed[id]) return '<div class="pz-mr"><b>' + esc(p.name) + '</b><small>Has options: change each option in the product editor.</small></div>';
+    return '<div class="pz-mr"><b>' + esc(p.name) + '</b><div class="pz-mi"><label>Regular AED<input type="text" inputmode="decimal" data-bt="' + id + ':regular" value="' + esc(typed[id].regular) + '"></label>'
+      + '<label>Sale AED<input type="text" inputmode="decimal" data-bt="' + id + ':sale" value="' + esc(typed[id].sale) + '" placeholder="none"></label></div></div>';
+  }).join('') + '</div>';
   const body = () => '<div class="pz-sheet"><p class="pz-sh">' + ids.length + ' product' + (ids.length === 1 ? '' : 's') + '</p>'
-    + seg('op', [['increase', 'Increase'], ['decrease', 'Decrease'], ['out_of_stock', 'Out of stock']])
-    + (st.op === 'out_of_stock' ? '' : seg('mode', [['pct', '%'], ['aed', 'AED']])
+    + seg('kind', [['manual', 'Type prices'], ['formula', 'Formula'], ['stock', 'Out of stock']])
+    + (st.kind === 'manual' ? manual() : st.kind === 'stock' ? '' : seg('op', [['increase', 'Increase'], ['decrease', 'Decrease']]) + seg('mode', [['pct', '%'], ['aed', 'AED']])
       + '<input type="number" inputmode="decimal" min="0" step="0.5" max="' + (st.mode === 'pct' ? L.pct : L.aed) + '" data-bv placeholder="' + (st.mode === 'pct' ? 'e.g. 5' : 'e.g. 10') + '" aria-label="Amount">'
       + seg('target', [['selling', 'Selling price'], ['both', 'Regular + sale']]) + seg('rounding', [['whole', 'Whole AED'], ['nine', 'End in 9']]))
-    + '<button type="button" class="btn pri wide" data-bgo>Apply</button><small>Saved through the product editor. You can undo it afterwards.</small></div>';
+    + '<button type="button" class="btn pri wide" data-bgo>' + (st.kind === 'manual' ? 'Save prices' : 'Apply') + '</button><small>Saved through the product editor. You can undo it afterwards.</small></div>';
   sheet('Change prices', body(), (panel, close) => {
+    panel.addEventListener('input', (e) => { const t = e.target.closest('[data-bt]'); if (t) { const x = t.getAttribute('data-bt').split(':'); typed[x[0]][x[1]] = t.value; } });
     panel.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-bs]');
       if (b) { const keep = ($('[data-bv]', panel) || {}).value || ''; st[b.getAttribute('data-bs')] = b.getAttribute('data-v'); $('.pz-sheet', panel).outerHTML = body(); const v = $('[data-bv]', panel); if (v) v.value = keep; return; }
       if (!e.target.closest('[data-bgo]')) return;
+      if (st.kind === 'manual') {
+        if (!Object.keys(typed).length) { toast('Nothing to type a price for.', true); return; }
+        close();
+        await act({ op: 'set', prices: typed, ids });
+        return;
+      }
+      if (st.kind === 'stock') { close(); await act({ op: 'out_of_stock', ids }); return; }
       const v = parseFloat(($('[data-bv]', panel) || {}).value || '');
-      if (st.op !== 'out_of_stock' && !(v > 0)) { toast('Enter the amount first.', true); return; }
+      if (!(v > 0)) { toast('Enter the amount first.', true); return; }
       close();
-      await act(Object.assign({}, st, { value: v || 0, ids }));
+      await act({ op: st.op, mode: st.mode, target: st.target, rounding: st.rounding, value: v, ids });
     });
   });
 }

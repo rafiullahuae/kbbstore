@@ -31,7 +31,9 @@ final class PriceActions
 
     public const MAX_AED = 5000;
 
-    public const OPS = ['increase', 'decrease', 'out_of_stock', 'in_stock'];
+    /** 'set' is the manual edit (the default on both screens, 16 Dec 2026): the owner types each product's regular and
+     *  sale price himself. increase / decrease are the formula, kept as the second choice. */
+    public const OPS = ['set', 'increase', 'decrease', 'out_of_stock', 'in_stock'];
 
     /**
      * @param  array<string, mixed>  $in  op, mode (pct|aed), value, target (selling|both), rounding (whole|nine), ids
@@ -45,6 +47,7 @@ final class PriceActions
         $rounding = (string) ($in['rounding'] ?? 'whole');
         $ids = is_array($in['ids'] ?? null) ? array_values(array_unique(array_filter(array_map(fn ($v) => is_numeric($v) ? (int) $v : 0, $in['ids'])))) : [];
         $value = is_numeric($in['value'] ?? null) ? (float) $in['value'] : 0.0;
+        $typed = is_array($in['prices'] ?? null) ? $in['prices'] : [];
 
         if (! in_array($op, self::OPS, true) || ! in_array($mode, ['pct', 'aed'], true) || ! in_array($target, ['selling', 'both'], true)
             || ! in_array($rounding, ['whole', 'nine'], true)) {
@@ -75,7 +78,17 @@ final class PriceActions
                 continue;
             }
             $before = self::snapshot($p);
-            if ($priced) {
+            if ($op === 'set') {
+                $post = $p->type === 'variable' ? 'Has options: change each option\'s price in the product editor.' : self::typed($p, $typed[$id] ?? $typed[(string) $id] ?? null);
+                if (is_string($post)) {
+                    $skipped[] = ['id' => $id, 'name' => (string) $p->name, 'why' => $post];
+
+                    continue;
+                }
+                if ($post === []) {
+                    continue;   // typed exactly what it already was: nothing to save, nothing to log
+                }
+            } elseif ($priced) {
                 if ($p->type === 'variable') {
                     $skipped[] = ['id' => $id, 'name' => (string) $p->name, 'why' => 'Has options: change each option\'s price in the product editor.'];
 
@@ -158,6 +171,46 @@ final class PriceActions
             'stock_status' => (string) ($p->stock_status ?? '')];
     }
 
+    /**
+     * The manual edit: the regular and sale price exactly as typed, in AED. Only a field that differs from the shop's
+     * value is posted, so an untouched imported price in fils is never re-sent. An empty sale removes the sale.
+     *
+     * @param  mixed  $row  {regular, sale}
+     * @return array<string, string>|string
+     */
+    public static function typed(object $p, mixed $row): array|string
+    {
+        if (! is_array($row)) {
+            return 'No price was entered.';
+        }
+        $num = '/^\d{1,6}(\.\d{1,2})?$/';
+        $reg = trim((string) ($row['regular'] ?? ''));
+        $sale = trim((string) ($row['sale'] ?? ''));
+        if (! preg_match($num, $reg) || (float) $reg <= 0) {
+            return 'Enter the regular price as a number, like 120.';
+        }
+        if ($sale !== '' && (! preg_match($num, $sale) || (float) $sale <= 0)) {
+            return 'Enter the sale price as a number, like 99, or leave it empty for no sale.';
+        }
+        if ($sale !== '' && (float) $sale >= (float) $reg) {
+            return 'The sale price must be below the regular price.';
+        }
+        $regF = (int) round((float) $reg * 100);
+        $saleF = $sale === '' ? null : (int) round((float) $sale * 100);
+        $out = [];
+        if ($regF !== ($p->price === null ? null : (int) $p->price)) {
+            $out['price_aed'] = self::aed($regF);
+        }
+        $nowSale = $p->sale_price === null || (int) $p->sale_price <= 0 ? null : (int) $p->sale_price;
+        if ($saleF !== $nowSale) {
+            $out['sale_aed'] = self::aed($saleF);
+        } elseif (isset($out['price_aed']) && $saleF !== null) {
+            $out['sale_aed'] = self::aed($saleF);   // the editor checks the pair together
+        }
+
+        return $out;
+    }
+
     /** The editor fields to post, or a sentence why not. */
     public static function newPrices(object $p, string $op, string $mode, float $value, string $target, string $rounding): array|string
     {
@@ -224,6 +277,7 @@ final class PriceActions
         return match ($op) {
             'out_of_stock' => 'Marked out of stock',
             'in_stock' => 'Marked in stock',
+            'set' => 'Prices typed by hand',
             default => ucfirst($op).' '.($mode === 'pct' ? rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.').'%' : 'AED '.rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.'))
                 .($target === 'both' ? ' (regular and sale)' : ' (selling price)'),
         };

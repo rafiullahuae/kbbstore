@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Services\PriceWatch\CheckRunner;
 use App\Services\PriceWatch\FetchRefused;
+use App\Services\PriceWatch\Learning;
 use App\Services\PriceWatch\Mailer;
 use App\Services\PriceWatch\Platforms;
 use App\Services\PriceWatch\PriceActions;
@@ -29,6 +30,7 @@ use Illuminate\Support\Str;
 
 beforeEach(function () {
     CheckRunner::$pause = 0;
+    \App\Services\PriceWatch\Scanners::$retryPause = [0, 0];
     SafeFetcher::$resolver = fn (string $h) => ['93.184.216.34'];
     Http::preventStrayRequests();
     DB::table('price_watch_scope')->delete();
@@ -511,6 +513,47 @@ it('rounds to a price ending in 9 when asked, and marks out of stock with undo',
     expect(Product::find($p->id)->stock_status)->toBe('instock');
 });
 
+it('saves the regular and sale price exactly as typed by hand, the default way to change a price, with undo', function () {
+    // 16 Dec 2026: "by default price change i want manual to edit sale and regular price". MUTATION: drop the
+    // sale-below-regular check in typed() and the third product saves a sale above its price -- red.
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $a = pxwProduct($b, ['price' => 10000]);
+    $s = pxwProduct($b, ['price' => 12000, 'sale_price' => 9900]);
+    $bad = pxwProduct($b, ['price' => 5000]);
+    $same = pxwProduct($b, ['price' => 7000]);
+    $admin = pxwAdmin();
+    $r = PriceActions::apply(['op' => 'set', 'ids' => [$a->id, $s->id, $bad->id, $same->id], 'prices' => [
+        $a->id => ['regular' => '110', 'sale' => '95'],
+        $s->id => ['regular' => '120', 'sale' => ''],          // sale removed
+        $bad->id => ['regular' => '50', 'sale' => '60'],
+        $same->id => ['regular' => '70', 'sale' => ''],        // unchanged: nothing saved, nothing logged
+    ]], $admin);
+    expect($r['done'])->toBe(2)->and($r['skipped'])->toHaveCount(1)->and($r['skipped'][0]['why'])->toContain('below the regular');
+    expect((int) Product::find($a->id)->price)->toBe(11000)->and((int) Product::find($a->id)->sale_price)->toBe(9500)
+        ->and(Product::find($s->id)->sale_price)->toBeNull()->and((int) Product::find($bad->id)->price)->toBe(5000);
+    expect(PriceActions::apply(['op' => 'set', 'ids' => [$a->id], 'prices' => [$a->id => ['regular' => 'AED 9', 'sale' => '']]], $admin)['ok'])->toBeFalse()
+        ->and(PriceActions::apply(['op' => 'set', 'ids' => [$a->id], 'prices' => [$a->id => ['regular' => '0', 'sale' => '']]], $admin)['ok'])->toBeFalse();
+    PriceActions::undo($r['batch'], $admin);
+    expect((int) Product::find($a->id)->price)->toBe(10000)->and(Product::find($a->id)->sale_price)->toBeNull()
+        ->and((int) Product::find($s->id)->sale_price)->toBe(9900);
+
+    // the admin screen opens on "Type the prices"; the formula is the second choice
+    $v = file_get_contents(resource_path('views/admin/partials/prices-updates-screen.blade.php'));
+    expect($v)->toContain("var bulk = { kind: 'manual'")->and($v)->toContain("['manual', 'Type the prices'], ['formula', 'By formula']");
+    expect(file_get_contents(resource_path('js/owner-app/prices.js')))->toContain("const st = { kind: 'manual'");
+});
+
+it('tries a page the site was slow or busy on again before calling it unreadable', function () {
+    // 16 Dec 2026: an Aster eye patch showed "Could not read the page this time" while Aster answered it a moment
+    // later with AED 67.75 in stock. MUTATION: set $retryPause to [] and this is an error -- red.
+    Http::fake(['api.myaster.com/*' => Http::sequence()->push('', 503)->push([['sku' => '1065794', 'variants' => [['priceWithTax' => 67.75, 'ogPriceWithTax' => 135.5, 'deliveryPromise' => ['isOutOfStock' => false, 'availableStock' => 529]]]]])]);
+    $r = \App\Services\PriceWatch\Scanners::scan('aster', ['url' => 'https://www.myaster.com/en/online-pharmacy/p/abib-jericho-rose-jelly-collagen-eye-patches-pack-of-60s/1065794', 'external_id' => '1065794']);
+    expect($r['error'])->toBeNull()->and($r['price_fils'])->toBe(6775)->and($r['in_stock'])->toBeTrue();
+    // a final answer is not retried: a bad id never reaches the network
+    expect(\App\Services\PriceWatch\Scanners::scan('aster', ['url' => 'x', 'external_id' => 'abc'])['error'])->toBe('bad SKU');
+});
+
 it('skips variable products for a price change', function () {
     $b = pxwBrand();
     pxwWatch('brand', $b->id);
@@ -905,4 +948,99 @@ it('fits the computer table to its box with no sideways scroll, sizing type and 
         ->and($view)->toContain('@container (max-width:1000px){')
         // every clamp() has a plain value before it, so an older browser keeps a size
         ->and($desk)->toContain('font-size:12.5px;font-size:clamp(11px,1.15cqi,13px)');
+});
+
+/* ------------------------------------------------------------------ the system trains itself (16 Dec 2026) */
+
+it('learns trust per site from the owner\'s verdicts, and one wrong match takes it back', function () {
+    // The owner: "the system must train itself." Eight confirmed suggestions earn a site trust; the next Wrong match
+    // (1 of 9 = 11%, over the 5% line) withdraws it. MUTATION: drop the wrong-rate test in summary() and the site
+    // stays trusted after the wrong match -- red.
+    expect(Learning::summary()['noon']['trusted'])->toBeFalse();
+    for ($i = 0; $i < 7; $i++) {
+        Learning::decided('noon', true);
+    }
+    expect(Learning::summary()['noon']['trusted'])->toBeFalse();   // 7 is not enough
+    Learning::decided('noon', true);
+    expect(Learning::summary()['noon'])->toBe(['right' => 8, 'wrong' => 0, 'trusted' => true])
+        ->and(Learning::summary()['amazon']['trusted'])->toBeFalse();   // per site
+    Learning::decided('noon', false);
+    expect(Learning::summary()['noon']['trusted'])->toBeFalse();
+
+    // only the last 30 answers count, and only they are kept
+    for ($i = 0; $i < 40; $i++) {
+        Learning::decided('noon', true);
+    }
+    expect(DB::table('price_watch_decisions')->where('platform', 'noon')->count())->toBe(Learning::WINDOW)
+        ->and(Learning::summary()['noon'])->toBe(['right' => 30, 'wrong' => 0, 'trusted' => true]);
+});
+
+it('confirms only an exact match on a trusted site by itself, and records the owner\'s Confirm and Wrong match', function () {
+    // MUTATION: make Matcher::sure() ignore the size and the size-less suggestion below confirms itself -- red.
+    $secret = PriceWatchSettings::make()->rotateSecret();
+    $b = pxwBrand('Abib');
+    pxwWatch('brand', $b->id);
+    $exact = pxwProduct($b, ['name' => 'Abib Heartleaf Essence Calming Pump 50ml']);
+    $loose = pxwProduct($b, ['name' => 'Abib Airy Sunstick Smoothing Bar']);   // no size known: never confirms itself
+    for ($i = 0; $i < 8; $i++) {
+        Learning::decided('noon', true);
+    }
+    $body = '{}';
+    $start = $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body)), $body)->assertOk()->json();
+    $sug = json_encode(['check' => $start['check'], 'suggestions' => [
+        ['product' => $exact->id, 'platform' => 'noon', 'candidates' => [['url' => 'https://www.noon.com/uae-en/heartleaf/ZA658F90912CDA8DB41EFZ/p/', 'title' => 'Abib Heartleaf Essence Calming Pump 50ml']]],
+        ['product' => $loose->id, 'platform' => 'noon', 'candidates' => [['url' => 'https://www.noon.com/uae-en/sunstick/ZB658F90912CDA8DB41EFZ/p/', 'title' => 'Abib Airy Sunstick Smoothing Bar 22g']]],
+        ['product' => $exact->id, 'platform' => 'amazon', 'candidates' => [['url' => 'https://www.amazon.ae/dp/B01CVXQGGU', 'title' => 'Abib Heartleaf Essence Calming Pump 50ml']]],
+    ]]);
+    $this->call('POST', '/price-runner/v1/suggest', [], [], [], pxwServer(pxwSign($secret, 'suggest', $sug)), $sug)->assertOk();
+    $l = fn ($p, $k) => DB::table('price_watch_links')->where('product_id', $p)->where('platform', $k)->first();
+    expect((bool) $l($exact->id, 'noon')->confirmed)->toBeTrue()->and((bool) $l($exact->id, 'noon')->learned)->toBeTrue()
+        ->and((bool) $l($loose->id, 'noon')->confirmed)->toBeFalse()
+        ->and((bool) $l($exact->id, 'amazon')->confirmed)->toBeFalse();   // Amazon has earned nothing yet
+
+    // the auto-match shows on the row as such, with its listing, and counts as a buy price
+    $cell = collect(Report::build()['products'])->firstWhere('id', $exact->id)['platforms']['noon'];
+    expect($cell['learned'])->toBeTrue()->and($cell['match'])->toBe('Abib Heartleaf Essence Calming Pump 50ml');
+
+    // Wrong match on the auto-match is a wrong answer for Noon -- it stops matching by itself at once
+    $admin = pxwAdmin();
+    $this->actingAs($admin, 'admin')->postJson('/admin-api/prices-updates/links/'.$exact->id, ['platform' => 'noon', 'wrong' => true])->assertOk();
+    expect(Learning::summary()['noon'])->toBe(['right' => 8, 'wrong' => 1, 'trusted' => false]);
+    // Confirm on a suggestion is a right answer for Amazon, and the link is the owner's now
+    $this->actingAs($admin, 'admin')->postJson('/admin-api/prices-updates/links/'.$exact->id, ['platform' => 'amazon', 'url' => 'https://www.amazon.ae/dp/B01CVXQGGU'])->assertOk();
+    expect(Learning::summary()['amazon']['right'])->toBe(1)->and((bool) $l($exact->id, 'amazon')->learned)->toBeFalse();
+});
+
+it('waits longer after each search that found nothing, and asks the site more broadly each time', function () {
+    // MUTATION: make waitDays() return 6 always and the twice-missed product is searched again after 7 days -- red.
+    expect([Learning::waitDays(1), Learning::waitDays(2), Learning::waitDays(3), Learning::waitDays(4), Learning::waitDays(9)])->toBe([6, 12, 24, 48, 48]);
+    $rows = [(object) ['product_id' => 1, 'platform' => 'noon', 'searched_at' => now()->subDays(7), 'misses' => 1],
+        (object) ['product_id' => 2, 'platform' => 'noon', 'searched_at' => now()->subDays(7), 'misses' => 2]];
+    expect(Learning::waiting($rows))->toBe(['2|noon' => 2]);
+
+    expect(Learning::query('Abib', 'Abib Collagen Eye Patch Jericho Rose Jelly 60 pcs', 0))->toBe('Abib Collagen Eye Patch Jericho Rose Jelly 60 pcs')
+        ->and(Learning::query('Abib', 'Abib Collagen Eye Patch Jericho Rose Jelly 60 pcs', 1))->toBe('Abib Collagen Eye Patch Jericho Rose Jelly')
+        ->and(Learning::query('Abib', 'Abib Collagen Eye Patch Jericho Rose Jelly 60 pcs', 2))->toBe('Abib Collagen Eye Patch');
+});
+
+it('drops a saved page that answers "gone" three times in a row, and looks for the product again', function () {
+    // A page that could not be read proves nothing; a page that was found clears the run. MUTATION: count errors as
+    // gone and the second case loses its link -- red.
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $p = pxwProduct($b);
+    pxwLink($p->id, 'cw');
+    DB::table('price_watch_searches')->insert(['product_id' => $p->id, 'platform' => 'cw', 'searched_at' => now(), 'misses' => 0]);
+    $url = 'https://example.test/cw/'.$p->id;
+    $gone = fn () => Learning::pageRead($p->id, 'cw', $url, false, null);
+    $gone();
+    $gone();
+    Learning::pageRead($p->id, 'cw', $url, false, 'could not open the page');   // proves nothing
+    Learning::pageRead($p->id, 'cw', $url, true, null);                         // found: the run starts again
+    $gone();
+    $gone();
+    expect(DB::table('price_watch_links')->where('product_id', $p->id)->value('misses'))->toBe(2);
+    $gone();
+    expect(DB::table('price_watch_links')->where('product_id', $p->id)->exists())->toBeFalse()
+        ->and(DB::table('price_watch_searches')->where('product_id', $p->id)->exists())->toBeFalse();
 });

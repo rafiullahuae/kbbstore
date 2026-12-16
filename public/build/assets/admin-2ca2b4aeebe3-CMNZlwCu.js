@@ -6,7 +6,7 @@
   var screen = null, data = null, banner = null, seq = 0, pollT = null, busy = false, sel = {}, lastBatch = null, secretShown = null;
   var f = { plat: 'all', brand: 'all', cat: 'all', chg: 'all', show: 'all', q: '' };
   var fOpen = false; /* the phone's Filters panel; always open on a computer */
-  var bulk = { op: 'increase', mode: 'pct', value: '', target: 'selling', rounding: 'whole' };
+  var bulk = { kind: 'manual', op: 'increase', sop: 'out_of_stock', mode: 'pct', value: '', target: 'selling', rounding: 'whole' }, typed = {};
   var CH = { gone: ['Became unavailable', 't-gone', '#a15c00'], up: ['Price up ▲', 't-up', '#c0262d'], seller: ['Seller changed', 't-seller', '#a15c00'], back: ['Became available', 't-back', '#1f5fbf'], down: ['Price down ▼', 't-down', '#16a34a'] };
 
   function cookie(n) { var m = document.cookie.match('(^|;)\\s*' + n + '\\s*=\\s*([^;]+)'); return m ? decodeURIComponent(m.pop()) : ''; }
@@ -165,6 +165,15 @@
   }
 
   /* ---------------------------------------------------------------- Supplier prices */
+  /* what the system has learned from the owner's Confirm / Wrong match, per site (Learning::summary) */
+  function learnLine(R) {
+    var L = R.learning || {}, parts = (R.platforms || []).map(function (p) {
+      var x = L[p.key]; if (!x) return '';
+      var n = x.right + x.wrong;
+      return '<span class="pu-lrn' + (x.trusted ? ' on' : '') + '"><b>' + esc(p.label) + '</b> ' + (n ? x.right + ' of ' + n + ' right' : 'no answers yet') + ' · ' + (x.trusted ? 'matches exact pages itself' : 'asks you') + '</span>';
+    }).join('');
+    return '<div class="pu-learn"><span class="pu-small"><b>Self-learning.</b> Every Confirm or Wrong match teaches it. After 8 or more answers with almost no wrong ones, a site\'s exact matches (same words, same size) confirm themselves; one wrong match and it asks you again.</span><div class="pu-row" style="margin-top:6px">' + parts + '</div></div>';
+  }
   function fSummary(R) {
     var on = [];
     if (f.plat !== 'all') on.push(plat(f.plat));
@@ -202,7 +211,7 @@
     });
     return head('Supplier prices', null) + progress()
       + '<div class="pu-card pu-pad" style="margin-top:12px"><div class="pu-between"><div><b>' + (last ? 'Report received ' + esc(when(last.finished_at)) : 'No report yet') + '</b><div class="pu-small">' + (R.checks.previous_at ? 'Compared with the report of ' + esc(when(R.checks.previous_at)) : 'First check, so nothing to compare with yet') + '</div></div>'
-      + '<div class="pu-row">' + pills + '</div></div><p class="pu-small" style="margin:10px 0 0">Seller rule: Noon counts only "Sold by noon"; Amazon only "Sold by Amazon.ae" or "Esthetica". Other sellers are shown but ignored. A suggested match is not used as a buy price until you confirm it.</p></div>'
+      + '<div class="pu-row">' + pills + '</div></div><p class="pu-small" style="margin:10px 0 0">Seller rule: Noon counts only "Sold by noon"; Amazon only "Sold by Amazon.ae" or "Esthetica". Other sellers are shown but ignored. A suggested match is not used as a buy price until you confirm it.</p>' + learnLine(R) + '</div>'
       + kpis()
       + '<details class="pu-card pu-pad pu-flt"' + (fOpen || !window.matchMedia('(max-width:700px)').matches ? ' open' : '') + '><summary data-pu-fsum><b>Filters</b><span class="pu-small">' + esc(fSummary(R)) + '</span></summary>' + chipRow('Platform', 'plat', platOpts) + chipRow('Brand', 'brand', brandOpts) + (R.scope.category.length ? chipRow('Category', 'cat', catOpts) : '') + chipRow('Changes', 'chg', chgOpts) + chipRow('Show', 'show', showOpts) + '</details>'
       + '<div class="pu-search" style="margin-top:12px"><input type="search" data-pu-q placeholder="Search a product…" aria-label="Search a product" value="' + esc(f.q) + '"></div>'
@@ -244,7 +253,7 @@
     var pn = plat(k), pl = '<span class="pu-pl" title="' + esc(pn) + '">' + esc(pn.length > 9 ? pn.split(/\s+/).map(function (w) { return w.charAt(0); }).join('') : pn) + '</span>';
     if (c.state === 'none') return '<td class="pu-c e">' + pl + '<span class="why">— no link yet</span><div class="pu-ca">' + edit + '</div></td>';
     if (c.state === 'pending') out = '<span class="why">Pending: not read yet</span>';
-    else if (c.state === 'error') out = '<span class="why">Could not read the page this time</span>';
+    else if (c.state === 'error') out = '<span class="why" title="' + esc(c.error || '') + '">Could not read the page this time' + (c.error ? ' (' + esc(c.error) + ')' : '') + '</span>';
     else if (c.state === 'unlisted') out = '<span class="why">— not listed</span>';
     else {
       out = '<b>' + esc(aed(c.price)) + '</b>' + (c.was && c.was > c.price ? '<span class="pu-strike">' + esc(aed(c.was)) + '</span>' : '');
@@ -257,23 +266,52 @@
       out += c.seller ? (c.eligible ? '<span class="sel">Sold by ' + esc(c.seller) + '</span>' : '<span class="ign">Sold by ' + esc(c.seller) + ': ignored</span>') : '';
     }
     var sure = '';
-    if (c.confirmed === false) {
+    if (c.learned) {
+      out += '<span class="pu-tag t-auto" title="The system matched this page itself, from what you confirmed before">Auto-matched</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '');
+      sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Looks right') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match') : '';
+    } else if (c.confirmed === false) {
       out += '<span class="pu-tag t-sug">Suggested match</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '');
       sure = data.can_manage && c.link ? ibtn(' ok', 'data-pu-confirm="' + p.id + ':' + k + '"', 'ok', 'Confirm') + ibtn(' warn', 'data-pu-wrong="' + p.id + ':' + k + '"', 'no', 'Wrong match') : '';
     }
     /* every action on one short row: Confirm · Wrong match · Open ↗ · Change (16 Dec 2026, "reduce the rows height") */
     var empty = c.state === 'unlisted' && c.confirmed !== false;
-    return '<td class="pu-c' + (isBest ? ' best' : '') + (empty ? ' e' : '') + (c.confirmed === false ? ' s' : '') + '">' + pl + out + '<div class="pu-ca">' + sure + open + edit + '</div></td>';
+    return '<td class="pu-c' + (isBest ? ' best' : '') + (empty ? ' e' : '') + (c.confirmed === false ? ' s' : '') + (c.learned ? ' s l' : '') + '">' + pl + out + '<div class="pu-ca">' + sure + open + edit + '</div></td>';
+  }
+  /* How to change the price is asked first, and the answer starts on "Type the prices" (16 Dec 2026: "by default price
+     change i want manual to edit sale and regular price. the system should ask by formula price or manual price edit").
+     The formula (% / AED) and the stock switch are the other two choices. */
+  function fAed(f) { return f == null || f <= 0 ? '' : (f % 100 === 0 ? String(f / 100) : (f / 100).toFixed(2)); }
+  function typedFor(p) {
+    if (!typed[p.id]) typed[p.id] = { regular: fAed(p.price), sale: p.sale_price != null && p.sale_price > 0 && p.sale_price < p.price ? fAed(p.sale_price) : '' };
+    return typed[p.id];
   }
   function bulkBar(nsel) {
-    var priced = bulk.op === 'increase' || bulk.op === 'decrease', L = data.limits;
-    return '<div class="pu-bulk" data-pu-bulk><b>' + nsel + ' selected</b>'
-      + '<select data-pu-b="op" aria-label="Action"><option value="increase"' + (bulk.op === 'increase' ? ' selected' : '') + '>Increase price</option><option value="decrease"' + (bulk.op === 'decrease' ? ' selected' : '') + '>Decrease price</option><option value="out_of_stock"' + (bulk.op === 'out_of_stock' ? ' selected' : '') + '>Mark out of stock</option><option value="in_stock"' + (bulk.op === 'in_stock' ? ' selected' : '') + '>Mark in stock</option></select>'
-      + (priced ? '<span class="pu-seg"><button type="button" data-pu-mode="pct" aria-pressed="' + (bulk.mode === 'pct') + '">%</button><button type="button" data-pu-mode="aed" aria-pressed="' + (bulk.mode === 'aed') + '">AED</button></span>'
+    var L = data.limits, k = bulk.kind;
+    var kinds = '<span class="pu-seg" role="group" aria-label="How to change">' + [['manual', 'Type the prices'], ['formula', 'By formula'], ['stock', 'Stock']].map(function (o) {
+      return '<button type="button" data-pu-kind="' + o[0] + '" aria-pressed="' + (k === o[0]) + '">' + o[1] + '</button>';
+    }).join('') + '</span>';
+    var mid = '';
+    if (k === 'manual') {
+      var byId = {}; (data.report.products || []).forEach(function (p) { byId[p.id] = p; });
+      mid = '<div class="pu-man">' + Object.keys(sel).map(function (id) {
+        var p = byId[id]; if (!p) return '';
+        if (p.variable) return '<div class="pu-mr"><span class="pu-mn">' + esc(p.name) + '</span><span class="pu-small">Has options: change each option in the product editor.</span></div>';
+        var t = typedFor(p);
+        return '<div class="pu-mr"><span class="pu-mn" title="' + esc(p.name) + '">' + esc(p.name) + '</span>'
+          + '<label>Regular<input type="text" inputmode="decimal" data-pu-ty="' + p.id + ':regular" value="' + esc(t.regular) + '" aria-label="Regular price, AED"></label>'
+          + '<label>Sale<input type="text" inputmode="decimal" data-pu-ty="' + p.id + ':sale" value="' + esc(t.sale) + '" placeholder="none" aria-label="Sale price, AED (empty for no sale)"></label></div>';
+      }).join('') + '</div>';
+    } else if (k === 'formula') {
+      mid = '<select data-pu-b="op" aria-label="Action"><option value="increase"' + (bulk.op === 'increase' ? ' selected' : '') + '>Increase price</option><option value="decrease"' + (bulk.op === 'decrease' ? ' selected' : '') + '>Decrease price</option></select>'
+        + '<span class="pu-seg"><button type="button" data-pu-mode="pct" aria-pressed="' + (bulk.mode === 'pct') + '">%</button><button type="button" data-pu-mode="aed" aria-pressed="' + (bulk.mode === 'aed') + '">AED</button></span>'
         + '<input type="number" inputmode="decimal" min="0" step="0.5" max="' + (bulk.mode === 'pct' ? L.pct : L.aed) + '" data-pu-b="value" aria-label="Amount" value="' + esc(bulk.value) + '" placeholder="' + (bulk.mode === 'pct' ? '5' : '10') + '">'
         + '<select data-pu-b="target" aria-label="Which price"><option value="selling"' + (bulk.target === 'selling' ? ' selected' : '') + '>Selling price (sale price when on sale)</option><option value="both"' + (bulk.target === 'both' ? ' selected' : '') + '>Regular and sale price</option></select>'
-        + '<select data-pu-b="rounding" aria-label="Rounding"><option value="whole"' + (bulk.rounding === 'whole' ? ' selected' : '') + '>Round to whole AED</option><option value="nine"' + (bulk.rounding === 'nine' ? ' selected' : '') + '>End in 9 (AED 109)</option></select>' : '')
-      + '<button type="button" class="pu-btn pri" data-pu-apply' + (busy ? ' disabled' : '') + '>' + (busy ? 'Applying…' : 'Apply') + '</button><button type="button" class="pu-btn" data-pu-clear>Clear</button>'
+        + '<select data-pu-b="rounding" aria-label="Rounding"><option value="whole"' + (bulk.rounding === 'whole' ? ' selected' : '') + '>Round to whole AED</option><option value="nine"' + (bulk.rounding === 'nine' ? ' selected' : '') + '>End in 9 (AED 109)</option></select>';
+    } else {
+      mid = '<select data-pu-b="sop" aria-label="Stock"><option value="out_of_stock"' + (bulk.sop === 'out_of_stock' ? ' selected' : '') + '>Mark out of stock</option><option value="in_stock"' + (bulk.sop === 'in_stock' ? ' selected' : '') + '>Mark in stock</option></select>';
+    }
+    return '<div class="pu-bulk' + (k === 'manual' ? ' m' : '') + '" data-pu-bulk><b>' + nsel + ' selected</b>' + kinds + mid
+      + '<button type="button" class="pu-btn pri" data-pu-apply' + (busy ? ' disabled' : '') + '>' + (busy ? 'Applying…' : (k === 'manual' ? 'Save prices' : 'Apply')) + '</button><button type="button" class="pu-btn" data-pu-clear>Clear</button>'
       + '<span class="pu-small">Through the product editor\'s own save · up to ' + L.rows + ' products · Undo afterwards</span></div>';
   }
 
@@ -375,7 +413,7 @@
       var r = await api('/actions', body);
       lastBatch = r.batch || null;
       banner = { kind: r.ok ? 'ok' : 'err', text: r.message + (r.skipped && r.skipped.length ? ' Skipped: ' + r.skipped.slice(0, 6).map(function (s) { return s.name + ' (' + s.why + ')'; }).join('; ') + (r.skipped.length > 6 ? '…' : '') : ''), undo: lastBatch };
-      if (r.ok) sel = {};
+      if (r.ok) { sel = {}; typed = {}; }
     } catch (e) { banner = { text: why(e, 'Nothing was changed.') }; }
     busy = false; await load();
   }
@@ -448,15 +486,23 @@
     if (t.closest('[data-pu-run]')) { run(null); return; }
     var fb = t.closest('[data-pu-f]'); if (fb) { f[fb.getAttribute('data-pu-f')] = fb.getAttribute('data-v'); render(); return; }
     var u = t.closest('[data-pu-undo]'); if (u) { undo(u.getAttribute('data-pu-undo')); return; }
-    var ed = t.closest('[data-pu-edit]'); if (ed) { sel = {}; sel[ed.getAttribute('data-pu-edit')] = true; if (bulk.op !== 'increase' && bulk.op !== 'decrease') bulk.op = 'increase'; render(); var bb = document.querySelector('[data-pu-bulk] [data-pu-b="value"]'); if (bb) bb.focus(); return; }
+    var ed = t.closest('[data-pu-edit]'); if (ed) { sel = {}; sel[ed.getAttribute('data-pu-edit')] = true; if (bulk.kind === 'stock') bulk.kind = 'manual'; render(); var bb = document.querySelector('[data-pu-bulk] ' + (bulk.kind === 'manual' ? '[data-pu-ty]' : '[data-pu-b="value"]')); if (bb) bb.focus(); return; }
+    var kd = t.closest('[data-pu-kind]'); if (kd) { bulk.kind = kd.getAttribute('data-pu-kind'); render(); return; }
     var oo = t.closest('[data-pu-oos]'); if (oo) { if (window.confirm('Mark this product out of stock on the shop?')) act({ op: 'out_of_stock', ids: [+oo.getAttribute('data-pu-oos')] }); return; }
     var md = t.closest('[data-pu-mode]'); if (md) { bulk.mode = md.getAttribute('data-pu-mode'); render(); return; }
     if (t.closest('[data-pu-clear]')) { sel = {}; render(); return; }
     if (t.closest('[data-pu-apply]')) {
-      var ids = Object.keys(sel).map(Number), priced = bulk.op === 'increase' || bulk.op === 'decrease', v = parseFloat(bulk.value);
-      if (priced && !(v > 0)) { banner = { text: 'Enter the amount first.' }; render(); return; }
-      var what = priced ? (bulk.op === 'increase' ? 'Increase' : 'Decrease') + ' by ' + (bulk.mode === 'pct' ? v + '%' : 'AED ' + v) : (bulk.op === 'out_of_stock' ? 'Mark out of stock' : 'Mark in stock');
-      if (window.confirm(what + ' for ' + ids.length + ' product' + (ids.length === 1 ? '' : 's') + '? You can undo it afterwards.')) act({ op: bulk.op, mode: bulk.mode, value: v || 0, target: bulk.target, rounding: bulk.rounding, ids: ids });
+      var ids = Object.keys(sel).map(Number), n = ids.length + ' product' + (ids.length === 1 ? '' : 's');
+      if (bulk.kind === 'manual') {
+        var prices = {}; ids.forEach(function (id) { if (typed[id]) prices[id] = { regular: typed[id].regular, sale: typed[id].sale }; });
+        if (!Object.keys(prices).length) { banner = { text: 'Type a price first.' }; render(); return; }
+        if (window.confirm('Save the typed prices for ' + n + '? You can undo it afterwards.')) act({ op: 'set', prices: prices, ids: ids });
+        return;
+      }
+      if (bulk.kind === 'stock') { if (window.confirm((bulk.sop === 'out_of_stock' ? 'Mark out of stock' : 'Mark in stock') + ' for ' + n + '? You can undo it afterwards.')) act({ op: bulk.sop, ids: ids }); return; }
+      var v = parseFloat(bulk.value);
+      if (!(v > 0)) { banner = { text: 'Enter the amount first.' }; render(); return; }
+      if (window.confirm((bulk.op === 'increase' ? 'Increase' : 'Decrease') + ' by ' + (bulk.mode === 'pct' ? v + '%' : 'AED ' + v) + ' for ' + n + '? You can undo it afterwards.')) act({ op: bulk.op, mode: bulk.mode, value: v, target: bulk.target, rounding: bulk.rounding, ids: ids });
       return;
     }
     var lk = t.closest('[data-pu-link]'); if (lk) { var a = lk.getAttribute('data-pu-link').split(':'); linkDialog(+a[0], a[1], false); return; }
@@ -473,12 +519,13 @@
     var t = e.target; if (!t.closest || !t.closest('[data-pu]')) return;
     if (t.hasAttribute('data-pu-sel')) { var id = t.getAttribute('data-pu-sel'); if (t.checked) sel[id] = true; else delete sel[id]; render(); }
     else if (t.hasAttribute('data-pu-all')) { visible().forEach(function (p) { if (t.checked) sel[p.id] = true; else delete sel[p.id]; }); render(); }
-    else if (t.getAttribute('data-pu-b')) { bulk[t.getAttribute('data-pu-b')] = t.value; if (t.getAttribute('data-pu-b') === 'op') render(); }
+    else if (t.getAttribute('data-pu-b')) { bulk[t.getAttribute('data-pu-b')] = t.value; }
   });
   document.addEventListener('input', function (e) {
     var t = e.target; if (!t.closest || !t.closest('[data-pu]')) return;
     if (t.hasAttribute('data-pu-q')) { f.q = t.value; var pos = t.selectionStart; render(); var q = document.querySelector('[data-pu-q]'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} } }
     else if (t.getAttribute('data-pu-b') === 'value') bulk.value = t.value;
+    else if (t.hasAttribute('data-pu-ty')) { var ty = t.getAttribute('data-pu-ty').split(':'); if (typed[ty[0]]) typed[ty[0]][ty[1]] = t.value; }
   });
   /* the picker searches on Enter / Search, never per keystroke */
   document.addEventListener('submit', function (e) {

@@ -64,16 +64,28 @@ export function sign(key, action, body, ts = Math.floor(Date.now() / 1000), nonc
   return { 'X-KBB-Timestamp': String(ts), 'X-KBB-Nonce': nonce, 'X-KBB-Signature': createHmac('sha256', key).update(msg).digest('hex') };
 }
 
+/** One signed call. A dropped connection or a busy server (5xx) is tried again, 3 times in all, each with a fresh
+ *  nonce; a refusal (4xx) is final. A Wi-Fi blip no longer ends a run half way. */
 async function call(cfg, action, payload) {
   const body = JSON.stringify(payload);
-  const r = await fetch(cfg.shop + '/price-runner/v1/' + action, {
-    method: 'POST', redirect: 'error',
-    headers: Object.assign({ 'Content-Type': 'application/json', Accept: 'application/json' }, sign(cfg.key, action, body)),
-    body,
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(action + ': HTTP ' + r.status + ' ' + (j.error || ''));
-  return j;
+  for (let attempt = 1; ; attempt++) {
+    let r;
+    try {
+      r = await fetch(cfg.shop + '/price-runner/v1/' + action, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(60000),
+        headers: Object.assign({ 'Content-Type': 'application/json', Accept: 'application/json' }, sign(cfg.key, action, body)),
+        body,
+      });
+    } catch (e) {
+      if (attempt >= 3) throw new Error(action + ': ' + e.message);
+      await sleep(5000 * attempt);
+      continue;
+    }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return j;
+    if (r.status < 500 || attempt >= 3) throw new Error(action + ': HTTP ' + r.status + ' ' + (j.error || ''));
+    await sleep(5000 * attempt);
+  }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -119,22 +131,29 @@ async function readAmazon(page) {
   });
 }
 
-/** Open a page and let it settle. Noon reloads itself once right after the first load; Amazon is slow at times. */
-async function open(page, url, ready) {
+/** Open a page and move on the moment what we came for is on it (16 Dec 2026: no fixed waits any more -- a page that
+ *  shows its price in 1.5 s is read in 1.5 s). `ready` is the price (or the results list); `settle` a short grace for a
+ *  page that keeps drawing after it. Pictures, video and fonts are never downloaded (see main()). */
+async function open(page, url, ready, settle = 0) {
   let res = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      res = await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+      res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
       break;
     } catch (e) {
       if (attempt === 1 || !/timeout|interrupted|ERR_/i.test(e.message)) throw e;
-      await sleep(4000);
+      await sleep(3000);
     }
   }
-  await sleep(2500 + Math.random() * 1500);
   if (ready) await page.waitForSelector(ready, { timeout: 15000 }).catch(() => {});
+  if (settle) await sleep(settle);
   return res;
 }
+
+const READY = {
+  noon: '[data-qa="div-price-now"], .priceNow, [data-qa="pdp-add-to-cart-revamp"]',
+  amazon: '#corePrice_feature_div .a-price, #corePriceDisplay_desktop_feature_div .a-price, #price_inside_buybox, #availability',
+};
 
 /** evaluate() again if the page navigated underneath it (Noon's own reload). */
 async function settled(fn) {
@@ -146,11 +165,16 @@ async function settled(fn) {
   }
 }
 
-export async function readOne(page, link) {
+/** Read one saved page: open it, wait for the price and the seller, take them, move on. A page that showed no price
+ *  is given one more try before it is reported as unreadable. */
+export async function readOne(page, link, retry = true) {
   try {
-    const res = await open(page, link.url, link.platform === 'noon' ? '[data-qa="div-price-now"], [data-qa="pdp-add-to-cart-revamp"]' : '#productTitle');
+    const res = await open(page, link.url, READY[link.platform]);
     if (res && res.status() === 404) return { product: link.product, platform: link.platform, found: false, url: link.url };
+    // the seller line can draw a moment after the price: wait for it, at most 3 s, and only while it is missing
+    await page.waitForFunction(() => /sold by|ships from|unavailable|out of stock/i.test(document.body ? document.body.innerText : ''), null, { timeout: 3000 }).catch(() => {});
     const r = await settled(() => (link.platform === 'noon' ? readNoon(page) : readAmazon(page)));
+    if (retry && money(r.price) === null && !r.out && !r.gone) { await sleep(1500); return readOne(page, link, false); }
     if (r.gone) return { product: link.product, platform: link.platform, found: false, url: link.url };
     const price = money(r.price), was = money(r.was);
     if (price === null && !r.out) return { product: link.product, platform: link.platform, found: false, url: link.url, error: 'no price on the page' };
@@ -167,7 +191,7 @@ export async function readOne(page, link) {
 export async function search(page, platform, query) {
   try {
     if (platform === 'noon') {
-      await open(page, 'https://www.noon.com/uae-en/search/?q=' + encodeURIComponent(query), 'a[href*="/p/"]');
+      await open(page, 'https://www.noon.com/uae-en/search/?q=' + encodeURIComponent(query), 'a[href*="/p/"]', 800);
       return await settled(() => page.evaluate(() => {
         const seen = new Set(), out = [];
         for (const a of document.querySelectorAll('a[href*="/p/"]')) {
@@ -180,7 +204,7 @@ export async function search(page, platform, query) {
         return out;
       }));
     }
-    await open(page, 'https://www.amazon.ae/s?k=' + encodeURIComponent(query), '[data-component-type="s-search-result"]');
+    await open(page, 'https://www.amazon.ae/s?k=' + encodeURIComponent(query), '[data-component-type="s-search-result"]', 500);
     return await settled(() => page.evaluate(() => [...document.querySelectorAll('[data-component-type="s-search-result"]')]
       .filter((x) => /^[A-Z0-9]{10}$/.test(x.getAttribute('data-asin') || '') && !x.querySelector('.puis-sponsored-label-text, .s-sponsored-label-text'))
       .slice(0, 8).map((x) => {
@@ -212,6 +236,9 @@ async function main() {
     args: ['--window-position=-2400,-2400', '--window-size=1280,900', '--no-first-run', '--no-default-browser-check',
       '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
   });
+  // Only the words and numbers are read, so pictures, video and fonts are never fetched: most of a product page's
+  // weight, and most of the time it took to open.
+  await ctx.route('**/*', (route) => (['image', 'media', 'font'].includes(route.request().resourceType()) ? route.abort() : route.continue()));
   const page = ctx.pages()[0] || await ctx.newPage();
   try {
     const cdp = await ctx.newCDPSession(page);
@@ -228,7 +255,7 @@ async function main() {
     for (const s of todo) {
       sug.push({ product: s.product, platform: s.platform, candidates: await search(page, s.platform, s.query) });
       if (sug.length >= BATCH) { const r = await call(cfg, 'suggest', { check: start.check, suggestions: sug }); links.push(...(r.links || []).filter(ok)); sug = []; }
-      await sleep(1500 + Math.random() * 2500);
+      await sleep(900 + Math.random() * 900);   // a person's pace between searches, not a robot's
     }
     if (sug.length) { const r = await call(cfg, 'suggest', { check: start.check, suggestions: sug }); links.push(...(r.links || []).filter(ok)); }
     if (todo.length) console.log(new Date().toISOString(), 'searched', todo.length, '- now', links.length, 'pages to read');
@@ -236,7 +263,7 @@ async function main() {
       buf.push(await readOne(page, l));
       done++;
       if (buf.length >= BATCH) { await call(cfg, 'results', { check: start.check, results: buf }); buf = []; console.log('sent', done, 'of', links.length); }
-      await sleep(1500 + Math.random() * 2500);
+      await sleep(600 + Math.random() * 700);
     }
     if (buf.length) await call(cfg, 'results', { check: start.check, results: buf });
     const fin = await call(cfg, 'finish', { check: start.check });

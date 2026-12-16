@@ -52,8 +52,9 @@ final class Report
         }
 
         $links = [];
-        foreach (DB::table('price_watch_links')->whereIn('product_id', clone $sub)->get(['product_id', 'platform', 'url', 'confirmed', 'title']) as $l) {
+        foreach (DB::table('price_watch_links')->whereIn('product_id', clone $sub)->get(['product_id', 'platform', 'url', 'confirmed', 'title', 'learned']) as $l) {
             $links[(int) $l->product_id][(string) $l->platform] = ['url' => Scanners::safeLink((string) $l->platform, (string) $l->url), 'confirmed' => (bool) $l->confirmed,
+                'learned' => (bool) $l->learned,
                 'title' => $l->title === null ? null : mb_substr((string) $l->title, 0, 200)];
         }
 
@@ -118,6 +119,7 @@ final class Report
             'platforms' => array_map(fn ($k) => ['key' => $k, 'label' => Platforms::ALL[$k]['label'], 'short' => Platforms::ALL[$k]['short'], 'mode' => Platforms::ALL[$k]['mode'],
                 'rule' => Platforms::ALL[$k]['sellers'] === null ? 'They are the only seller.' : 'Only "Sold by '.implode('" / "', array_map('ucfirst', Platforms::ALL[$k]['sellers'])).'" counts.'], Platforms::keys()),
             'scope' => Scope::named($scopeIds),
+            'learning' => Learning::summary(),
             'checks' => self::checks(),
         ];
     }
@@ -202,7 +204,8 @@ final class Report
             'state' => $now === null ? ($link === null ? 'none' : 'pending') : ($now->error !== null ? 'error' : ($now->found ? 'found' : 'unlisted')),
             'link' => $link['url'] ?? ($now !== null ? Scanners::safeLink($k, $now->url) : null),
             'confirmed' => $confirmed,
-            'match' => $confirmed === false ? ($link['title'] ?? null) : null,
+            'learned' => (bool) ($link['learned'] ?? false),
+            'match' => $confirmed === false || ($link['learned'] ?? false) ? ($link['title'] ?? null) : null,
             'price' => $now !== null && $now->price_fils !== null ? (int) $now->price_fils : null,
             'was' => $now !== null && $now->was_fils !== null ? (int) $now->was_fils : null,
             'in_stock' => $now?->in_stock === null ? null : (bool) $now->in_stock,

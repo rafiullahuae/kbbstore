@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Services\PriceWatch\CheckRunner;
 use App\Services\PriceWatch\Mailer;
 use App\Services\PriceWatch\Platforms;
+use App\Services\PriceWatch\Learning;
 use App\Services\PriceWatch\Report;
 use App\Services\PriceWatch\RunnerAuth;
 use App\Services\PriceWatch\Scanners;
@@ -35,8 +36,6 @@ final class RunnerController extends Controller
 
     /** Products searched on a site per run, and how long a search that found nothing is not repeated. */
     private const MAX_SEARCH = 80;
-
-    private const SEARCH_AGAIN_DAYS = 6;
 
     /**
      * The Mac's once-a-minute question: is there Noon / Amazon work? It answers one flag and remembers when the Mac
@@ -88,9 +87,12 @@ final class RunnerController extends Controller
         $have = $links->mapWithKeys(fn ($l) => [$l->product_id.'|'.$l->platform => true])->all();
         // When each was last searched: in the database, because applying an update clears the cache -- and with it
         // this memory, which sent the Mac through all 45 unmatched searches again on 15 Dec.
-        $searched = [];
-        foreach (DB::table('price_watch_searches')->whereIn('product_id', $ids ?: [0])->where('searched_at', '>', now()->subDays(self::SEARCH_AGAIN_DAYS))->get(['product_id', 'platform']) as $x) {
-            $searched[$x->product_id.'|'.$x->platform] = true;
+        // A search that found nothing waits 6, 12, 24, then 48 days before the next try (Learning::waitDays).
+        $rows = DB::table('price_watch_searches')->whereIn('product_id', $ids ?: [0])->get(['product_id', 'platform', 'searched_at', 'misses']);
+        $searched = Learning::waiting($rows);
+        $misses = [];
+        foreach ($rows as $x) {
+            $misses[$x->product_id.'|'.$x->platform] = (int) $x->misses;
         }
         $products = DB::table('products')->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
             ->whereIn('products.id', $ids ?: [0])->orderBy('products.id')->get(['products.id', 'products.name', 'brands.name as brand']);
@@ -103,7 +105,8 @@ final class RunnerController extends Controller
                 if (isset($have[$p->id.'|'.$k]) || trim((string) $p->brand) === '' || isset($searched[$p->id.'|'.$k])) {
                     continue;
                 }
-                $out[] = ['product' => (int) $p->id, 'platform' => $k, 'query' => Scanners::searchQuery((string) $p->brand, (string) $p->name)];
+                // each retry asks the site more broadly (Learning::query)
+                $out[] = ['product' => (int) $p->id, 'platform' => $k, 'query' => Learning::query((string) $p->brand, (string) $p->name, $misses[$p->id.'|'.$k] ?? 0)];
             }
         }
 
@@ -139,21 +142,23 @@ final class RunnerController extends Controller
         $products = DB::table('products')->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
             ->whereIn('products.id', $ids ?: [0])->get(['products.id', 'products.name', 'products.description', 'products.short_description', 'brands.name as brand'])->keyBy('id');
         $rejected = Scanners::rejected($ids);
+        $misses = Learning::misses($ids);
+        $trust = Learning::summary();
         $new = [];
         foreach ($rows as $row) {
             $p = $products[$row['product']] ?? null;
-            DB::table('price_watch_searches')->upsert([['product_id' => $row['product'], 'platform' => $row['platform'], 'searched_at' => now()]],
-                ['product_id', 'platform'], ['searched_at']);
-            if ($p === null) {
-                continue;
-            }
-            $pick = Scanners::pickRunnerSuggestion($row['platform'], (string) $p->brand, (string) $p->name, $row['candidates'],
-                trim((string) $p->description.' '.(string) $p->short_description), $rejected[$row['product'].'|'.$row['platform']] ?? []);
+            $desc = $p === null ? '' : trim((string) $p->description.' '.(string) $p->short_description);
+            $pick = $p === null ? null : Scanners::pickRunnerSuggestion($row['platform'], (string) $p->brand, (string) $p->name, $row['candidates'],
+                $desc, $rejected[$row['product'].'|'.$row['platform']] ?? []);
+            Learning::searched($row['product'], $row['platform'], $pick !== null, $misses[$row['product'].'|'.$row['platform']] ?? 0);
             if ($pick === null) {
                 continue;
             }
+            // a trusted site's exact match confirms itself; anything else waits for the owner
+            $sure = Learning::confirmsItself($trust[$row['platform']]['trusted'] ?? false, (string) $p->brand, (string) $p->name, $desc, $pick['title']);
             $added = DB::table('price_watch_links')->insertOrIgnore(['product_id' => $row['product'], 'platform' => $row['platform'],
-                'url' => $pick['url'], 'external_id' => $pick['external_id'], 'title' => $pick['title'], 'confirmed' => false, 'created_at' => now(), 'updated_at' => now()]);
+                'url' => $pick['url'], 'external_id' => $pick['external_id'], 'title' => $pick['title'], 'confirmed' => $sure, 'learned' => $sure,
+                'created_at' => now(), 'updated_at' => now()]);
             if ($added > 0) {
                 $new[] = ['product' => $row['product'], 'platform' => $row['platform'], 'url' => $pick['url']];
             }

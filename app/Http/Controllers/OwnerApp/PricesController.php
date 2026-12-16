@@ -64,7 +64,7 @@ final class PricesController extends Controller
         if ($r = $this->refuse($request, 'prices.manage')) {
             return $r;
         }
-        $res = PriceActions::apply($request->only(['op', 'mode', 'value', 'target', 'rounding', 'ids']), $this->admin($request), 'owner-app');
+        $res = PriceActions::apply($request->only(['op', 'mode', 'value', 'target', 'rounding', 'ids', 'prices']), $this->admin($request), 'owner-app');
 
         return response()->json($res, $res['ok'] || isset($res['skipped']) ? 200 : 422);
     }

@@ -31,8 +31,42 @@ final class Scanners
     /** A price above this is a parsing accident, not a K-beauty product (AED 10,000). */
     private const MAX_FILS = 1_000_000;
 
-    /** @param array{url: string, external_id: ?string} $link */
+    /** Seconds before each retry of a read the site did not answer (tests set it to [0, 0]). @var list<int> */
+    public static array $retryPause = [2, 6];
+
+    /**
+     * One saved page, read. A busy or slow answer (timeout, HTTP 429 / 5xx, a garbled reply) is tried twice more after
+     * a short pause before it is called unreadable (16 Dec 2026: one Aster product showed "Could not read the page this
+     * time" while Aster answered it a moment later with price and stock). A page that is not there, a bad id and a
+     * refused address are final at once.
+     *
+     * @param array{url: string, external_id: ?string} $link
+     */
     public static function scan(string $platform, array $link): array
+    {
+        $r = self::scanOnce($platform, $link);
+        foreach (self::$retryPause as $wait) {
+            if (! self::transient($r)) {
+                break;
+            }
+            if ($wait > 0) {
+                sleep($wait);
+            }
+            $r = self::scanOnce($platform, $link);
+        }
+
+        return $r;
+    }
+
+    private static function transient(array $r): bool
+    {
+        $e = (string) ($r['error'] ?? '');
+
+        return $e !== '' && ! str_starts_with($e, 'bad ') && ! str_starts_with($e, 'refused') && $e !== 'checked from the Mac'
+            && ! preg_match('/^HTTP (4(0[0-9]|1[0-9]))$/', $e);   // 4xx except 429 is the site's final word
+    }
+
+    private static function scanOnce(string $platform, array $link): array
     {
         try {
             return match ($platform) {
@@ -119,9 +153,9 @@ final class Scanners
      * @param  list<string>  $skip
      * @return array{url: string, external_id: string, title: string}|null
      */
-    public static function discover(string $platform, string $brand, string $name, ?string $description = null, array $skip = []): ?array
+    public static function discover(string $platform, string $brand, string $name, ?string $description = null, array $skip = [], ?string $query = null): ?array
     {
-        $q = self::searchQuery($brand, $name);
+        $q = $query ?? self::searchQuery($brand, $name);
         if ($q === '' || $brand === '') {
             return null;
         }
