@@ -861,6 +861,10 @@ Route::middleware('auth:admin')->group(function () use ($adminPath) {
          */
         require __DIR__.'/grid-sections-admin.php';
 
+        // Appearance → Banners → Brand banners (one banner per product). Ships
+        // 2028_03_16_100200_clear_caches_brand_banners.
+        require __DIR__.'/brand-banners-admin.php';
+
         // Catalog → Categories & Brands: merge, the redirect ledger, and the
         // brand tree with its reorder. Same guarded group — the redirect
         // ledger is a map of the store's old URLs and the merge endpoint

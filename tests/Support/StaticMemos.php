@@ -68,6 +68,8 @@ final class StaticMemos
     {
         return [
             Setting::class => static fn () => Setting::flushMap(),
+            // A retry-pause knob PricesUpdatesTest zeroes; put back to the shipped pauses.
+            \App\Services\PriceWatch\Scanners::class => static fn () => \App\Services\PriceWatch\Scanners::$retryPause = [2, 6],
             // 2.60.627 / 2.60.633: whether their migration has run (a schema read, memoised).
             \App\Services\CartTracking\GiftClicks::class => static fn () => \App\Services\CartTracking\GiftClicks::forgetReady(),
             \App\Services\Analytics\Landing::class => static fn () => \App\Services\Analytics\Landing::forgetReady(),

@@ -25541,6 +25541,7 @@ var KBB_VAT_GCC = @json(\App\Support\Countries::REGIONS['GCC']);
 @include('admin.partials.contact-inquiries-screen')
 {{-- Analytics (Lane AN): the realtime board (design B) -- live visitors, pages, sources, orders and revenue by source. It wraps window.go for 'site-analytics'; its sidebar row is AdminNav's, under Dashboard. --}}
 @include('admin.partials.site-analytics-screen')
+@include('admin.partials.brand-banners-panel')
 @include('admin.partials.banners-screen')
 {{-- Growth & Marketing -> Marketing Pixels (Lane PX): an eye button in front of each ID that opens its how-to guide with the official Meta / Google / TikTok links. Wraps window.paintPixels; static text, no request. --}}
 @include('admin.partials.marketing-pixels-guide')

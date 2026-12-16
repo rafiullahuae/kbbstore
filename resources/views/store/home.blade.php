@@ -122,7 +122,12 @@ $homeFirst = $sections->firstOnScreen();
    * it drew, and the moved section emits nothing from its new place just as it
    * emitted nothing from its old one.
    */
-  $bnSection = app(\App\Services\Banners::class)->forHome();
+  /* BRAND BANNERS (Appearance → Banners → Brand banners) stand in for the
+     default banner when the owner turns them on: one banner variable, so the
+     hero, the quiet H1 and the strips under the banner all follow it and the
+     page never carries two banners. Off, forHome() answers null from the
+     settings map without a query and this line is what it was. */
+  $bnSection = app(\App\Services\BrandBanners::class)->forHome() ?? app(\App\Services\Banners::class)->forHome();
 
   /*
    * AND THE SECTION LIST IS TOLD, ONCE, WHEN THE BANNER IS ACTUALLY THERE.

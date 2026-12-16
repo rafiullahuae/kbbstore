@@ -27,7 +27,7 @@ return new class extends Migration
     {
         if (Schema::hasTable('price_watch_links') && ! Schema::hasColumn('price_watch_links', 'title')) {
             Schema::table('price_watch_links', function (Blueprint $t) {
-                $t->string('title', 200)->nullable()->after('external_id');
+                $t->string('title', 200)->nullable();
             });
         }
         if (! Schema::hasTable('price_watch_rejects')) {

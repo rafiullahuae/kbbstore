@@ -96,8 +96,12 @@ final class BannersAdminRoutes
     public static function registered(): array
     {
         return collect(RouteFacade::getRoutes()->getRoutes())
-            ->filter(fn ($r) => $r->uri() === 'admin-api/banners'
+            ->filter(fn ($r) => ($r->uri() === 'admin-api/banners'
                 || str_starts_with($r->uri(), 'admin-api/banners/'))
+                // Brand banners (16 Dec 2026) share the prefix and the
+                // banners.* capabilities but are their own feature, routed
+                // from routes/brand-banners-admin.php; BrandBannersTest pins them.
+                && ! str_starts_with($r->uri(), 'admin-api/banners/brand'))
             ->values()
             ->all();
     }

@@ -1,0 +1,1246 @@
+[
+ {
+  "brand": "anua",
+  "slug": "anua-pdrn-hyaluronic-acid-hydrating-capsule-mist-mini",
+  "word": "SPRITZ",
+  "title": "PDRN Hyaluronic Capsule Mist Mini",
+  "title_ar": "بخاخ كبسولات PDRN بحمض الهيالورونيك ميني",
+  "description": "Pocket-size hydration. Fine oil capsules burst into a watery essence of PDRN, hyaluronic acid and rice: a dewy refresh you can mist over makeup, anywhere.",
+  "description_ar": "ترطيب بحجم الجيب. كبسولات زيت دقيقة تذوب في خلاصة مائية من PDRN وحمض الهيالورونيك والأرز: انتعاش ندي يمكنك رشه فوق المكياج في أي مكان.",
+  "side": "Mist. Glow. Repeat.",
+  "side_ar": "رذاذ. توهج. كرّري.",
+  "tags": [
+   "PDRN",
+   "Hyaluronic Acid",
+   "Rice Extract"
+  ],
+  "tags_ar": [
+   "PDRN",
+   "حمض الهيالورونيك",
+   "خلاصة الأرز"
+  ],
+  "colors": [
+   "#d8efe7",
+   "#c2e4d8",
+   "#163f37",
+   "#2b7564",
+   "#f4fcf9",
+   "#a9dccb"
+  ],
+  "image": "p-anua-mini.webp",
+  "image_w": 529,
+  "image_h": 669,
+  "small": true,
+  "elements": [
+   {
+    "src": "drop-a.webp",
+    "iw": 186,
+    "ih": 188,
+    "x": 61,
+    "y": 7,
+    "s": 17,
+    "r": 0,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "drop-b.webp",
+    "iw": 120,
+    "ih": 120,
+    "x": 30,
+    "y": 12,
+    "s": 9,
+    "r": 0,
+    "d": 11,
+    "blur": 1.2,
+    "op": 0.85
+   },
+   {
+    "src": "lotus.webp",
+    "iw": 400,
+    "ih": 233,
+    "x": 30,
+    "y": 66,
+    "s": 30,
+    "r": -8,
+    "d": 11,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "lily.webp",
+    "iw": 400,
+    "ih": 300,
+    "x": 63,
+    "y": 72,
+    "s": 15,
+    "r": -6,
+    "d": 12,
+    "blur": 0.0,
+    "op": 1.0
+   }
+  ]
+ },
+ {
+  "brand": "anua",
+  "slug": "anua-pdrn-hyaluronic-acid-hydrating-capsule-mist",
+  "word": "LOTUS",
+  "title": "PDRN Hyaluronic Capsule Mist 100ml",
+  "title_ar": "بخاخ كبسولات PDRN بحمض الهيالورونيك 100 مل",
+  "description": "Lotus root, okra and multi-weight hyaluronic acid flood skin with lasting moisture, while hydrolysed collagen strengthens the barrier for a plump, dewy finish.",
+  "description_ar": "جذر اللوتس والبامية وحمض الهيالورونيك متعدد الأوزان تغمر البشرة بترطيب يدوم، بينما يقوّي الكولاجين المتحلل حاجز البشرة لمظهر ممتلئ ونديّ.",
+  "side": "Dew on demand.",
+  "side_ar": "ندى عند الطلب.",
+  "tags": [
+   "PDRN",
+   "Collagen",
+   "Lotus Root"
+  ],
+  "tags_ar": [
+   "PDRN",
+   "كولاجين",
+   "جذر اللوتس"
+  ],
+  "colors": [
+   "#d5e8ee",
+   "#bcd8e2",
+   "#14394a",
+   "#2a6c82",
+   "#f2f9fb",
+   "#a6cfdc"
+  ],
+  "image": "p-anua-100.webp",
+  "image_w": 207,
+  "image_h": 799,
+  "small": false,
+  "elements": [
+   {
+    "src": "lotus.webp",
+    "iw": 400,
+    "ih": 233,
+    "x": 55,
+    "y": 4,
+    "s": 28,
+    "r": 12,
+    "d": 10,
+    "blur": 1.0,
+    "op": 0.9
+   },
+   {
+    "src": "lily.webp",
+    "iw": 400,
+    "ih": 300,
+    "x": 31,
+    "y": 70,
+    "s": 24,
+    "r": -6,
+    "d": 12,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "lotus.webp",
+    "iw": 400,
+    "ih": 233,
+    "x": 63,
+    "y": 72,
+    "s": 14,
+    "r": -10,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "drop-a.webp",
+    "iw": 186,
+    "ih": 188,
+    "x": 29,
+    "y": 9,
+    "s": 13,
+    "r": 0,
+    "d": 11,
+    "blur": 1.4,
+    "op": 0.85
+   }
+  ]
+ },
+ {
+  "brand": "anua",
+  "slug": "anua-retinol-berry-revitalizing-eye-patch",
+  "word": "BERRY",
+  "title": "Retinol Berry Revitalizing Eye Patch",
+  "title_ar": "لصقات العين بالريتينول والتوت",
+  "description": "Retinol and peptides smooth fine lines, niacinamide brightens dark circles and caffeine de-puffs, in an antioxidant blend of blueberry, açaí and raspberry.",
+  "description_ar": "الريتينول والببتيدات تنعّم الخطوط الدقيقة، والنياسيناميد يفتّح الهالات الداكنة، والكافيين يخفف الانتفاخ، في مزيج مضاد للأكسدة من التوت الأزرق والأساي وتوت العليق.",
+  "side": "Bright eyes, berry fresh.",
+  "side_ar": "عيون مشرقة بانتعاش التوت.",
+  "tags": [
+   "Retinol",
+   "Niacinamide",
+   "Caffeine"
+  ],
+  "tags_ar": [
+   "ريتينول",
+   "نياسيناميد",
+   "كافيين"
+  ],
+  "colors": [
+   "#e8e0f2",
+   "#d8cbea",
+   "#3a2858",
+   "#6a4a98",
+   "#f8f5fc",
+   "#cdb9e6"
+  ],
+  "image": "p-anua-patch.webp",
+  "image_w": 823,
+  "image_h": 1000,
+  "small": true,
+  "elements": [
+   {
+    "src": "berry1.webp",
+    "iw": 162,
+    "ih": 122,
+    "x": 35,
+    "y": 72,
+    "s": 9,
+    "r": 0,
+    "d": 7,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "rasp1.webp",
+    "iw": 134,
+    "ih": 122,
+    "x": 61,
+    "y": 78,
+    "s": 8,
+    "r": -14,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "rasp1.webp",
+    "iw": 134,
+    "ih": 122,
+    "x": 63,
+    "y": 46,
+    "s": 7,
+    "r": 12,
+    "d": 11,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "rasp2.webp",
+    "iw": 135,
+    "ih": 127,
+    "x": 60,
+    "y": 12,
+    "s": 6.5,
+    "r": 20,
+    "d": 8,
+    "blur": 1.2,
+    "op": 0.85
+   },
+   {
+    "src": "berry1.webp",
+    "iw": 162,
+    "ih": 122,
+    "x": 37,
+    "y": 16,
+    "s": 6,
+    "r": 30,
+    "d": 10,
+    "blur": 2.0,
+    "op": 0.8
+   }
+  ]
+ },
+ {
+  "brand": "anua",
+  "slug": "anua-pdrn-hyaluronic-acid-capsule-100-serum",
+  "word": "AQUA",
+  "title": "PDRN Hyaluronic Acid Capsule 100 Serum",
+  "title_ar": "سيروم كبسولات PDRN بحمض الهيالورونيك 100",
+  "description": "PDRN and 11 kinds of hyaluronic acid sink deep into dehydrated skin, while hydrolysed collagen restores the barrier and elasticity. Watery, fresh and glowy.",
+  "description_ar": "PDRN و11 نوعًا من حمض الهيالورونيك تتغلغل في البشرة الجافة، بينما يعيد الكولاجين المتحلل الحاجز والمرونة. قوام مائي منعش ومتوهج.",
+  "side": "Eleven layers of moisture.",
+  "side_ar": "إحدى عشرة طبقة من الترطيب.",
+  "tags": [
+   "PDRN",
+   "11 Hyaluronic Acids",
+   "Collagen"
+  ],
+  "tags_ar": [
+   "PDRN",
+   "11 نوعًا من الهيالورونيك",
+   "كولاجين"
+  ],
+  "colors": [
+   "#d4eeeb",
+   "#b9e1dc",
+   "#123f3b",
+   "#1f7e75",
+   "#f1fbfa",
+   "#a3d8d1"
+  ],
+  "image": "p-anua-serum.webp",
+  "image_w": 260,
+  "image_h": 653,
+  "small": false,
+  "elements": [
+   {
+    "src": "lily.webp",
+    "iw": 400,
+    "ih": 300,
+    "x": 60,
+    "y": 8,
+    "s": 18,
+    "r": 10,
+    "d": 9,
+    "blur": 1.5,
+    "op": 0.85
+   },
+   {
+    "src": "lotus.webp",
+    "iw": 400,
+    "ih": 233,
+    "x": 28,
+    "y": 66,
+    "s": 24,
+    "r": -8,
+    "d": 11,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "drop-b.webp",
+    "iw": 120,
+    "ih": 120,
+    "x": 64,
+    "y": 66,
+    "s": 11,
+    "r": 0,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "drop-a.webp",
+    "iw": 186,
+    "ih": 188,
+    "x": 30,
+    "y": 10,
+    "s": 10,
+    "r": 0,
+    "d": 12,
+    "blur": 1.6,
+    "op": 0.8
+   }
+  ]
+ },
+ {
+  "brand": "medicube",
+  "slug": "medicube-pdrn-pink-collagen-jelly-eye-mask-6-pairs",
+  "word": "JELLY",
+  "title": "PDRN Pink Collagen Jelly Eye Mask",
+  "title_ar": "قناع العين الجيلي بالكولاجين الوردي PDRN",
+  "description": "Cooling pink jelly patches with PDRN, collagen and hyaluronic acid. Fifteen minutes to visibly de-puff, smooth fine lines and wake up tired eyes.",
+  "description_ar": "لصقات جيلي وردية مبرّدة بـ PDRN والكولاجين وحمض الهيالورونيك. خمس عشرة دقيقة لتخفيف الانتفاخ وتنعيم الخطوط الدقيقة وإيقاظ العيون المتعبة.",
+  "side": "15 minutes to bright.",
+  "side_ar": "15 دقيقة لعيون مشرقة.",
+  "tags": [
+   "PDRN",
+   "Collagen",
+   "6 Pairs"
+  ],
+  "tags_ar": [
+   "PDRN",
+   "كولاجين",
+   "6 أزواج"
+  ],
+  "colors": [
+   "#fadde5",
+   "#f3c3d1",
+   "#5e1832",
+   "#c93a66",
+   "#fff6f8",
+   "#f1b2c4"
+  ],
+  "image": "p-mc-mask.webp",
+  "image_w": 1000,
+  "image_h": 973,
+  "small": true,
+  "elements": [
+   {
+    "src": "ice.webp",
+    "iw": 400,
+    "ih": 357,
+    "x": 61,
+    "y": 60,
+    "s": 17,
+    "r": 8,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "ice.webp",
+    "iw": 400,
+    "ih": 357,
+    "x": 28,
+    "y": 10,
+    "s": 12,
+    "r": -12,
+    "d": 11,
+    "blur": 1.6,
+    "op": 0.8
+   },
+   {
+    "src": "peony.webp",
+    "iw": 400,
+    "ih": 317,
+    "x": 27,
+    "y": 62,
+    "s": 19,
+    "r": -8,
+    "d": 12,
+    "blur": 0.0,
+    "op": 1.0
+   }
+  ]
+ },
+ {
+  "brand": "medicube",
+  "slug": "medicube-coconut-rose-deodrant-83g",
+  "word": "FRESH",
+  "title": "Coconut Rose Deodorant",
+  "title_ar": "مزيل عرق جوز الهند والورد",
+  "description": "Up to 24-hour freshness with a powder-dry finish. PDRN, niacinamide and glutathione even underarm tone; centella and ceramide keep delicate skin soft.",
+  "description_ar": "انتعاش يدوم حتى 24 ساعة بلمسة جافة كالبودرة. PDRN والنياسيناميد والجلوتاثيون توحّد لون منطقة الإبط، والسنتيلا والسيراميد تحافظ على نعومة البشرة الحساسة.",
+  "side": "Fresh that lasts.",
+  "side_ar": "انتعاش يدوم.",
+  "tags": [
+   "24h Fresh",
+   "Niacinamide",
+   "Ceramide"
+  ],
+  "tags_ar": [
+   "انتعاش 24 ساعة",
+   "نياسيناميد",
+   "سيراميد"
+  ],
+  "colors": [
+   "#f6e1d6",
+   "#ecc9b8",
+   "#55301f",
+   "#b85f45",
+   "#fff8f3",
+   "#ebc0aa"
+  ],
+  "image": "p-mc-deo.webp",
+  "image_w": 369,
+  "image_h": 1000,
+  "small": false,
+  "elements": [
+   {
+    "src": "coconut.webp",
+    "iw": 400,
+    "ih": 326,
+    "x": 29,
+    "y": 64,
+    "s": 24,
+    "r": -10,
+    "d": 12,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "rose-cream.webp",
+    "iw": 400,
+    "ih": 361,
+    "x": 58,
+    "y": 8,
+    "s": 18,
+    "r": 14,
+    "d": 9,
+    "blur": 1.2,
+    "op": 0.92
+   },
+   {
+    "src": "rose-pink.webp",
+    "iw": 400,
+    "ih": 259,
+    "x": 62,
+    "y": 68,
+    "s": 16,
+    "r": 8,
+    "d": 10,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "coconut.webp",
+    "iw": 400,
+    "ih": 326,
+    "x": 31,
+    "y": 8,
+    "s": 11,
+    "r": 20,
+    "d": 11,
+    "blur": 2.0,
+    "op": 0.75
+   }
+  ]
+ },
+ {
+  "brand": "medicube",
+  "slug": "medicube-pdrn-collagen-gua-sha-neck-wrinkle-cream",
+  "word": "LIFT",
+  "title": "PDRN Collagen Gua Sha Neck Cream",
+  "title_ar": "كريم الرقبة بالكولاجين PDRN مع أداة غوا شا",
+  "description": "5% Volufiline, PDRN and collagen soften neck lines and firm the jawline, massaged in with the built-in gua sha tip; hyaluronic acid keeps it supple.",
+  "description_ar": "5% فولوفيلين وPDRN والكولاجين تنعّم خطوط الرقبة وتشدّ خط الفك، بالتدليك برأس الغوا شا المدمج؛ وحمض الهيالورونيك يحافظ على ليونتها.",
+  "side": "Lift, smooth, define.",
+  "side_ar": "شدّ. نعومة. تحديد.",
+  "tags": [
+   "5% Volufiline",
+   "PDRN",
+   "Gua Sha Tip"
+  ],
+  "tags_ar": [
+   "5% فولوفيلين",
+   "PDRN",
+   "رأس غوا شا"
+  ],
+  "colors": [
+   "#f6e0e4",
+   "#ecc5cc",
+   "#561f2e",
+   "#bb4560",
+   "#fff6f7",
+   "#e9b4bf"
+  ],
+  "image": "p-mc-neck.webp",
+  "image_w": 424,
+  "image_h": 796,
+  "small": false,
+  "elements": [
+   {
+    "src": "rose-pink.webp",
+    "iw": 400,
+    "ih": 259,
+    "x": 56,
+    "y": 64,
+    "s": 26,
+    "r": 6,
+    "d": 11,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "rose-stem.webp",
+    "iw": 400,
+    "ih": 254,
+    "x": 28,
+    "y": 6,
+    "s": 22,
+    "r": -18,
+    "d": 10,
+    "blur": 1.4,
+    "op": 0.85
+   },
+   {
+    "src": "peony.webp",
+    "iw": 400,
+    "ih": 317,
+    "x": 28,
+    "y": 64,
+    "s": 18,
+    "r": -6,
+    "d": 12,
+    "blur": 0.0,
+    "op": 1.0
+   }
+  ]
+ },
+ {
+  "brand": "medicube",
+  "slug": "medicube-no-cast-just-silk-pdrn-silky-sunscreen-stick-spf-50-pa",
+  "word": "SILK",
+  "title": "No Cast Just Silk PDRN Sunscreen Stick SPF 50+",
+  "title_ar": "واقي الشمس ستيك نو كاست جست سيلك PDRN SPF 50+",
+  "description": "SPF 50+ PA++++ that glides on with a silky, pore-blurring finish and no white cast. PDRN, collagen and niacinamide care for skin, even over makeup.",
+  "description_ar": "حماية SPF 50+ PA++++ تنساب بلمسة حريرية تخفي المسام دون أي أثر أبيض. PDRN والكولاجين والنياسيناميد تعتني بالبشرة، حتى فوق المكياج.",
+  "side": "Swipe. Protect. Glow.",
+  "side_ar": "مرّري. احمي. توهّجي.",
+  "tags": [
+   "SPF 50+ PA++++",
+   "No White Cast",
+   "PDRN"
+  ],
+  "tags_ar": [
+   "SPF 50+ PA++++",
+   "بلا أثر أبيض",
+   "PDRN"
+  ],
+  "colors": [
+   "#fde4df",
+   "#f6c9c0",
+   "#5a2219",
+   "#cc5a48",
+   "#fff7f5",
+   "#f3bcb1"
+  ],
+  "image": "p-mc-sun.webp",
+  "image_w": 398,
+  "image_h": 531,
+  "small": true,
+  "elements": [
+   {
+    "src": "peony.webp",
+    "iw": 400,
+    "ih": 317,
+    "x": 58,
+    "y": 6,
+    "s": 20,
+    "r": 10,
+    "d": 10,
+    "blur": 1.6,
+    "op": 0.85
+   },
+   {
+    "src": "rose-cream.webp",
+    "iw": 400,
+    "ih": 361,
+    "x": 29,
+    "y": 64,
+    "s": 18,
+    "r": -8,
+    "d": 11,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "daisy.webp",
+    "iw": 400,
+    "ih": 219,
+    "x": 61,
+    "y": 68,
+    "s": 18,
+    "r": 6,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   }
+  ]
+ },
+ {
+  "brand": "medicube",
+  "slug": "medicube-vanilla-deodrant-and-body-mist-duo",
+  "word": "VANILLA",
+  "title": "Vanilla Deodorant and Body Mist Duo",
+  "title_ar": "ثنائي مزيل العرق وبخاخ الجسم بالفانيليا",
+  "description": "A vanilla-pistachio deodorant with kojic acid, vitamin C and turmeric for all-day freshness and brighter underarms, plus a creamy vanilla hair and body mist.",
+  "description_ar": "مزيل عرق بالفانيليا والفستق مع حمض الكوجيك وفيتامين C والكركم لانتعاش طوال اليوم وإبط أفتح، مع بخاخ كريمي بالفانيليا للشعر والجسم.",
+  "side": "Smell like a dream.",
+  "side_ar": "عطر كالحلم.",
+  "tags": [
+   "Kojic Acid",
+   "Vitamin C",
+   "Vanilla Mist"
+  ],
+  "tags_ar": [
+   "حمض الكوجيك",
+   "فيتامين C",
+   "بخاخ الفانيليا"
+  ],
+  "colors": [
+   "#f8eecd",
+   "#efdfa6",
+   "#4d3b10",
+   "#a37b14",
+   "#fffbef",
+   "#efd98f"
+  ],
+  "image": "p-mc-vanilla.webp",
+  "image_w": 738,
+  "image_h": 1000,
+  "small": true,
+  "elements": [
+   {
+    "src": "lemon-c.webp",
+    "iw": 400,
+    "ih": 395,
+    "x": 61,
+    "y": 64,
+    "s": 15,
+    "r": -10,
+    "d": 10,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "peony.webp",
+    "iw": 400,
+    "ih": 317,
+    "x": 29,
+    "y": 8,
+    "s": 16,
+    "r": 10,
+    "d": 11,
+    "blur": 1.6,
+    "op": 0.85
+   },
+   {
+    "src": "daisy.webp",
+    "iw": 400,
+    "ih": 219,
+    "x": 29,
+    "y": 66,
+    "s": 18,
+    "r": 8,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   }
+  ]
+ },
+ {
+  "brand": "medicube",
+  "slug": "medicube-pdrn-pink-collagen-capsule-cream",
+  "word": "BOUNCE",
+  "title": "PDRN Pink Collagen Capsule Cream",
+  "title_ar": "كريم الكبسولات بالكولاجين الوردي PDRN",
+  "description": "Pink collagen capsules keep salmon PDRN fresh until they melt into skin, evening tone and boosting radiance; collagen, hyaluronic acid and niacinamide add a glass glow.",
+  "description_ar": "كبسولات الكولاجين الوردية تحفظ PDRN السلمون طازجًا حتى تذوب في البشرة، فتوحّد اللون وتعزز الإشراق؛ والكولاجين وحمض الهيالورونيك والنياسيناميد تضيف توهجًا زجاجيًا.",
+  "side": "Glass-glow in a jar.",
+  "side_ar": "توهج زجاجي في عبوة.",
+  "tags": [
+   "Salmon PDRN",
+   "Collagen",
+   "Niacinamide"
+  ],
+  "tags_ar": [
+   "PDRN السلمون",
+   "كولاجين",
+   "نياسيناميد"
+  ],
+  "colors": [
+   "#fce1ea",
+   "#f5c6d6",
+   "#5c1a35",
+   "#cf3f72",
+   "#fff6f9",
+   "#f2b5ca"
+  ],
+  "image": "p-mc-capsule.webp",
+  "image_w": 759,
+  "image_h": 671,
+  "small": true,
+  "elements": [
+   {
+    "src": "rose-pink.webp",
+    "iw": 400,
+    "ih": 259,
+    "x": 60,
+    "y": 62,
+    "s": 18,
+    "r": 6,
+    "d": 10,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "peony.webp",
+    "iw": 400,
+    "ih": 317,
+    "x": 28,
+    "y": 8,
+    "s": 18,
+    "r": -8,
+    "d": 11,
+    "blur": 1.6,
+    "op": 0.85
+   },
+   {
+    "src": "rose-cream.webp",
+    "iw": 400,
+    "ih": 361,
+    "x": 29,
+    "y": 66,
+    "s": 16,
+    "r": -10,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   }
+  ]
+ },
+ {
+  "brand": "medicube",
+  "slug": "medicube-pdrn-pink-collagen-glow-jelly-mist-serum",
+  "word": "GLOW",
+  "title": "PDRN Pink Collagen Glow Jelly Mist Serum",
+  "title_ar": "سيروم بخاخ جيلي التوهج بالكولاجين الوردي PDRN",
+  "description": "A jelly mist serum with PDRN and collagen for radiant, plumper-looking skin, while niacinamide and glutathione brighten. Spray on and skin drinks it in.",
+  "description_ar": "سيروم بخاخ بقوام الجيلي مع PDRN والكولاجين لبشرة مشرقة وممتلئة المظهر، بينما يفتّحها النياسيناميد والجلوتاثيون. رشّيه وستتشربه البشرة.",
+  "side": "Mist on the glow.",
+  "side_ar": "رذاذ على التوهج.",
+  "tags": [
+   "PDRN",
+   "Collagen",
+   "Glutathione"
+  ],
+  "tags_ar": [
+   "PDRN",
+   "كولاجين",
+   "جلوتاثيون"
+  ],
+  "colors": [
+   "#fbe0e5",
+   "#f3c2cd",
+   "#5b1a2e",
+   "#c93c63",
+   "#fff6f8",
+   "#efb1c0"
+  ],
+  "image": "p-mc-glow.webp",
+  "image_w": 345,
+  "image_h": 639,
+  "small": false,
+  "elements": [
+   {
+    "src": "peony.webp",
+    "iw": 400,
+    "ih": 317,
+    "x": 59,
+    "y": 6,
+    "s": 20,
+    "r": 8,
+    "d": 10,
+    "blur": 1.6,
+    "op": 0.85
+   },
+   {
+    "src": "rose-pink.webp",
+    "iw": 400,
+    "ih": 259,
+    "x": 29,
+    "y": 64,
+    "s": 20,
+    "r": -6,
+    "d": 11,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "rose-stem.webp",
+    "iw": 400,
+    "ih": 254,
+    "x": 62,
+    "y": 64,
+    "s": 18,
+    "r": 12,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   }
+  ]
+ },
+ {
+  "brand": "numbuzin",
+  "slug": "numbuzin-no-9-nad-collagen-under-eye-patches",
+  "word": "REVIVE",
+  "title": "No.9 NAD+ Collagen Under Eye Patches",
+  "title_ar": "لصقات تحت العين رقم 9 بالكولاجين وNAD+",
+  "description": "300 Da collagen, NAD+ and 50 peptides plump fine lines and brighten dark circles, while caffeine and cooling agents de-puff tired under-eyes.",
+  "description_ar": "كولاجين 300 دالتون وNAD+ و50 ببتيدًا تملأ الخطوط الدقيقة وتفتّح الهالات الداكنة، بينما يخفف الكافيين والمكونات المبردة انتفاخ العيون المتعبة.",
+  "side": "Wake up your eyes.",
+  "side_ar": "أيقظي عينيكِ.",
+  "tags": [
+   "NAD+",
+   "300 Da Collagen",
+   "50 Peptides"
+  ],
+  "tags_ar": [
+   "NAD+",
+   "كولاجين 300 دالتون",
+   "50 ببتيدًا"
+  ],
+  "colors": [
+   "#e6e1f7",
+   "#d3caf0",
+   "#32255c",
+   "#6a52b8",
+   "#f7f5fd",
+   "#c8bbee"
+  ],
+  "image": "p-numbuzin.webp",
+  "image_w": 817,
+  "image_h": 549,
+  "small": true,
+  "elements": [
+   {
+    "src": "ice.webp",
+    "iw": 400,
+    "ih": 357,
+    "x": 62,
+    "y": 58,
+    "s": 15,
+    "r": 8,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "ice.webp",
+    "iw": 400,
+    "ih": 357,
+    "x": 29,
+    "y": 9,
+    "s": 11,
+    "r": -12,
+    "d": 11,
+    "blur": 1.6,
+    "op": 0.8
+   },
+   {
+    "src": "lily.webp",
+    "iw": 400,
+    "ih": 300,
+    "x": 27,
+    "y": 64,
+    "s": 18,
+    "r": -6,
+    "d": 12,
+    "blur": 0.0,
+    "op": 1.0
+   }
+  ]
+ },
+ {
+  "brand": "arencia",
+  "slug": "arencia-vitamin-c-booster-shot",
+  "word": "ZEST",
+  "title": "Vitamin C Booster Shot",
+  "title_ar": "معزز فيتامين C شوت",
+  "description": "Pure vitamin C and a vitamin C derivative brighten and even tone, and glutathione fades the look of dark spots, in a light gel-cream that never feels heavy.",
+  "description_ar": "فيتامين C النقي ومشتقه يفتّحان البشرة ويوحّدان لونها، والجلوتاثيون يخفف مظهر البقع الداكنة، في كريم جل خفيف لا يثقل البشرة أبدًا.",
+  "side": "A clear, bright shot.",
+  "side_ar": "جرعة صافية ومشرقة.",
+  "tags": [
+   "Vitamin C",
+   "Glutathione",
+   "Gel Cream"
+  ],
+  "tags_ar": [
+   "فيتامين C",
+   "جلوتاثيون",
+   "كريم جل"
+  ],
+  "colors": [
+   "#eff0d4",
+   "#e0e3b4",
+   "#3b4318",
+   "#6c7c1c",
+   "#fbfcef",
+   "#dfe39f"
+  ],
+  "image": "p-arencia.webp",
+  "image_w": 197,
+  "image_h": 802,
+  "small": false,
+  "elements": [
+   {
+    "src": "lemon.webp",
+    "iw": 400,
+    "ih": 392,
+    "x": 57,
+    "y": 60,
+    "s": 21,
+    "r": -10,
+    "d": 10,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "lemon-c.webp",
+    "iw": 400,
+    "ih": 395,
+    "x": 31,
+    "y": 8,
+    "s": 13,
+    "r": 24,
+    "d": 12,
+    "blur": 1.4,
+    "op": 0.85
+   },
+   {
+    "src": "grapefruit.webp",
+    "iw": 286,
+    "ih": 291,
+    "x": 28,
+    "y": 64,
+    "s": 16,
+    "r": 8,
+    "d": 11,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "lime.webp",
+    "iw": 255,
+    "ih": 128,
+    "x": 62,
+    "y": 10,
+    "s": 14,
+    "r": -16,
+    "d": 9,
+    "blur": 1.2,
+    "op": 0.9
+   }
+  ]
+ },
+ {
+  "brand": "biodance",
+  "slug": "biodance-collagen-peptide-eye-patches",
+  "word": "PLUMP",
+  "title": "Collagen Peptide Eye Patches",
+  "title_ar": "لصقات العين بالكولاجين والببتيد",
+  "description": "243 Da collagen and a 10-peptide complex in diamond-textured hydrogel de-puff bags, soften fine lines and hydrate for brighter, plumper-looking eyes.",
+  "description_ar": "كولاجين 243 دالتون ومركب من 10 ببتيدات في هيدروجل بنقش الماس يخفف الانتفاخ وينعّم الخطوط الدقيقة ويرطّب لعيون أكثر إشراقًا وامتلاءً.",
+  "side": "Plump, bright, rested.",
+  "side_ar": "امتلاء. إشراق. راحة.",
+  "tags": [
+   "243 Da Collagen",
+   "10 Peptides",
+   "Hydrogel"
+  ],
+  "tags_ar": [
+   "كولاجين 243 دالتون",
+   "10 ببتيدات",
+   "هيدروجل"
+  ],
+  "colors": [
+   "#fae4dc",
+   "#f1cbbd",
+   "#5a2a1f",
+   "#c4654a",
+   "#fff8f5",
+   "#efbfae"
+  ],
+  "image": "p-biodance.webp",
+  "image_w": 1000,
+  "image_h": 858,
+  "small": true,
+  "elements": [
+   {
+    "src": "peony.webp",
+    "iw": 400,
+    "ih": 317,
+    "x": 28,
+    "y": 62,
+    "s": 20,
+    "r": -8,
+    "d": 11,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "ice.webp",
+    "iw": 400,
+    "ih": 357,
+    "x": 62,
+    "y": 60,
+    "s": 14,
+    "r": 8,
+    "d": 9,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "rose-cream.webp",
+    "iw": 400,
+    "ih": 361,
+    "x": 61,
+    "y": 8,
+    "s": 13,
+    "r": 12,
+    "d": 10,
+    "blur": 1.6,
+    "op": 0.85
+   }
+  ]
+ },
+ {
+  "brand": "vt-cosmetics",
+  "slug": "vt-pdrn-reedle-shot-brush-hair-serum",
+  "word": "COOL",
+  "title": "PDRN Reedle Shot Brush Hair Serum",
+  "title_ar": "سيروم الشعر PDRN ريدل شوت بفرشاة",
+  "description": "Menthol and centella cool a hot, bothered scalp on contact; caffeine and wild-ginseng PHYTO PDRN nourish roots for thicker, fuller-looking hair.",
+  "description_ar": "المنثول والسنتيلا يبرّدان فروة الرأس المتهيجة فور ملامستها؛ والكافيين وPHYTO PDRN من الجينسنغ البري يغذّيان الجذور لشعر أكثف مظهرًا.",
+  "side": "Cool roots, fuller hair.",
+  "side_ar": "جذور منتعشة وشعر أكثف.",
+  "tags": [
+   "PHYTO PDRN",
+   "Caffeine",
+   "Menthol"
+  ],
+  "tags_ar": [
+   "PHYTO PDRN",
+   "كافيين",
+   "منثول"
+  ],
+  "colors": [
+   "#dcefe9",
+   "#c3e2d8",
+   "#1b3c35",
+   "#1f8a74",
+   "#f3fbf8",
+   "#acdacb"
+  ],
+  "image": "p-vt-hair.webp",
+  "image_w": 577,
+  "image_h": 1000,
+  "small": false,
+  "elements": [
+   {
+    "src": "leaf.webp",
+    "iw": 338,
+    "ih": 400,
+    "x": 58,
+    "y": 24,
+    "s": 22,
+    "r": 8,
+    "d": 12,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "ice.webp",
+    "iw": 400,
+    "ih": 357,
+    "x": 30,
+    "y": 66,
+    "s": 12,
+    "r": -10,
+    "d": 9,
+    "blur": 1.2,
+    "op": 0.85
+   },
+   {
+    "src": "lime.webp",
+    "iw": 255,
+    "ih": 128,
+    "x": 62,
+    "y": 70,
+    "s": 14,
+    "r": 10,
+    "d": 10,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "ice.webp",
+    "iw": 400,
+    "ih": 357,
+    "x": 28,
+    "y": 8,
+    "s": 10,
+    "r": 14,
+    "d": 11,
+    "blur": 2.0,
+    "op": 0.75
+   }
+  ]
+ },
+ {
+  "brand": "celimax",
+  "slug": "celimax-the-vita-a-retinal-shot-tightening-dual-cream",
+  "word": "FIRM",
+  "title": "The Vita-A Retinal Shot Tightening Dual Cream",
+  "title_ar": "كريم الشد المزدوج فيتا-A ريتينال شوت",
+  "description": "0.05% nano-encapsulated retinal and 3% Matrixyl 3000 visibly firm and smooth, while 5% panthenol hydrates and strengthens the skin barrier.",
+  "description_ar": "0.05% ريتينال مغلّف بالنانو و3% ماتريكسيل 3000 لبشرة أكثر شدًا ونعومة، بينما يرطّب 5% بانثينول ويقوّي حاجز البشرة.",
+  "side": "Firmer by design.",
+  "side_ar": "شدّ مدروس.",
+  "tags": [
+   "0.05% Retinal",
+   "Matrixyl 3000",
+   "5% Panthenol"
+  ],
+  "tags_ar": [
+   "0.05% ريتينال",
+   "ماتريكسيل 3000",
+   "5% بانثينول"
+  ],
+  "colors": [
+   "#eff2d8",
+   "#e0e6b3",
+   "#343d10",
+   "#77880f",
+   "#fbfdf0",
+   "#dde49a"
+  ],
+  "image": "p-celimax.webp",
+  "image_w": 298,
+  "image_h": 794,
+  "small": false,
+  "elements": [
+   {
+    "src": "lime.webp",
+    "iw": 255,
+    "ih": 128,
+    "x": 60,
+    "y": 62,
+    "s": 16,
+    "r": -8,
+    "d": 10,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "lemon-c.webp",
+    "iw": 400,
+    "ih": 395,
+    "x": 30,
+    "y": 8,
+    "s": 12,
+    "r": 18,
+    "d": 11,
+    "blur": 1.6,
+    "op": 0.85
+   },
+   {
+    "src": "leaf.webp",
+    "iw": 338,
+    "ih": 400,
+    "x": 24,
+    "y": 56,
+    "s": 22,
+    "r": -12,
+    "d": 12,
+    "blur": 0.0,
+    "op": 1.0
+   },
+   {
+    "src": "daisy.webp",
+    "iw": 400,
+    "ih": 219,
+    "x": 62,
+    "y": 8,
+    "s": 14,
+    "r": 10,
+    "d": 9,
+    "blur": 1.4,
+    "op": 0.85
+   }
+  ]
+ }
+]
