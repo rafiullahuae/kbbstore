@@ -177,7 +177,7 @@
     if (!m || !m.key) return '<div class="pu-small pu-mac">Noon &amp; Amazon: your Mac is not set up yet (Prices Updates → Settings → Mac runner).</div>';
     var seen = m.seen_at ? 'last seen ' + esc(when(m.seen_at)) : 'not seen yet';
     if (macBusy()) return '<div class="pu-mac-run" role="status" aria-live="polite"><div class="pu-between"><span class="pu-small pu-mac on">Noon &amp; Amazon: your Mac is working now'
-      + (r.total ? ' — ' + (r.processed | 0) + ' of ' + (r.total | 0) + ' pages read' : ' — searching for your products') + '.</span><span class="pu-pct">' + (r.percent | 0) + '%</span></div>'
+      + (r.total ? ' — ' + (r.processed | 0) + ' of ' + (r.total | 0) + ' searches and pages done' : ' — getting started') + '.</span><span class="pu-pct">' + (r.percent | 0) + '%</span></div>'
       + '<div class="pu-bar" role="progressbar" aria-label="Your Mac: Noon and Amazon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (r.percent | 0) + '"><i style="--p:' + (r.percent | 0) + '"></i></div></div>';
     if (m.waiting) return m.online
       ? '<div class="pu-small pu-mac on">Noon &amp; Amazon: your Mac starts within a minute.</div>'
@@ -199,7 +199,8 @@
     return '<div class="pu-card pu-pad pu-between" data-pu-prog><div><b>' + (last ? 'Last report: ' + esc(when(last.finished_at)) : 'No report yet') + '</b>'
       + '<div class="pu-small">' + (data.settings.auto ? 'Next automatic check: ' + esc(when(data.settings.next_at)) : 'Automatic checks are off (Prices Updates → Settings).') + '</div>'
       + (lf && lf.error ? '<div class="pu-small" style="color:#c0262d">' + esc(lf.error) + '</div>' : '') + macLine() + '</div>'
-      + (can ? '<button type="button" class="pu-btn pri" data-pu-run>Start check</button>' : '') + '</div>';
+      + (can ? (macBusy() ? '<button type="button" class="pu-btn" disabled aria-disabled="true" title="Your Mac is still reading Noon and Amazon">Mac still working…</button>'
+        : '<button type="button" class="pu-btn pri" data-pu-run>Start check</button>') : '') + '</div>';
   }
   function head(title, lede) {
     return '<div class="page-head"><div class="pu-small">Prices Updates → ' + esc(SCREENS[screen]) + '</div><h2>' + esc(title) + '</h2>' + (lede ? '<p>' + lede + '</p>' : '') + '</div>' + subnav()
