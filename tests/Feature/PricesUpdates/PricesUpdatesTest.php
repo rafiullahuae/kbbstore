@@ -848,3 +848,31 @@ it('remembers what the Mac searched across an update\'s cache clear, and counts 
     $s3 = $this->call('POST', '/price-runner/v1/start', [], [], [], pxwServer(pxwSign($secret, 'start', $body)), $body)->assertOk()->json();
     expect($s3['search'])->toHaveCount(2);
 });
+
+it('tags a product New only when the report before never read it, and draws one compact action row', function () {
+    // The owner, 16 Dec 2026: "if the product is new and not mentioned in the previous report, then it should with be
+    // new small tag", and the cell's buttons in one small row with the link saying only "Open".
+    // MUTATION: drop "! $seenPrev" from Report::build() and the old product is tagged New too -- red.
+    $b = pxwBrand();
+    pxwWatch('brand', $b->id);
+    $old = pxwProduct($b);
+    $added = pxwProduct($b);
+    $never = pxwProduct($b);
+    pxwLink($old->id, 'cw');
+    pxwLink($added->id, 'cw');
+    $c1 = pxwCheck();
+    pxwObs($c1, $old->id, 'cw', ['price_fils' => 5000]);
+    $c2 = pxwCheck();
+    pxwObs($c2, $old->id, 'cw', ['price_fils' => 4500]);
+    pxwObs($c2, $added->id, 'cw', ['price_fils' => 3000]);
+
+    $by = collect(Report::build()['products'])->keyBy('id');
+    expect($by[$old->id]['is_new'])->toBeFalse()
+        ->and($by[$added->id]['is_new'])->toBeTrue()
+        ->and($by[$never->id]['is_new'])->toBeFalse();   // never read anywhere: "Not found", not New
+
+    $view = file_get_contents(resource_path('views/admin/partials/prices-updates-screen.blade.php'));
+    expect($view)->toContain('>Open ↗</a>')->not->toContain('>Open on \' + esc(plat(k))')
+        ->and($view)->toContain('<div class="pu-ca">\' + sure + open + edit + \'</div>')
+        ->and($view)->toContain('You sell ')->and($view)->toContain("(p.is_new && data.report.checks.previous_at ? '<span class=\"pu-tag t-new\"");
+});

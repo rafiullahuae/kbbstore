@@ -125,6 +125,7 @@ function card(p) {
   return '<article class="card pz-card' + (sel ? ' on' : '') + (cs.length ? ' pz-' + cs[0].type : '') + '">'
     + (can() ? '<label class="pz-cb"><input type="checkbox" data-psel="' + p.id + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '"></label>' : '')
     + '<div class="pz-top">' + th(p.thumb, 'pz-th') + '<div class="pz-m"><a class="pz-n" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>'
+    + (p.is_new && P.d.checks.previous_at ? '<span class="pz-tag" title="Not in the report before">New</span>' : '')
     + '<div class="pz-row"><span>You sell <b>' + esc(aed(p.selling)) + '</b></span>' + (b ? '<span>Buy <b>' + esc(aed(b.price)) + '</b></span>' : '<span class="pz-tag">' + (p.stock_status === 'outofstock' ? 'Out of stock here' : 'Not found') + '</span>') + '</div>'
     + (b ? '<div class="pz-row"><small>Sold by ' + esc(b.c.seller || label(b.k)) + '</small><b class="pz-mg ' + (m < 0 ? 'neg' : (pct < 15 ? 'lo' : 'ok')) + '">' + esc(aed(m)) + ' <small>' + pct + '%</small></b></div>' : '')
     + prev

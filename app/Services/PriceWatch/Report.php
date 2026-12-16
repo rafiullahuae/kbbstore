@@ -66,9 +66,13 @@ final class Report
             $plats = [];
             $changes = [];
             $best = null;
+            $seenNow = false;
+            $seenPrev = false;
             foreach (Platforms::keys() as $k) {
                 $now = $obs[$pid][$k]['now'] ?? null;
                 $prev = $obs[$pid][$k]['prev'] ?? null;
+                $seenNow = $seenNow || $now !== null;
+                $seenPrev = $seenPrev || $prev !== null;
                 $link = $links[$pid][$k] ?? null;
                 $cell = self::cell($k, $now, $prev, $link);
                 $plats[$k] = $cell;
@@ -104,6 +108,8 @@ final class Report
                 'margin' => $best !== null && $sell !== null ? $sell - $best['price'] : null,
                 'margin_pct' => $best !== null && $sell ? round(($sell - $best['price']) / $sell * 100, 1) : null,
                 'changes' => $changes,
+                // read this time and absent from every site in the report before: the row's "New" tag (16 Dec 2026)
+                'is_new' => $seenNow && ! $seenPrev,
             ];
         }
 

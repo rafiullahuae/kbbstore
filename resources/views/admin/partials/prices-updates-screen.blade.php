@@ -74,6 +74,11 @@
 [data-pu] .t-gone,[data-pu] .t-seller{background:var(--pu-amberbg);color:var(--pu-amber)}[data-pu] .t-up{background:var(--pu-redbg);color:var(--pu-red)}[data-pu] .t-down{background:var(--pu-greenbg);color:var(--pu-green)}[data-pu] .t-back{background:var(--pu-bluebg);color:var(--pu-blue)}[data-pu] .t-none{background:var(--pu-bg);color:var(--pu-soft);border:1px solid var(--pu-line)}[data-pu] .t-sug{background:var(--pu-amberbg);color:var(--pu-amber)}
 [data-pu] .pu-m{font-weight:800}[data-pu] .pu-m.neg{color:var(--pu-red)}[data-pu] .pu-m.lo{color:var(--pu-amber)}[data-pu] .pu-m.pos{color:var(--pu-green)}
 [data-pu] .pu-acts{display:flex;flex-direction:column;gap:4px}
+[data-pu] .pu-ca{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;margin-top:4px}
+[data-pu] .pu-ca .pu-btn.sm{white-space:nowrap;padding:0 7px;min-height:24px;height:24px;line-height:22px;font-size:11px;border-radius:6px}
+[data-pu] .pu-ca a{display:inline-flex;align-items:center;height:24px;box-sizing:border-box;padding:0 7px;border:1px solid var(--pu-line);border-radius:6px;font-size:11px;font-weight:700}
+[data-pu] .t-new{background:var(--pu-bluebg);color:var(--pu-blue);font-size:10px;padding:1px 6px;margin:0 0 0 6px;vertical-align:1px}
+[data-pu] .pu-mg .pu-pv{font-size:11.5px;white-space:nowrap}[data-pu] .pu-mg .pu-small{white-space:nowrap}
 [data-pu] .pu-cb{width:18px;height:18px;accent-color:var(--pu-green)}
 [data-pu] .pu-bulk{position:sticky;bottom:0;z-index:6;margin-top:12px;background:var(--pu-card);border:1px solid var(--pu-line);border-radius:14px;box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 [data-pu] .pu-bulk input{width:92px}
@@ -150,6 +155,12 @@
     var best = null;
     platsShown().forEach(function (k) { var c = p.platforms[k]; if (c && c.buyable && (best === null || c.price < best.price)) best = { k: k, price: c.price }; });
     return best;
+  }
+  /* the cheapest confirmed buy in the report before, from the same shown sites: the margin's ▲/▼ */
+  function rowPrevBest(p) {
+    var pb = null;
+    platsShown().forEach(function (k) { var c = p.platforms[k]; if (c && c.confirmed !== false && c.prev_buyable && c.prev_price != null && (pb === null || c.prev_price < pb)) pb = c.prev_price; });
+    return pb;
   }
   function rowChanges(p) { var ks = platsShown(); return (p.changes || []).filter(function (c) { return ks.indexOf(c.platform) >= 0; }); }
   function margin(p) { var b = rowBest(p); if (!b || !p.selling) return null; return Math.round((p.selling - b.price) / p.selling * 1000) / 10; }
@@ -302,19 +313,30 @@
     var mk = m === null ? '' : (m < 0 ? 'neg' : (m < 15 ? 'lo' : 'pos'));
     return '<tr class="' + (cs.length ? 'chg ' : '') + (sel[p.id] ? 'sel' : '') + '"' + (edge ? ' style="--edge:' + edge + '"' : '') + '>'
       + '<td>' + (data.can_manage ? '<input type="checkbox" class="pu-cb" data-pu-sel="' + p.id + '" aria-label="Select ' + esc(p.name) + '"' + (sel[p.id] ? ' checked' : '') + '>' : '') + '</td>'
-      + '<td><div class="pu-prod">' + (p.thumb ? '<img class="pu-th" src="' + esc(p.thumb) + '" alt="" width="52" height="52" loading="lazy">' : '<span class="pu-th"></span>') + '<div><div class="pu-brand">' + esc(p.brand) + '</div><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>' + (p.variable ? '<div class="pu-small">Has options</div>' : '') + '</div></div></td>'
+      + '<td><div class="pu-prod">' + (p.thumb ? '<img class="pu-th" src="' + esc(p.thumb) + '" alt="" width="52" height="52" loading="lazy">' : '<span class="pu-th"></span>') + '<div><div class="pu-brand">' + esc(p.brand) + '</div><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>' + (p.is_new && data.report.checks.previous_at ? '<span class="pu-tag t-new" title="Not in the report before">New</span>' : '') + (p.variable ? '<div class="pu-small">Has options</div>' : '') + '</div></div></td>'
       + '<td><b>' + esc(aed(p.selling)) + '</b>' + (p.sale_price && p.price && p.sale_price < p.price ? '<span class="pu-strike">' + esc(aed(p.price)) + '</span>' : '') + '<div class="pu-small">' + (p.stock_status === 'instock' ? 'In stock' : (p.stock_status === 'outofstock' ? 'Out of stock' : 'On backorder')) + '</div></td>'
       + cells
       + '<td>' + (b ? '<b>' + esc(aed(b.price)) + '</b><div class="pu-small">' + esc(plat(b.k)) + '</div>' : '—') + '</td>'
-      + '<td>' + (m === null ? '<span class="pu-tag t-none">Not found</span>' : '<span class="pu-m ' + mk + '">' + esc(aed(p.selling - b.price)) + '</span><div class="pu-small">' + m + '%</div>') + '</td>'
+      + '<td class="pu-mg">' + marginHtml(p, b, m, mk) + '</td>'
       + '<td>' + (cs.length ? cs.map(function (c) { return '<span class="pu-tag ' + CH[c.type][1] + '">' + CH[c.type][0] + ' · ' + esc(plat(c.platform)) + '</span>'; }).join('<br>') : '<span class="pu-small">' + (data.report.checks.previous_at ? 'No change' : 'First check') + '</span>')
-      + (data.can_manage ? '<div class="pu-acts" style="margin-top:6px"><button type="button" class="pu-btn sm" data-pu-edit="' + p.id + '">Edit price</button>' + (p.stock_status !== 'outofstock' ? '<button type="button" class="pu-btn sm warn" data-pu-oos="' + p.id + '">Out of stock</button>' : '') + '</div>' : '') + '</td></tr>';
+      + (data.can_manage ? '<div class="pu-ca" style="margin-top:6px"><button type="button" class="pu-btn sm" data-pu-edit="' + p.id + '">Edit price</button>' + (p.stock_status !== 'outofstock' ? '<button type="button" class="pu-btn sm warn" data-pu-oos="' + p.id + '">Out of stock</button>' : '') + '</div>' : '') + '</td></tr>';
+  }
+  /* our price and the margin in one place, with the margin's move since the report before (16 Dec 2026) */
+  function marginHtml(p, b, m, mk) {
+    var ours = p.selling ? '<div class="pu-small">You sell ' + esc(aed(p.selling)) + '</div>' : '';
+    if (m === null) return '<span class="pu-tag t-none">Not found</span>' + ours;
+    var pb = rowPrevBest(p), mv = '';
+    if (data.report.checks.previous_at && pb !== null) {
+      var d = pb - b.price; /* the buy got cheaper by d, so the margin grew by d */
+      mv = d === 0 ? '<span class="pu-pv same">= same as last report</span>' : '<span class="pu-pv ' + (d > 0 ? 'down' : 'up') + '" title="Margin last report: ' + esc(aed(p.selling - pb)) + '">' + (d > 0 ? '▲ +' : '▼ −') + esc(aed(Math.abs(d)).replace('AED ', '')) + ' · was ' + esc(aed(p.selling - pb)) + '</span>';
+    }
+    return '<span class="pu-m ' + mk + '">' + esc(aed(p.selling - b.price)) + '</span> <span class="pu-small" style="display:inline">' + m + '%</span>' + mv + ours;
   }
   function cellHtml(p, k, isBest) {
     var c = p.platforms[k] || { state: 'none' }, out = '';
-    var open = c.link ? '<a href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer">Open on ' + esc(plat(k)) + ' ↗</a>' : '';
-    var edit = data.can_manage ? ' <button type="button" class="pu-btn sm" data-pu-link="' + p.id + ':' + k + '">' + (c.link ? 'Change' : '+ Link') + '</button>' : '';
-    if (c.state === 'none') return '<td class="pu-c"><span class="why">— no link yet</span>' + edit + '</td>';
+    var open = c.link ? '<a href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer" title="Open on ' + esc(plat(k)) + '">Open ↗</a>' : '';
+    var edit = data.can_manage ? '<button type="button" class="pu-btn sm" data-pu-link="' + p.id + ':' + k + '">' + (c.link ? 'Change' : '+ Link') + '</button>' : '';
+    if (c.state === 'none') return '<td class="pu-c"><span class="why">— no link yet</span><div class="pu-ca">' + edit + '</div></td>';
     if (c.state === 'pending') out = '<span class="why">Pending: not read yet</span>';
     else if (c.state === 'error') out = '<span class="why">Could not read the page this time</span>';
     else if (c.state === 'unlisted') out = '<span class="why">— not listed</span>';
@@ -328,9 +350,13 @@
       out += c.in_stock === false ? '<span class="ign">Out of stock</span>' : '';
       out += c.seller ? (c.eligible ? '<span class="sel">Sold by ' + esc(c.seller) + '</span>' : '<span class="ign">Sold by ' + esc(c.seller) + ': ignored</span>') : '';
     }
-    if (c.confirmed === false) out += '<span class="pu-tag t-sug">Suggested match</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '')
-      + (data.can_manage && c.link ? '<button type="button" class="pu-btn sm" data-pu-confirm="' + p.id + ':' + k + '">Confirm</button><button type="button" class="pu-btn sm warn" data-pu-wrong="' + p.id + ':' + k + '">Wrong match</button>' : '');
-    return '<td class="pu-c' + (isBest ? ' best' : '') + '">' + out + '<div>' + open + edit + '</div></td>';
+    var sure = '';
+    if (c.confirmed === false) {
+      out += '<span class="pu-tag t-sug">Suggested match</span>' + (c.match ? '<span class="pu-small pu-match">Their listing: ' + esc(c.match) + '</span>' : '');
+      sure = data.can_manage && c.link ? '<button type="button" class="pu-btn sm" data-pu-confirm="' + p.id + ':' + k + '">Confirm</button><button type="button" class="pu-btn sm warn" data-pu-wrong="' + p.id + ':' + k + '">Wrong match</button>' : '';
+    }
+    /* every action on one short row: Confirm · Wrong match · Open ↗ · Change (16 Dec 2026, "reduce the rows height") */
+    return '<td class="pu-c' + (isBest ? ' best' : '') + '">' + out + '<div class="pu-ca">' + sure + open + edit + '</div></td>';
   }
   function bulkBar(nsel) {
     var priced = bulk.op === 'increase' || bulk.op === 'decrease', L = data.limits;
