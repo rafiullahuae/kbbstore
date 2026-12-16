@@ -178,6 +178,10 @@
 [data-pu] .pu-cb{width:18px;height:18px;accent-color:var(--pu-green)}
 [data-pu] .pu-bulk{margin-top:12px;background:var(--pu-card);border:2px solid var(--ink,#14171c);border-radius:14px;box-shadow:0 6px 20px rgba(16,24,40,.10);padding:12px 14px;text-align:left;white-space:normal;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 [data-pu] .pu-bulk input{width:92px}
+/* While the edit panel is open, everything but the product(s) being edited and the panel fades and blurs a little
+   (16 Dec 2026). Pure CSS (:has), no script; a faded row comes back on hover, so ticking another one still works. A
+   browser without :has() simply shows no fade. */
+[data-pu]:has(tr.pu-edr)>:not(.pu-scroll),[data-pu]:has(tr.pu-edr) .pu-t thead,[data-pu]:has(tr.pu-edr) .pu-t tbody>tr:not(.sel):not(.pu-edr){opacity:.55;filter:blur(.8px);transition:opacity .18s,filter .18s}
 [data-pu] .pu-t tr.pu-edr>td{padding:0 8px 14px;background:none;border-bottom:1px solid var(--pu-line)}[data-pu] .pu-t tr.pu-edr .pu-bulk{margin:0}
 @media (max-width:700px){[data-pu] .pu-t tr.pu-edr{display:block;margin:-4px 0 12px}[data-pu] .pu-t tr.pu-edr>td{display:block;padding:0;border:0}}
 [data-pu] .pu-man{flex:1 1 100%;order:3;display:grid;gap:6px;max-height:42vh;overflow-y:auto;padding:2px}

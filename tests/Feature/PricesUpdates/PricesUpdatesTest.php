@@ -543,6 +543,8 @@ it('saves the regular and sale price exactly as typed by hand, the default way t
     expect($v)->toContain("var bulk = { kind: 'manual'")->and($v)->toContain("['manual', 'Type the prices'], ['formula', 'By formula']");
     // ... and opens in place, under the product clicked, never as a bar stuck to the bottom of the screen
     expect($v)->toContain("if (at === p.id) body += '<tr class=\"pu-edr\">")->and($v)->not->toMatch('/\.pu-bulk\{[^}]*position:sticky/');
+    // ... with the rest of the screen faded a little while it is open, the edited row and the panel left as they are
+    expect($v)->toContain('[data-pu]:has(tr.pu-edr) .pu-t tbody>tr:not(.sel):not(.pu-edr){opacity:.55;filter:blur(.8px)');
     expect(file_get_contents(resource_path('js/owner-app/prices.js')))->toContain("const st = { kind: 'manual'");
 });
 
