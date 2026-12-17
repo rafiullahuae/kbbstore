@@ -8,11 +8,11 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\Product;
-use App\Services\Seo\Keywords\SearchConsoleSource;
-use App\Services\SettingsService;
+use App\Support\ImageVariants;
 use App\Support\RichText;
 use App\Support\RoutineConcerns;
-use Illuminate\Support\Facades\Cache;
+use App\Support\Url;
+use App\Support\UrlScheme;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -22,214 +22,116 @@ use Illuminate\Support\Str;
  * The owner's brief: research where the shop is losing in Google, find the
  * low-competition searches, write the articles and routine guides, plan the
  * internal links -- and "everything must come to me for approval with proper
- * directions, positions, pages links".
+ * directions, positions, pages links". And, the same day: "i don't want to
+ * depend on any third party stuff or secrets".
  *
- * So the research agent (a scheduled Claude session on the owner's own plan,
- * following docs/SEO-DESK-PLAYBOOK.md) only ever PROPOSES. It reads the shop
- * through feed() and sends proposals through ingest(); each is stored as a
- * row in seo_proposals and nothing on the shop changes until the owner presses
- * Approve on the SEO Desk screen, which calls apply().
+ * So there is NO key and NO machine door. The researcher (a scheduled Claude
+ * session on the owner's own plan, following docs/SEO-DESK-PLAYBOOK.md) reads
+ * only the public shop, like any visitor, and hands the owner one file a week.
+ * The owner drops that file on the SEO Desk (importText(), behind the admin
+ * login and the owner-only capability seo.desk). Each proposal becomes a row in
+ * seo_proposals and nothing on the shop changes until the owner presses
+ * Approve, which calls apply().
  *
- * Safety, because the agent's words end up on the shop:
- *  - the agent authenticates with a key the owner creates; only its SHA-256 is
- *    stored, it is compared with hash_equals, and no key means every call is
- *    refused (fails closed);
+ * Proposals name pages by their public address (what the researcher can see);
+ * resolve() turns an address back into the product, collection, brand or
+ * article it belongs to, and a proposal naming a page that does not exist is
+ * refused with the reason.
+ *
+ * Safety, because the researcher's words end up on the shop:
  *  - article HTML passes RichText::clean() on the way in AND again on approve;
- *  - every link must point at this shop (a path, or this host) and every
- *    product must exist and be on sale, checked when the proposal arrives and
- *    again when it is approved, since the shop may have changed in between;
+ *  - every link points at a page on this shop, or at a source the article
+ *    lists (which the owner sees on the card);
+ *  - every product must exist and be on sale, checked on import and again on
+ *    approve, since the shop may have changed in between;
  *  - an internal link is applied only when its exact sentence is still in the
- *    article once, with the anchor inside it once and not already a link.
+ *    article once, with the anchor inside it once and not already a link;
+ *  - something the owner already rejected cannot come back in a later file.
  */
 final class SeoDesk
 {
-    public const TOKEN_HASH = 'seo_desk_token_hash';
-
-    public const SEEN = 'seo_desk_agent_seen';
-
     public const TYPES = ['article', 'link', 'meta', 'report'];
 
-    public const MAX_PER_CALL = 20;
+    public const MAX_PER_CALL = 30;
 
     public const MAX_PENDING = 120;
 
-    private const PAGE = 250;
-
-    public function __construct(private SettingsService $settings) {}
-
-    /* ───────────────────────────── the key ───────────────────────────── */
-
-    /** A new key; the old one stops working at once. Returned ONCE, never stored. */
-    public function newToken(): string
-    {
-        $token = 'kbbseo_'.Str::random(40);
-        $this->settings->set(self::TOKEN_HASH, hash('sha256', $token));
-
-        return $token;
-    }
-
-    public function revokeToken(): void
-    {
-        $this->settings->set(self::TOKEN_HASH, '');
-    }
-
-    public function hasToken(): bool
-    {
-        return strlen((string) $this->settings->get(self::TOKEN_HASH, '')) === 64;
-    }
-
-    public function checkToken(?string $given): bool
-    {
-        $hash = (string) $this->settings->get(self::TOKEN_HASH, '');
-
-        if (strlen($hash) !== 64 || ! is_string($given) || $given === '') {
-            return false;
-        }
-
-        $ok = hash_equals($hash, hash('sha256', $given));
-
-        if ($ok) {
-            Cache::put(self::SEEN, now()->getTimestamp(), now()->addDays(90));
-        }
-
-        return $ok;
-    }
-
-    public function lastSeen(): ?int
-    {
-        $t = Cache::get(self::SEEN);
-
-        return is_int($t) ? $t : null;
-    }
-
-    /* ───────────────────────────── the feed ──────────────────────────── */
+    public const MAX_FILE = 2_000_000;
 
     /**
-     * What the agent reads, one part at a time so no answer grows with the
-     * catalogue past a page. Every field is listed: nothing from a model is
-     * returned whole (no sku, no wc_id, no sales counts, no customer data).
+     * The researcher's weekly file, as text (the screen reads the dropped file
+     * in the browser and sends its contents). {"round": "...", "proposals": [...]}
+     * or a bare list.
      *
-     * @return array<string, mixed>
+     * @return array{saved: list<int>, refused: list<array{index: int, title: string, error: string}>, round: string}
      */
-    public function feed(string $part, int $page = 1): array
+    public function importText(string $raw, string $name = ''): array
     {
-        $page = max(1, $page);
-
-        return match ($part) {
-            'overview' => $this->overview(),
-            'products' => $this->products($page),
-            'posts' => $this->posts(),
-            'pages' => $this->pages(),
-            'gsc' => $this->gsc(),
-            'proposals' => $this->recent(),
-            default => ['error' => 'Unknown part. Use overview, products, posts, pages, gsc or proposals.'],
-        };
-    }
-
-    private function overview(): array
-    {
-        $concerns = [];
-
-        foreach (RoutineConcerns::LIST as $slug => $label) {
-            $concerns[] = ['slug' => $slug, 'label' => $label, 'url' => url('/concern/'.$slug.'/')];
+        if (strlen($raw) > self::MAX_FILE) {
+            return ['saved' => [], 'refused' => [['index' => -1, 'title' => '', 'error' => 'That file is too big to be a researcher\'s round.']], 'round' => ''];
         }
 
-        return [
-            'shop' => 'K-Beauty Bliss',
-            'site' => rtrim(url('/'), '/'),
-            'market' => 'United Arab Emirates (English, with Arabic pages under /ar/)',
-            'products' => Product::query()->visible()->count(),
-            'product_pages' => (int) ceil(Product::query()->visible()->count() / self::PAGE),
-            'posts' => Post::query()->count(),
-            'concerns' => $concerns,
-            'routines_url' => url('/routines/'),
-            'search_console' => (new SearchConsoleSource)->configured(),
-            'pending' => DB::table('seo_proposals')->where('status', 'pending')->count(),
-            'max_pending' => self::MAX_PENDING,
-            'max_per_call' => self::MAX_PER_CALL,
-            'playbook' => 'docs/SEO-DESK-PLAYBOOK.md in the repository',
-        ];
-    }
+        $data = json_decode(ltrim($raw, "\xEF\xBB\xBF \t\r\n"), true);
 
-    private function products(int $page): array
-    {
-        $rows = Product::query()->visible()
-            ->with(['brand:id,name,slug', 'categories:id,name,slug,path,parent_id'])
-            ->orderBy('id')
-            ->forPage($page, self::PAGE)
-            ->get(['id', 'name', 'slug', 'brand_id', 'stock_status', 'short_description', 'description']);
-
-        return [
-            'page' => $page,
-            'products' => $rows->map(fn (Product $p) => [
-                'id' => (int) $p->id,
-                'name' => (string) $p->name,
-                'brand' => (string) ($p->brand?->name ?? ''),
-                'url' => url($p->url()),
-                'in_stock' => $p->stock_status !== 'outofstock',
-                'categories' => $p->categories->pluck('name')->values()->all(),
-                'about' => Str::limit(RichText::toText((string) ($p->short_description ?: $p->description)), 320),
-            ])->values()->all(),
-        ];
-    }
-
-    private function posts(): array
-    {
-        return ['posts' => Post::query()->orderByDesc('published_at')->orderByDesc('id')->limit(300)
-            ->get(['id', 'slug', 'title', 'excerpt', 'body', 'status', 'tag', 'seo', 'published_at'])
-            ->map(fn (Post $p) => [
-                'id' => (int) $p->id,
-                'url' => url(\App\Support\Url::to(\App\Support\UrlScheme::article((string) $p->slug))),
-                'title' => (string) $p->title,
-                'status' => (string) $p->status,
-                'tag' => (string) ($p->tag ?? ''),
-                'meta_title' => (string) ($p->seo['title'] ?? ''),
-                'meta_description' => (string) ($p->seo['desc'] ?? ''),
-                'published_at' => $p->published_at?->toDateString(),
-                'body' => (string) $p->body,
-            ])->values()->all()];
-    }
-
-    private function pages(): array
-    {
-        $seo = static fn ($bag, string $k): string => (string) (\App\Support\ProductSeo::normalise(is_array($bag) ? $bag : null)[$k] ?? '');
-
-        return [
-            'categories' => Category::query()->orderBy('id')->get(['id', 'name', 'slug', 'path', 'parent_id', 'description', 'seo'])
-                ->map(fn (Category $c) => [
-                    'id' => (int) $c->id, 'name' => (string) $c->name, 'url' => url($c->url()),
-                    'meta_title' => $seo($c->seo, 'title'), 'meta_description' => $seo($c->seo, 'desc'),
-                    'about' => Str::limit(RichText::toText((string) $c->description), 300),
-                ])->values()->all(),
-            'brands' => Brand::query()->orderBy('id')->get(['id', 'name', 'slug', 'seo'])
-                ->map(fn (Brand $b) => [
-                    'id' => (int) $b->id, 'name' => (string) $b->name, 'url' => url($b->url()),
-                    'meta_title' => $seo($b->seo, 'title'), 'meta_description' => $seo($b->seo, 'desc'),
-                ])->values()->all(),
-        ];
-    }
-
-    private function gsc(): array
-    {
-        $src = new SearchConsoleSource;
-
-        if (! $src->configured()) {
-            return ['connected' => false, 'note' => 'Search Console is not connected (Store -> SEO Keywords -> Sources). Research from public search results instead.'];
+        if (! is_array($data)) {
+            return ['saved' => [], 'refused' => [['index' => -1, 'title' => '', 'error' => 'That is not a researcher\'s file. Drop the .json file from the weekly SEO round.']], 'round' => ''];
         }
 
-        $rows = $src->rows(90);
+        $list = array_is_list($data) ? $data : ($data['proposals'] ?? null);
+        $round = self::text(array_is_list($data) ? '' : ($data['round'] ?? ''), 40) ?: self::text(pathinfo($name, PATHINFO_FILENAME), 40);
 
-        return ['connected' => true, 'error' => $src->error, 'days' => 90, 'rows' => $rows];
+        return $this->ingest($list, $round) + ['round' => $round];
     }
 
-    private function recent(): array
+    /**
+     * The page a public address belongs to, or null.
+     *
+     * @return array{0: string, 1: object}|null  [post|product|category|brand, model]
+     */
+    public function resolve(string $url): ?array
     {
-        return ['proposals' => DB::table('seo_proposals')->orderByDesc('id')->limit(300)
-            ->get(['id', 'type', 'status', 'title', 'keyword', 'target_url', 'note', 'created_at'])
-            ->map(fn ($r) => (array) $r)->all()];
-    }
+        $path = $this->internal($url);
 
-    /* ──────────────────────────── the intake ─────────────────────────── */
+        if ($path === '') {
+            return null;
+        }
+
+        $prefix = rtrim(Url::to('/'), '/');
+
+        if ($prefix !== '' && str_starts_with($path, $prefix.'/')) {
+            $path = substr($path, strlen($prefix));
+        }
+
+        $path = '/'.trim(rawurldecode($path), '/').'/';
+        $tail = fn (string $base) => str_starts_with($path, $base) ? trim(substr($path, strlen($base)), '/') : null;
+
+        if (($s = $tail(UrlScheme::PRODUCT_BASE)) !== null && $s !== '' && ! str_contains($s, '/')) {
+            $m = Product::query()->where('slug', $s)->first();
+
+            return $m ? ['product', $m] : null;
+        }
+
+        if (($s = $tail(UrlScheme::BLOG_BASE)) !== null && $s !== '' && ! str_contains($s, '/')) {
+            $m = Post::query()->where('slug', $s)->first();
+
+            return $m ? ['post', $m] : null;
+        }
+
+        if (($s = $tail(UrlScheme::BRAND_BASE)) !== null && $s !== '' && ! str_contains($s, '/')) {
+            $m = Brand::query()->where('slug', $s)->first();
+
+            return $m ? ['brand', $m] : null;
+        }
+
+        if (($s = $tail(UrlScheme::COLLECTION_BASE)) !== null && $s !== '') {
+            $m = Category::query()->where('path', $s)->first()
+                ?? Category::query()->where('slug', basename($s))->first();
+
+            return $m ? ['category', $m] : null;
+        }
+
+        return null;
+    }
 
     /**
      * Proposals from the agent. Each is checked on its own: a bad one is
@@ -243,14 +145,14 @@ final class SeoDesk
         $refused = [];
 
         if (! is_array($list) || ! array_is_list($list)) {
-            return ['saved' => [], 'refused' => [['index' => -1, 'error' => 'Send {"proposals": [...]}.']]];
+            return ['saved' => [], 'refused' => [['index' => -1, 'title' => '', 'error' => 'The file has no list of proposals in it.']]];
         }
 
         $pending = DB::table('seo_proposals')->where('status', 'pending')->count();
 
         foreach (array_slice($list, 0, self::MAX_PER_CALL) as $i => $raw) {
             if ($pending >= self::MAX_PENDING) {
-                $refused[] = ['index' => $i, 'error' => 'The owner already has '.self::MAX_PENDING.' proposals waiting. Wait for decisions.'];
+                $refused[] = ['index' => $i, 'title' => is_array($raw) ? self::text($raw['title'] ?? '', 200) : '', 'error' => 'The owner already has '.self::MAX_PENDING.' proposals waiting. Wait for decisions.'];
 
                 continue;
             }
@@ -258,7 +160,7 @@ final class SeoDesk
             try {
                 $row = $this->validate(is_array($raw) ? $raw : []);
             } catch (\InvalidArgumentException $e) {
-                $refused[] = ['index' => $i, 'error' => $e->getMessage()];
+                $refused[] = ['index' => $i, 'title' => is_array($raw) ? self::text($raw['title'] ?? '', 200) : '', 'error' => $e->getMessage()];
 
                 continue;
             }
@@ -274,7 +176,7 @@ final class SeoDesk
         }
 
         if (count($list) > self::MAX_PER_CALL) {
-            $refused[] = ['index' => self::MAX_PER_CALL, 'error' => 'Only '.self::MAX_PER_CALL.' proposals per call; the rest were not read.'];
+            $refused[] = ['index' => self::MAX_PER_CALL, 'title' => '', 'error' => 'Only '.self::MAX_PER_CALL.' proposals per call; the rest were not read.'];
         }
 
         return ['saved' => $saved, 'refused' => $refused];
@@ -323,6 +225,8 @@ final class SeoDesk
             throw new \InvalidArgumentException('An article already uses the address /blog/'.$slug.'/. Propose links into it or a different angle.');
         }
 
+        $this->notAgain('article', fn ($q) => $q->where('target_url', url(Url::to(UrlScheme::article($slug)))), 'this article');
+
         $body = RichText::clean((string) ($in['body_html'] ?? ''));
 
         if (mb_strlen(RichText::toText($body)) < 600) {
@@ -352,7 +256,7 @@ final class SeoDesk
 
         return [
             'target_type' => 'post',
-            'target_url' => url(\App\Support\Url::to(\App\Support\UrlScheme::article($slug))),
+            'target_url' => url(Url::to(UrlScheme::article($slug))),
             'payload' => json_encode([
                 'slug' => $slug,
                 'title' => $title,
@@ -373,34 +277,44 @@ final class SeoDesk
 
     private function validLink(array $in): array
     {
-        $post = Post::query()->find((int) ($in['source_id'] ?? 0));
+        $source = $this->resolve((string) ($in['source_url'] ?? ''));
+        $post = $source && $source[0] === 'post' ? $source[1] : null;
 
         if (! $post) {
-            throw new \InvalidArgumentException('source_id must be an existing article id (internal links are added to articles).');
+            throw new \InvalidArgumentException('source_url must be the address of an article on the shop (/blog/...): links are added inside articles.');
         }
 
         $sentence = self::text($in['sentence'] ?? '', 600);
         $anchor = self::text($in['anchor'] ?? '', 120);
         $url = self::need($this->internal((string) ($in['url'] ?? '')), 'url (a page on this shop)');
 
+        if (! $this->resolve($url)) {
+            throw new \InvalidArgumentException('The link goes to '.$url.', which is not a product, collection, brand or article on the shop.');
+        }
+
+        $this->notAgain('link', fn ($q) => $q->where('target_id', $post->id), 'this link',
+            fn (array $p) => ($p['url'] ?? '') === $url && ($p['anchor'] ?? '') === $anchor);
+
         $this->linkPlace((string) $post->body, $sentence, $anchor);
 
         return [
             'target_type' => 'post',
             'target_id' => (int) $post->id,
-            'target_url' => url(\App\Support\Url::to(\App\Support\UrlScheme::article((string) $post->slug))),
+            'target_url' => url(Url::to(UrlScheme::article((string) $post->slug))),
             'payload' => json_encode(['sentence' => $sentence, 'anchor' => $anchor, 'url' => $url, 'position' => self::text($in['position'] ?? '', 200)], JSON_UNESCAPED_UNICODE),
         ];
     }
 
     private function validMeta(array $in): array
     {
-        $kind = (string) ($in['target_type'] ?? '');
-        $model = $this->metaModel($kind, (int) ($in['target_id'] ?? 0));
+        $found = $this->resolve((string) ($in['url'] ?? ''));
 
-        if (! $model) {
-            throw new \InvalidArgumentException('target_type must be post, product, category or brand, with an existing target_id.');
+        if (! $found) {
+            throw new \InvalidArgumentException('url must be the address of a product, collection, brand or article on the shop.');
         }
+
+        [$kind, $model] = $found;
+        $this->notAgain('meta', fn ($q) => $q->where('target_type', $kind)->where('target_id', $model->id), 'a new title for this page');
 
         $title = self::text($in['meta_title'] ?? '', 70);
         $desc = self::text($in['meta_description'] ?? '', 170);
@@ -414,7 +328,7 @@ final class SeoDesk
         return [
             'target_type' => $kind,
             'target_id' => (int) $model->id,
-            'target_url' => url($kind === 'post' ? \App\Support\Url::to(\App\Support\UrlScheme::article((string) $model->slug)) : $model->url()),
+            'target_url' => url($kind === 'post' ? Url::to(UrlScheme::article((string) $model->slug)) : $model->url()),
             'payload' => json_encode([
                 'meta_title' => $title, 'meta_description' => $desc,
                 'current_title' => (string) ($current['title'] ?? ''), 'current_description' => (string) ($current['desc'] ?? ''),
@@ -630,7 +544,9 @@ final class SeoDesk
         $host = parse_url(url('/'), PHP_URL_HOST);
 
         if (preg_match('#^https?://#i', $u)) {
-            if (strcasecmp((string) parse_url($u, PHP_URL_HOST), (string) $host) !== 0) {
+            $bare = fn ($h) => preg_replace('/^www\./i', '', (string) $h);
+
+            if (strcasecmp($bare(parse_url($u, PHP_URL_HOST)), $bare($host)) !== 0) {
                 return '';
             }
 
@@ -650,7 +566,15 @@ final class SeoDesk
     /** @return list<int> */
     private function liveProducts(mixed $ids): array
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', is_array($ids) ? array_slice($ids, 0, 12) : []))));
+        $ids = array_values(array_unique(array_filter(array_map(function ($v) {
+            if (is_int($v) || (is_string($v) && ctype_digit($v))) {
+                return (int) $v;
+            }
+
+            $f = is_string($v) ? $this->resolve($v) : null;
+
+            return $f && $f[0] === 'product' ? (int) $f[1]->id : 0;
+        }, is_array($ids) ? array_slice($ids, 0, 12) : []))));
 
         if ($ids === []) {
             return [];
@@ -670,6 +594,23 @@ final class SeoDesk
             'brand' => Brand::query()->find($id),
             default => null,
         };
+    }
+
+    /**
+     * The same suggestion again: refused while one is waiting, and for good once
+     * the owner has rejected it (their "no" is not re-asked every week).
+     */
+    private function notAgain(string $type, \Closure $same, string $what, ?\Closure $payload = null): void
+    {
+        $row = DB::table('seo_proposals')->where('type', $type)->whereIn('status', ['pending', 'rejected'])
+            ->where($same)->orderByDesc('id')->limit(50)->get(['status', 'note', 'payload'])
+            ->first(fn ($r) => $payload === null || $payload(json_decode((string) $r->payload, true) ?: []));
+
+        if ($row) {
+            throw new \InvalidArgumentException($row->status === 'pending'
+                ? 'You already have '.$what.' waiting on the desk.'
+                : 'You rejected '.$what.' before'.($row->note ? ' ("'.$row->note.'")' : '').'.');
+        }
     }
 
     private static function text(mixed $v, int $max): string
@@ -696,6 +637,8 @@ final class SeoDesk
         $status = in_array($status, ['pending', 'applied', 'rejected', 'failed', 'read'], true) ? $status : 'pending';
         $rows = DB::table('seo_proposals')->where('status', $status)->orderByDesc('id')->limit(200)->get();
         $counts = DB::table('seo_proposals')->select('status', DB::raw('count(*) as n'))->groupBy('status')->pluck('n', 'status')->all();
+        $done = DB::table('seo_proposals')->where('status', 'applied')->select('type', DB::raw('count(*) as n'))->groupBy('type')->pluck('n', 'type')->all();
+        $last = DB::table('seo_proposals')->orderByDesc('id')->first(['batch', 'created_at']);
 
         $productIds = [];
 
@@ -705,26 +648,31 @@ final class SeoDesk
             }
         }
 
-        $names = $productIds === [] ? [] : Product::query()->whereIn('id', array_unique($productIds))->get(['id', 'name', 'slug'])
-            ->mapWithKeys(fn (Product $p) => [$p->id => ['name' => (string) $p->name, 'url' => url($p->url())]])->all();
+        // One query for every product on the page, however many cards there are.
+        $cards = $productIds === [] ? [] : Product::query()->whereIn('id', array_unique(array_map('intval', $productIds)))
+            ->get(['id', 'name', 'slug', 'image', 'stock_status', 'is_visible', 'status'])
+            ->mapWithKeys(fn (Product $p) => [$p->id => [
+                'name' => (string) $p->name, 'url' => url($p->url()),
+                'thumb' => $p->image ? ImageVariants::variantUrl((string) $p->image, 200) : '',
+                'live' => $p->stock_status !== 'outofstock' && (bool) $p->is_visible && $p->status === 'publish',
+            ]])->all();
 
         return [
-            'connected' => $this->hasToken(),
-            'last_seen' => $this->lastSeen(),
-            'search_console' => (new SearchConsoleSource)->configured(),
             'counts' => array_map('intval', $counts),
+            'done' => array_map('intval', $done),
+            'last_round' => $last ? ['name' => (string) ($last->batch ?? ''), 'at' => (string) $last->created_at] : null,
             'status' => $status,
-            'proposals' => $rows->map(function ($r) use ($names) {
+            'proposals' => $rows->map(function ($r) use ($cards) {
                 $p = json_decode((string) $r->payload, true) ?: [];
 
                 if ($r->type === 'article') {
-                    $p['products'] = array_values(array_filter(array_map(fn ($id) => isset($names[$id]) ? ['id' => $id] + $names[$id] : null, (array) ($p['products'] ?? []))));
+                    $p['products'] = array_values(array_filter(array_map(fn ($id) => isset($cards[$id]) ? ['id' => (int) $id] + $cards[$id] : null, (array) ($p['products'] ?? []))));
                 }
 
                 return [
                     'id' => (int) $r->id, 'type' => $r->type, 'status' => $r->status, 'title' => $r->title, 'why' => $r->why,
                     'keyword' => $r->keyword, 'target_type' => $r->target_type, 'target_id' => $r->target_id ? (int) $r->target_id : null,
-                    'target_url' => $r->target_url, 'payload' => $p, 'result' => $r->result, 'note' => $r->note,
+                    'target_url' => $r->target_url, 'payload' => $p, 'result' => $r->result, 'note' => $r->note, 'round' => $r->batch,
                     'created_at' => (string) $r->created_at, 'decided_at' => $r->decided_at ? (string) $r->decided_at : null,
                 ];
             })->all(),

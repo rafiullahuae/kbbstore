@@ -55,8 +55,7 @@ Route::withoutMiddleware(SeoFilesController::STATELESS)->group(function () {
     require __DIR__.'/price-runner.php';
 
     // Store -> SEO Desk: the research agent's feed and proposals, bearer key, nothing applied without the owner.
-    require __DIR__.'/seo-desk-api.php';
-
+    
     /*
      * The fourth document of the same kind (Lane WAL): Apple's domain
      * association file, machine-read, no session and no per-visitor content.

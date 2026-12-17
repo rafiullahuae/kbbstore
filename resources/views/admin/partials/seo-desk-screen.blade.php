@@ -1,52 +1,200 @@
 {{--
-  Store -> SEO Desk (17 Dec 2026). Everything the SEO research agent proposes
-  waits here for the owner: new articles and routine guides, internal links,
-  Google titles and descriptions, and the weekly report. Approve applies it;
-  Reject (with a reason the agent reads next time) drops it. Nothing reaches
-  the shop without a press here. API: routes/seo-desk-admin.php.
+  Store -> SEO Desk (17 Dec 2026). The owner's SEO researcher (a weekly Claude
+  round on his own plan, docs/SEO-DESK-PLAYBOOK.md) reads the public shop and
+  hands him one file. He drops it here; every idea waits as a card -- new
+  articles and routine guides, internal links, Google titles, the weekly report
+  -- and nothing reaches the shop until he says yes. No key, no secret, nothing
+  outside the shop (his words: "i don't want to depend on any third party stuff
+  or secrets"). API: routes/seo-desk-admin.php. Colours are the console's own
+  tokens, so every theme (midnight included) is honoured.
 --}}
 <style>
-.sdk{display:grid;gap:14px}
-.sdk-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:1px solid #eee5e2;border-radius:14px;padding:12px 14px}
-.sdk-bar .st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:#f5efed;color:#6b6260}
-.sdk-bar .st.ok{background:#e7f5ee;color:#1f7a5b}
-.sdk-bar .sp{flex:1}
-.sdk button{font:inherit;font-size:14px;border:1px solid #e1d9d6;background:#fff;border-radius:9px;padding:7px 12px;cursor:pointer;color:#1d1a1a;min-height:36px}
-.sdk button.pri{background:#1f7a5b;border-color:#1f7a5b;color:#fff;font-weight:600}
-.sdk button.no{color:#b0413e}
-.sdk button:disabled{opacity:.5;cursor:default}
-.sdk-key{background:#fffbea;border:1px solid #f0e2a8;border-radius:12px;padding:12px 14px;font-size:14px;display:grid;gap:8px}
-.sdk-key code{display:block;word-break:break-all;background:#fff;border:1px solid #eadfb4;border-radius:8px;padding:8px 10px;font-size:13px}
-.sdk-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.sdk-tabs button.on{background:#1d1a1a;color:#fff;border-color:#1d1a1a}
-.sdk-card{background:#fff;border:1px solid #eee5e2;border-radius:14px;padding:14px 16px;display:grid;gap:10px}
-.sdk-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:#8b807c}
-.sdk-tp{font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px;padding:3px 8px;border-radius:999px;background:#eef3fb;color:#2f5d9a}
-.sdk-tp.t-link{background:#f3eefb;color:#6a3fa0}.sdk-tp.t-meta{background:#fdf1e7;color:#a2561a}.sdk-tp.t-report{background:#eef6ef;color:#2f7a3f}.sdk-tp.t-routine{background:#fbeef3;color:#a03f6a}
-.sdk-kw{background:#f6f2f0;border-radius:999px;padding:3px 8px;color:#3b3432;font-weight:600}
-.sdk-card h3{margin:0;font-size:17px;line-height:1.35}
-.sdk-why{font-size:14px;color:#3b3432;background:#faf7f5;border-radius:10px;padding:10px 12px;white-space:pre-line}
-.sdk-why b{display:block;font-size:12px;color:#8b807c;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
-.sdk-where{display:grid;gap:6px;font-size:14px}
-.sdk-where .r{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px}
-@media (max-width:600px){.sdk-where .r{grid-template-columns:minmax(0,1fr)}}
-.sdk-where .k{color:#8b807c;font-size:13px;font-weight:600}
-.sdk-where a{color:#1f5fa8;word-break:break-all}
-.sdk-where ul{margin:0;padding-inline-start:18px}
-.sdk-sent{background:#fbfaf9;border-inline-start:3px solid #d9cfcb;padding:8px 10px;border-radius:6px;font-size:14px}
-.sdk-sent mark{background:#fff0a8;padding:0 2px;border-radius:3px}
-.sdk-meta{display:grid;gap:8px}
-.sdk-meta label{display:grid;gap:4px;font-size:12px;font-weight:600;color:#6b6260}
-.sdk-meta input,.sdk-meta textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid #e1d9d6;border-radius:9px;width:100%;box-sizing:border-box}
-.sdk-meta .cur{font-size:13px;color:#8b807c;font-weight:400}
-.sdk-meta .n{font-weight:400;color:#8b807c}
-.sdk-meta .n.over{color:#b0413e}
-.sdk-snip{border:1px solid #eee5e2;border-radius:10px;padding:10px 12px;font-family:Arial,sans-serif;max-width:600px}
-.sdk-snip .u{font-size:12px;color:#4d5156}.sdk-snip .t{font-size:18px;color:#1a0dab;margin:2px 0}.sdk-snip .d{font-size:13px;color:#4d5156}
-.sdk-doc{width:100%;height:520px;border:1px solid #eee5e2;border-radius:10px;background:#fff}
-.sdk-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.sdk-res{font-size:13px;color:#1f7a5b}.sdk-res.bad{color:#b0413e}
-.sdk-empty{background:#fff;border:1px dashed #e1d9d6;border-radius:14px;padding:22px;text-align:center;color:#6b6260;font-size:14px}
+.sdk{--sdk-r:20px;display:grid;gap:18px;color:var(--ink)}
+.sdk *{box-sizing:border-box}
+:where(.sdk) button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.sdk :focus-visible,.sdk-sheet :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+
+/* hero */
+.sdk-hero{position:relative;overflow:hidden;border-radius:26px;padding:28px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:stretch;
+  background:radial-gradient(90% 120% at 0% 0%,rgba(var(--m1),.20),transparent 60%),radial-gradient(80% 120% at 100% 0%,rgba(var(--m2),.18),transparent 55%),radial-gradient(90% 120% at 60% 100%,rgba(var(--m3),.16),transparent 60%),var(--surface);
+  border:1px solid var(--border);box-shadow:var(--sh)}
+.sdk-hero h2{margin:0;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-weight:750}
+.sdk-hero .lead{margin:8px 0 0;font-size:15px;color:var(--ink-2);max-width:46ch}
+.sdk-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.sdk-stat{background:rgba(255,255,255,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.7);border-radius:16px;padding:12px 14px}
+:root[data-theme="midnight"] .sdk-stat{background:rgba(20,26,43,.55);border-color:var(--border)}
+.sdk-stat b{display:block;font-size:24px;line-height:1.1;font-weight:750;letter-spacing:-.02em}
+.sdk-stat span{font-size:12px;color:var(--ink-soft)}
+.sdk-drop{position:relative;display:grid;place-items:center;align-content:center;text-align:center;gap:8px;border-radius:20px;padding:22px 18px;border:2px dashed rgba(var(--m1),.45);background:rgba(255,255,255,.45);transition:transform .2s,border-color .2s,background .2s,box-shadow .2s;cursor:pointer;min-height:190px}
+:root[data-theme="midnight"] .sdk-drop{background:rgba(20,26,43,.45)}
+.sdk-drop:hover,.sdk-drop.on{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px);box-shadow:0 18px 40px -22px rgba(var(--m1),.7)}
+.sdk-drop .ic{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,rgb(var(--m1)),rgb(var(--m2)));box-shadow:0 10px 24px -10px rgba(var(--m1),.8)}
+.sdk-drop .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sdk-drop strong{font-size:16px}
+.sdk-drop small{color:var(--ink-soft);font-size:13px;max-width:34ch}
+.sdk-drop .pick{margin-top:4px;font-weight:650;font-size:13px;color:var(--accent-ink);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 14px}
+.sdk-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sdk-drop.busy{pointer-events:none;opacity:.7}
+@media (max-width:860px){.sdk-hero{grid-template-columns:minmax(0,1fr);padding:20px}.sdk-hero h2{font-size:25px}.sdk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sdk-drop{min-height:150px}}
+
+/* whole-screen drop veil */
+.sdk-veil{position:fixed;inset:0;z-index:2100;display:none;place-items:center;background:rgba(var(--m1),.16);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:none}
+.sdk-veil.on{display:grid}
+.sdk-veil div{background:var(--surface);color:var(--ink);border-radius:24px;padding:26px 34px;font-size:18px;font-weight:700;box-shadow:var(--sh-l);border:2px dashed var(--accent)}
+
+/* import result */
+.sdk-note{border-radius:18px;padding:16px 18px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-s);display:grid;gap:8px;animation:sdk-in .35s ease both}
+.sdk-note .h{display:flex;gap:10px;align-items:center;font-weight:700}
+.sdk-note .h .dot{width:10px;height:10px;border-radius:50%;background:var(--green);flex:0 0 auto}
+.sdk-note .h .dot.warn{background:var(--amber)}
+.sdk-note .h button{margin-inline-start:auto;color:var(--ink-soft);font-size:20px;line-height:1;padding:2px 6px}
+.sdk-note ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.sdk-note li{font-size:13px;background:var(--amber-soft,#fff6e5);border-radius:10px;padding:8px 10px;color:var(--ink-2)}
+.sdk-note li b{color:var(--ink)}
+
+/* filters */
+.sdk-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.sdk-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border)}
+.sdk-seg button{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink-soft);transition:background .2s,color .2s,box-shadow .2s}
+.sdk-seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--sh-s)}
+.sdk-seg button i{font-style:normal;margin-inline-start:6px;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--accent);color:#fff}
+.sdk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sdk-chips button{padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--ink-2)}
+.sdk-chips button.on{border-color:transparent;background:var(--ink);color:var(--surface)}
+
+/* cards */
+.sdk-list{display:grid;gap:16px}
+.sdk-c{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--sdk-r);padding:22px;box-shadow:var(--sh);display:grid;gap:16px;transition:transform .25s,box-shadow .25s,opacity .35s;animation:sdk-in .35s ease both;min-width:0}
+.sdk-c:hover{box-shadow:var(--sh-l)}
+.sdk-c.gone{opacity:0;transform:translateY(-10px) scale(.985)}
+@keyframes sdk-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sdk-head{display:flex;gap:14px;align-items:flex-start;min-width:0}
+.sdk-ico{flex:0 0 auto;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:#fff;box-shadow:0 10px 22px -12px rgba(0,0,0,.45)}
+.sdk-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.t-article .sdk-ico{background:linear-gradient(135deg,#f06292,#ffb74d)}
+.t-routine .sdk-ico{background:linear-gradient(135deg,#9575cd,#f06292)}
+.t-link .sdk-ico{background:linear-gradient(135deg,#4f8cff,#9575cd)}
+.t-meta .sdk-ico{background:linear-gradient(135deg,#ffb74d,#26a69a)}
+.t-report .sdk-ico{background:linear-gradient(135deg,#26a69a,#4f8cff)}
+.sdk-kicker{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--ink-faint);font-weight:600}
+.sdk-kicker .ty{text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft)}
+.sdk-kicker .kw{background:var(--surface-2);border:1px solid var(--border);color:var(--ink-2);border-radius:999px;padding:2px 9px}
+.sdk-head h3{margin:4px 0 0;font-size:20px;line-height:1.3;letter-spacing:-.01em;font-weight:700}
+.sdk-why{position:relative;border-radius:16px;padding:14px 16px 14px 44px;background:linear-gradient(135deg,rgba(var(--m1),.08),rgba(var(--m3),.06));font-size:14.5px;line-height:1.55;color:var(--ink-2)}
+.sdk-why::before{content:"";position:absolute;left:16px;top:17px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 18%,transparent 19%),linear-gradient(135deg,rgb(var(--m1)),rgb(var(--m2)))}
+.sdk-why b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:2px}
+
+/* google preview */
+.sdk-g{border:1px solid var(--border);border-radius:16px;padding:14px 16px;background:var(--surface);font-family:Arial,Helvetica,sans-serif;display:grid;gap:3px;min-width:0}
+.sdk-g .site{display:flex;gap:8px;align-items:center;font-size:12px;color:#4d5156;min-width:0}
+.sdk-g .site span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdk-g .site i{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,rgb(var(--m1)),rgb(var(--m2)));display:inline-block}
+.sdk-g .t{font-size:19px;line-height:1.3;color:#1a0dab}
+.sdk-g .d{font-size:13.5px;line-height:1.5;color:#4d5156}
+:root[data-theme="midnight"] .sdk-g .t{color:#8ab4f8}
+:root[data-theme="midnight"] .sdk-g .site,:root[data-theme="midnight"] .sdk-g .d{color:#bdc1c6}
+.sdk-cap{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);font-weight:700;margin-bottom:8px}
+.sdk-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.sdk-two{grid-template-columns:minmax(0,1fr)}}
+
+/* facts */
+.sdk-facts{display:flex;flex-wrap:wrap;gap:8px}
+.sdk-fact{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:6px 11px;max-width:100%;min-width:0}
+.sdk-fact a{color:var(--accent-ink);text-decoration:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdk-fact a:hover{text-decoration:underline}
+
+/* products */
+.sdk-prods{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.sdk-prod{flex:0 0 128px;text-decoration:none;color:inherit;display:grid;gap:6px;align-content:start}
+.sdk-prod .ph{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--surface-2);border:1px solid var(--border)}
+.sdk-prod .ph.no{display:grid;place-items:center;font-size:30px;font-weight:800;color:var(--ink-faint);background:linear-gradient(135deg,var(--surface-2),var(--surface-3))}
+.sdk-prod img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.sdk-prod:hover img{transform:scale(1.05)}
+.sdk-prod .nm{font-size:12.5px;line-height:1.35;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sdk-prod .off{position:absolute;left:8px;top:8px;font-size:10px;font-weight:700;background:var(--red);color:#fff;border-radius:999px;padding:2px 7px}
+
+/* link card */
+.sdk-path{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.sdk-page{border:1px solid var(--border);border-radius:14px;padding:10px 12px;background:var(--surface-2);min-width:0}
+.sdk-page small{display:block;font-size:11px;color:var(--ink-faint);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.sdk-page a{display:block;color:var(--ink);font-weight:600;font-size:13.5px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdk-arrow{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#4f8cff,#9575cd)}
+.sdk-arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:600px){.sdk-path{grid-template-columns:minmax(0,1fr)}.sdk-arrow{transform:rotate(90deg);justify-self:center}}
+.sdk-para{font-family:ui-serif,Georgia,'Times New Roman',serif;font-size:17px;line-height:1.7;color:var(--ink-2);border-radius:16px;padding:16px 18px;background:var(--surface-2);border-inline-start:4px solid #9575cd}
+.sdk-para .new{color:var(--accent-ink);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;background:linear-gradient(transparent 55%,rgba(var(--m2),.22) 55%);border-radius:3px;padding:0 2px}
+.sdk-para .tag{font-family:var(--sans);font-size:10px;font-weight:800;letter-spacing:.06em;color:#fff;background:#9575cd;border-radius:6px;padding:1px 5px;vertical-align:3px;margin-inline-start:4px}
+
+/* meta card */
+.sdk-edit{display:block}
+.sdk-edit textarea{display:block;width:calc(100% + 16px);font-family:Arial,Helvetica,sans-serif;border:1px solid transparent;border-radius:10px;padding:5px 8px;margin:0 -8px;background:transparent;resize:none;transition:border-color .2s,background .2s}
+.sdk-edit textarea.t{font-size:19px;color:#1a0dab;line-height:1.3;min-height:0;field-sizing:content}
+.sdk-edit textarea:not(.t){font-size:13.5px;color:#4d5156;line-height:1.5;min-height:64px}
+.sdk-edit textarea:hover{border-color:var(--border);background:var(--surface-2)}
+.sdk-edit textarea:focus{outline:0;border-color:var(--accent);background:var(--surface)}
+:root[data-theme="midnight"] .sdk-edit textarea.t{color:#8ab4f8}
+:root[data-theme="midnight"] .sdk-edit textarea:not(.t){color:#bdc1c6}
+.sdk-meter{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-faint);margin-top:8px}
+.sdk-meter b{font-weight:600;min-width:70px}
+.sdk-meter .tr{flex:1;height:5px;border-radius:9px;background:var(--surface-3,var(--border));overflow:hidden}
+.sdk-meter .tr i{display:block;height:100%;border-radius:9px;background:var(--green);transition:width .2s,background .2s}
+.sdk-meter.near .tr i{background:var(--amber)}
+.sdk-meter.over .tr i{background:var(--red)}
+.sdk-meter.over{color:var(--red)}
+.sdk-was{font-size:12.5px;color:var(--ink-faint);line-height:1.5}
+.sdk-hint{font-size:12px;color:var(--ink-faint);margin:10px 0 0}
+
+/* actions */
+.sdk-act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:4px}
+.sdk-go,.sdk-sheet .sdk-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;font-weight:700;font-size:14.5px;color:#fff;border:0;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent-strong));box-shadow:0 12px 26px -14px var(--accent);transition:transform .15s,box-shadow .15s}
+.sdk-go:hover{transform:translateY(-1px);box-shadow:0 16px 30px -14px var(--accent)}
+.sdk-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.sdk-soft{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:999px;font-weight:650;font-size:14px;border:0;cursor:pointer;background:var(--accent-soft);color:var(--accent-ink)}
+.sdk-ghost{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:999px;font-weight:600;font-size:14px;border:0;cursor:pointer;background:none;color:var(--ink-soft)}
+.sdk-ghost:hover{color:var(--red);background:var(--red-soft)}
+.sdk-read{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:999px;font-weight:650;font-size:14px;border:1px solid var(--border) !important;background:var(--surface) !important}
+.sdk-act .sp{flex:1}
+.sdk button:disabled,.sdk-sheet button:disabled{opacity:.55;cursor:default;transform:none}
+@media (max-width:600px){.sdk-act > button{flex:1 1 100%}.sdk-act .sp{display:none}.sdk-c{padding:18px}}
+
+/* reject chooser */
+.sdk-no{display:grid;gap:10px;border-radius:16px;padding:14px;background:var(--red-soft);animation:sdk-in .25s ease both}
+.sdk-no p{margin:0;font-weight:650;font-size:14px}
+.sdk-no .chips{display:flex;flex-wrap:wrap;gap:6px}
+.sdk-no .chips button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600}
+.sdk-no .chips button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.sdk-no textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--border);border-radius:12px;padding:9px 11px;background:var(--surface);color:var(--ink);min-height:56px;resize:vertical}
+.sdk-no .row{display:flex;flex-wrap:wrap;gap:8px}
+.sdk-no .row .rej{min-height:42px;padding:0 18px;border-radius:999px;font-weight:700;background:var(--red);color:#fff}
+
+/* done states */
+.sdk-res{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;border-radius:14px;padding:11px 14px;background:var(--surface-2);color:var(--ink-2)}
+.sdk-res.ok{background:rgba(34,192,108,.10)}
+.sdk-res.bad{background:var(--red-soft)}
+.sdk-res svg{flex:0 0 auto;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.sdk-res.ok svg{color:var(--green)}.sdk-res.bad svg{color:var(--red)}
+
+/* empty / how it works */
+.sdk-empty{border-radius:24px;padding:34px 22px;text-align:center;background:var(--surface);border:1px solid var(--border);display:grid;gap:10px;justify-items:center}
+.sdk-empty h3{margin:0;font-size:20px}
+.sdk-empty p{margin:0;color:var(--ink-soft);max-width:52ch}
+.sdk-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px;width:100%;max-width:820px;text-align:start}
+.sdk-steps div{border-radius:18px;padding:14px 16px;background:var(--surface-2);border:1px solid var(--border);font-size:13.5px;color:var(--ink-2)}
+.sdk-steps b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;margin-bottom:8px;color:#fff;font-size:13px;background:linear-gradient(135deg,rgb(var(--m1)),rgb(var(--m2)))}
+@media (max-width:700px){.sdk-steps{grid-template-columns:minmax(0,1fr)}}
+
+/* reading sheet */
+.sdk-sheet{position:fixed;inset:0;z-index:2050;display:grid;place-items:center;padding:24px;background:rgba(12,17,32,.42);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:sdk-fade .2s ease both}
+@keyframes sdk-fade{from{opacity:0}to{opacity:1}}
+.sdk-sheet .pn{width:min(880px,100%);height:min(92vh,1000px);background:var(--surface);color:var(--ink);border-radius:26px;box-shadow:var(--sh-l);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;animation:sdk-in .3s ease both}
+.sdk-sheet .hd{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border)}
+.sdk-sheet .hd b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdk-sheet .hd button{width:38px;height:38px;border-radius:50%;border:0;cursor:pointer;background:var(--surface-2);color:var(--ink);font-size:20px;line-height:1}
+.sdk-sheet iframe{width:100%;height:100%;border:0;background:#fff}
+.sdk-sheet .ft{padding:12px 18px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.sdk-sheet .ft:empty{display:none}
+@media (max-width:600px){.sdk-sheet{padding:0;place-items:end stretch}.sdk-sheet .pn{height:94vh;border-radius:24px 24px 0 0}.sdk-sheet .ft > button{flex:1 1 auto}}
+@media (prefers-reduced-motion:reduce){.sdk *,.sdk-sheet,.sdk-sheet *{animation:none !important;transition:none !important}}
 </style>
 @verbatim
 <script>
@@ -54,9 +202,20 @@
   'use strict';
 
   var SCREEN = 'seodesk';
-  var TABS = [['pending', 'Waiting for you'], ['applied', 'Approved'], ['rejected', 'Rejected'], ['failed', 'Could not apply'], ['read', 'Reports read']];
-  var TYPE = {article: 'New article', routine: 'Routine guide', link: 'Internal link', meta: 'Google title & description', report: 'Report'};
-  var st = {tab: 'pending', data: null, err: '', key: '', open: {}, busy: 0};
+  var TABS = [['pending', 'Waiting for you'], ['applied', 'Approved'], ['rejected', 'Rejected'], ['failed', 'Couldn’t apply'], ['read', 'Reports']];
+  var KINDS = [['all', 'Everything'], ['article', 'Articles'], ['link', 'Links'], ['meta', 'Google titles'], ['report', 'Reports']];
+  var TYPE = {article: 'New article', routine: 'Routine guide', link: 'Internal link', meta: 'Google title', report: 'Weekly report'};
+  var REASONS = ['Not our tone', 'Wrong products', 'Not for our customers', 'Too salesy', 'We already cover this', 'Claims I can’t back'];
+  var ICON = {
+    article: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>',
+    routine: '<path d="M12 3c2 3 5 4 5 8a5 5 0 0 1-10 0c0-4 3-5 5-8z"/><path d="M12 13v5"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    meta: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
+    report: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'
+  };
+  var TICK = '<svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>';
+  var CROSS = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  var st = {tab: 'pending', kind: 'all', data: null, err: '', busy: 0, no: 0, reasons: {}, note: null, sheet: 0, drag: 0, importing: false};
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -67,7 +226,12 @@
   function base() { return window.location.pathname.replace(/\/+$/, '').replace(/\/[^\/]*$/, ''); }
   function say(msg) { try { if (typeof window.toast === 'function') window.toast(msg); } catch (e) {} }
   function safeUrl(u) { u = String(u || ''); return /^(https?:\/\/|\/)/i.test(u) ? u : '#'; }
-  function link(u, text) { return '<a href="' + esc(safeUrl(u)) + '" target="_blank" rel="noopener">' + esc(text || u) + '</a>'; }
+  function a(u, text) { return '<a href="' + esc(safeUrl(u)) + '" target="_blank" rel="noopener">' + esc(text || u) + '</a>'; }
+  function short(u) { return String(u || '').replace(/^https?:\/\/[^\/]+/i, '') || '/'; }
+  function crumbs(u) { return short(u).replace(/^\/|\/$/g, '').split('/').join(' › '); }
+  function svg(path) { return '<svg viewBox="0 0 24 24">' + path + '</svg>'; }
+  function day(s) { var d = new Date(String(s || '').replace(' ', 'T')); return isNaN(d) ? '' : d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); }
+  function host() { return (location.host || 'kbeautybliss.com').replace(/^www\./, ''); }
 
   async function api(method, path, body) {
     var r = await fetch(base() + '/admin-api/seo-desk' + path, {
@@ -78,8 +242,8 @@
     });
     var data = null;
     try { data = await r.json(); } catch (e) { data = null; }
-    if (!r.ok) {
-      var msg = (data && data.message) || (r.status === 403 ? 'Your role cannot do this here.' : (r.status === 404 ? 'Not found — has the route cache been cleared?' : 'Something went wrong (' + r.status + ').'));
+    if (!r.ok && !(data && (data.saved || data.refused))) {
+      var msg = (data && data.message) || (r.status === 403 ? 'Only the owner can use the SEO Desk.' : (r.status === 404 ? 'Not found — has the route cache been cleared?' : 'Something went wrong (' + r.status + ').'));
       var err = new Error(msg); err.status = r.status; throw err;
     }
     return data;
@@ -90,13 +254,9 @@
   function ours() { var c = document.getElementById('content'); return !!c && (!!root() || c.innerHTML === ''); }
 
   function frame() {
-    var host = document.getElementById('content');
-    if (!host) return null;
-    if (!root()) {
-      host.innerHTML = '<div class="wrap"><div class="page-head"><h2>SEO Desk</h2>'
-        + '<p>Your SEO researcher’s suggestions, each with the reason, the exact page and the exact spot. New articles and routine guides, links between your pages, and better Google titles. Nothing changes on the shop until you approve it here. When you reject one, say why: the researcher reads your reasons before the next round.</p></div>'
-        + '<div class="sdk" data-sdk></div></div>';
-    }
+    var hostEl = document.getElementById('content');
+    if (!hostEl) return null;
+    if (!root()) hostEl.innerHTML = '<div class="wrap"><div class="sdk" data-sdk></div></div>';
     return root();
   }
 
@@ -107,170 +267,304 @@
     if (ours()) draw();
   }
 
-  function ago(ts) {
-    if (!ts) return 'never';
-    var s = Math.max(0, Math.round(Date.now() / 1000 - ts));
-    if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago';
-    if (s < 86400) return Math.round(s / 3600) + ' h ago';
-    return Math.round(s / 86400) + ' days ago';
+  /* ───────────── pieces ───────────── */
+
+  function heroHtml(d) {
+    var c = d.counts || {}, done = d.done || {};
+    var last = d.last_round ? 'Last file: ' + esc(d.last_round.name || 'a round') + ', ' + esc(day(d.last_round.at)) : 'No file yet';
+    function stat(n, label) { return '<div class="sdk-stat"><b>' + (n || 0) + '</b><span>' + label + '</span></div>'; }
+    return '<section class="sdk-hero">'
+      + '<div><h2>Your SEO desk</h2>'
+      + '<p class="lead">Every Monday your researcher studies Google for your shop and suggests articles, links and better titles. You decide: nothing goes live until you tap yes.</p>'
+      + '<div class="sdk-stats">' + stat(c.pending, 'waiting for you') + stat(done.article, 'articles published') + stat(done.link, 'links placed') + stat(done.meta, 'titles improved') + '</div></div>'
+      + '<label class="sdk-drop' + (st.importing ? ' busy' : '') + '" data-sdk-drop>'
+      + '<span class="ic">' + svg('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>') + '</span>'
+      + '<strong>' + (st.importing ? 'Adding the ideas…' : 'Drop this week’s file here') + '</strong>'
+      + '<small>The file your researcher sends you every Monday. ' + last + '.</small>'
+      + '<span class="pick">or choose the file</span>'
+      + '<input type="file" accept=".json,application/json" data-sdk-file aria-label="Choose the researcher’s file">'
+      + '</label></section>';
+  }
+
+  function noteHtml() {
+    var n = st.note; if (!n) return '';
+    var saved = (n.saved || []).length, refused = n.refused || [];
+    var head = saved ? saved + ' new idea' + (saved === 1 ? '' : 's') + ' added' + (n.round ? ' from ' + esc(n.round) : '') : 'Nothing new was added';
+    return '<div class="sdk-note" role="status"><div class="h"><span class="dot' + (refused.length ? ' warn' : '') + '"></span><span>' + head
+      + (refused.length ? ' · ' + refused.length + ' left out' : '') + '</span><button type="button" data-sdk-closenote aria-label="Close">×</button></div>'
+      + (refused.length ? '<ul>' + refused.map(function (r) { return '<li>' + (r.title ? '<b>' + esc(r.title) + '</b> — ' : '') + esc(r.error) + '</li>'; }).join('') + '</ul>' : '')
+      + '</div>';
   }
 
   function barHtml(d) {
     var c = d.counts || {};
-    return '<div class="sdk-bar">'
-      + '<span class="st' + (d.connected ? ' ok' : '') + '">Researcher: ' + (d.connected ? 'connected · last visit ' + ago(d.last_seen) : 'not connected') + '</span>'
-      + '<span class="st' + (d.search_console ? ' ok' : '') + '">Google Search Console: ' + (d.search_console ? 'connected' : 'not connected') + '</span>'
-      + '<span class="sp"></span>'
-      + '<button type="button" data-sdk-key>' + (d.connected ? 'Replace connection key' : 'Create connection key') + '</button>'
-      + (d.connected ? '<button type="button" class="no" data-sdk-revoke>Disconnect</button>' : '')
-      + '</div>'
-      + (st.key ? '<div class="sdk-key"><b>Your connection key. Copy it now: it is shown only once.</b><code>' + esc(st.key) + '</code>'
-        + '<span>Give it to Claude as the secret <b>SEO_DESK_KEY</b> (see the setup steps in docs/SEO-DESK-PLAYBOOK.md). Creating a new key switches the old one off.</span>'
-        + '<div><button type="button" data-sdk-copy>Copy key</button> <button type="button" data-sdk-hide>Done</button></div></div>' : '')
-      + (!d.search_console ? '<div class="sdk-empty" style="text-align:start">Tip: connect Google Search Console (Store → SEO Keywords → Sources). Then the researcher can see the searches you already show up for, your positions and clicks, and find where you are losing.</div>' : '')
-      + '<div class="sdk-tabs" role="tablist">' + TABS.map(function (t) {
+    return '<div class="sdk-bar"><div class="sdk-seg" role="tablist">' + TABS.map(function (t) {
         var n = c[t[0]] || 0;
-        return '<button type="button" role="tab" data-sdk-tab="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + (n ? ' (' + n + ')' : '') + '</button>';
-      }).join('') + '</div>';
+        return '<button type="button" role="tab" aria-selected="' + (st.tab === t[0]) + '" data-sdk-tab="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'pending' && n ? '<i>' + n + '</i>' : '') + '</button>';
+      }).join('') + '</div>'
+      + '<div class="sdk-chips">' + KINDS.map(function (k) {
+        return '<button type="button" data-sdk-kind="' + k[0] + '" class="' + (st.kind === k[0] ? 'on' : '') + '">' + k[1] + '</button>';
+      }).join('') + '</div></div>';
   }
 
-  function whereHtml(p) {
-    var x = p.payload || {}, rows = [];
-    function r(k, v) { rows.push('<div class="r"><span class="k">' + k + '</span><div>' + v + '</div></div>'); }
-    if (p.type === 'article') {
-      r('New page', link(p.target_url) + (x.concern ? ' · for <b>' + esc(x.concern) + '</b>' : ''));
-      if (x.meta_title) r('Google title', esc(x.meta_title) + ' <span class="k">(' + x.meta_title.length + ' characters)</span>');
-      if (x.meta_description) r('Google text', esc(x.meta_description) + ' <span class="k">(' + x.meta_description.length + ')</span>');
-      if ((x.products || []).length) r('Products shown', '<ul>' + x.products.map(function (q) { return '<li>' + link(q.url, q.name) + '</li>'; }).join('') + '</ul>');
-      if ((x.links_in || []).length) r('Link to it from', '<ul>' + x.links_in.map(function (l) { return '<li>' + link(l.from, l.from) + ' with the words “' + esc(l.anchor) + '” <span class="k">(comes as separate link suggestions once published)</span></li>'; }).join('') + '</ul>');
-      if ((x.faq || []).length) r('FAQ', x.faq.length + ' questions, added at the end');
-      if ((x.sources || []).length) r('Sources checked', '<ul>' + x.sources.map(function (s) { return '<li>' + link(s) + '</li>'; }).join('') + '</ul>');
-    } else if (p.type === 'link') {
-      r('In the article', link(p.target_url));
-      if (x.position) r('Where', esc(x.position));
-      var s = esc(x.sentence || ''), a = esc(x.anchor || '');
-      r('The sentence', '<div class="sdk-sent">' + (a ? s.replace(a, '<mark>' + a + '</mark>') : s) + '</div>');
-      r('Links to', link(x.url));
-    } else if (p.type === 'meta') {
-      r('Page', link(p.target_url) + ' <span class="k">(' + esc(p.target_type) + ')</span>');
-    }
-    return rows.length ? '<div class="sdk-where">' + rows.join('') + '</div>' : '';
+  function google(title, desc, url) {
+    return '<div class="sdk-g"><div class="site"><i></i><span>' + esc(host()) + ' › ' + esc(crumbs(url)) + '</span></div>'
+      + '<div class="t">' + esc(title) + '</div><div class="d">' + esc(desc) + '</div></div>';
   }
 
-  function metaEdit(p) {
-    var x = p.payload || {}, host = (location.host || '').replace(/^www\./, '');
-    if (p.status !== 'pending') {
-      return '<div class="sdk-where"><div class="r"><span class="k">Title</span><div>' + esc(x.meta_title) + '<br><span class="k">was: ' + esc(x.current_title || '(automatic)') + '</span></div></div>'
-        + '<div class="r"><span class="k">Description</span><div>' + esc(x.meta_description) + '<br><span class="k">was: ' + esc(x.current_description || '(automatic)') + '</span></div></div></div>';
-    }
-    return '<div class="sdk-meta">'
-      + '<label>New Google title <span class="n" data-sdk-n="t' + p.id + '">' + (x.meta_title || '').length + '/60</span><input data-sdk-mt="' + p.id + '" maxlength="70" value="' + esc(x.meta_title) + '"><span class="cur">Now: ' + esc(x.current_title || '(automatic from the page name)') + '</span></label>'
-      + '<label>New Google description <span class="n" data-sdk-n="d' + p.id + '">' + (x.meta_description || '').length + '/155</span><textarea rows="2" data-sdk-md="' + p.id + '" maxlength="170">' + esc(x.meta_description) + '</textarea><span class="cur">Now: ' + esc(x.current_description || '(automatic)') + '</span></label>'
-      + '<div class="sdk-snip"><div class="u">' + esc(host) + ' › …</div><div class="t" data-sdk-st="' + p.id + '">' + esc(x.meta_title) + '</div><div class="d" data-sdk-sd="' + p.id + '">' + esc(x.meta_description) + '</div></div>'
-      + '</div>';
+  function productsHtml(list) {
+    if (!list || !list.length) return '';
+    return '<div><div class="sdk-cap">Products in this article</div><div class="sdk-prods">' + list.map(function (q) {
+      return '<a class="sdk-prod" href="' + esc(safeUrl(q.url)) + '" target="_blank" rel="noopener"><span class="ph' + (q.thumb ? '' : ' no') + '">'
+        + (q.thumb ? '<img src="' + esc(safeUrl(q.thumb)) + '" alt="" loading="lazy" width="128" height="128">' : esc(String(q.name || '?').charAt(0).toUpperCase()))
+        + (q.live ? '' : '<span class="off">Sold out</span>') + '</span><span class="nm">' + esc(q.name) + '</span></a>';
+    }).join('') + '</div></div>';
   }
 
-  function docHtml(p) {
+  function articleBody(p) {
+    var x = p.payload || {}, facts = [];
+    if (x.concern) facts.push('<span class="sdk-fact">For ' + esc(x.concern.replace(/-/g, ' ')) + '</span>');
+    if ((x.faq || []).length) facts.push('<span class="sdk-fact">' + x.faq.length + ' questions answered</span>');
+    if ((x.sources || []).length) facts.push('<span class="sdk-fact">' + x.sources.length + ' source' + (x.sources.length === 1 ? '' : 's') + ' checked</span>');
+    (x.links_in || []).slice(0, 3).forEach(function (l) { facts.push('<span class="sdk-fact">Link to it from&nbsp;' + a(l.from, short(l.from)) + '</span>'); });
+    return '<div class="sdk-two"><div><div class="sdk-cap">How it will look on Google</div>' + google(x.meta_title || x.title || p.title, x.meta_description || x.excerpt || '', p.target_url) + '</div>'
+      + '<div><div class="sdk-cap">The new page</div><div class="sdk-facts"><span class="sdk-fact">' + a(p.target_url, short(p.target_url)) + '</span>' + facts.join('') + '</div></div></div>'
+      + productsHtml(x.products);
+  }
+
+  function linkBody(p) {
+    var x = p.payload || {}, s = esc(x.sentence || ''), an = esc(x.anchor || ''), i = an ? s.indexOf(an) : -1;
+    var para = i < 0 ? s : s.slice(0, i) + '<span class="new">' + an + '</span><span class="tag">NEW LINK</span>' + s.slice(i + an.length);
+    return '<div class="sdk-path"><div class="sdk-page"><small>In the article</small>' + a(p.target_url, short(p.target_url)) + '</div>'
+      + '<span class="sdk-arrow">' + svg('<path d="M5 12h14M13 6l6 6-6 6"/>') + '</span>'
+      + '<div class="sdk-page"><small>Goes to</small>' + a(x.url, short(x.url)) + '</div></div>'
+      + '<div><div class="sdk-cap">Exactly where' + (x.position ? ' · ' + esc(x.position) : '') + '</div><div class="sdk-para">' + para + '</div></div>';
+  }
+
+  function meter(id, kind, len, lim, label) {
+    var pct = Math.min(100, Math.round(len / lim * 100)), cls = len > lim ? ' over' : (len > lim * .9 ? ' near' : '');
+    return '<div class="sdk-meter' + cls + '" data-sdk-m="' + kind + id + '"><b>' + label + '</b><span class="tr"><i style="width:' + pct + '%"></i></span><span class="n">' + len + ' / ' + lim + '</span></div>';
+  }
+
+  function pageKind(t) { return t === 'category' ? 'collection' : (t === 'post' ? 'article' : (t || 'page')); }
+
+  function metaBody(p) {
     var x = p.payload || {};
-    var html = p.type === 'report' ? (x.html || '') : (x.body || '');
-    if (!html) return '';
-    var open = !!st.open[p.id] || p.type === 'report';
-    var doc = '<!doctype html><meta charset="utf-8"><style>body{font:16px/1.65 Georgia,serif;color:#222;max-width:760px;margin:18px auto;padding:0 16px}h1,h2,h3{font-family:Arial,sans-serif;line-height:1.3}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px}</style>'
-      + (p.type === 'article' ? '<h1>' + esc(x.title || p.title) + '</h1>' : '') + html;
-    return '<div><button type="button" data-sdk-open="' + p.id + '">' + (open ? 'Hide' : 'Read the full ' + (p.type === 'report' ? 'report' : 'article')) + '</button></div>'
-      + (open ? '<iframe class="sdk-doc" sandbox="" title="Preview" srcdoc="' + esc(doc) + '"></iframe>' : '');
+    if (p.status !== 'pending') return '<div class="sdk-two"><div><div class="sdk-cap">New</div>' + google(x.meta_title, x.meta_description, p.target_url) + '</div><div><div class="sdk-cap">Before</div>' + google(x.current_title || '(the page name)', x.current_description || '(written automatically)', p.target_url) + '</div></div>';
+    return '<div class="sdk-two"><div><div class="sdk-cap">How it will look on Google · tap the words to change them</div>'
+      + '<div class="sdk-g"><div class="site"><i></i><span>' + esc(host()) + ' › ' + esc(crumbs(p.target_url)) + '</span></div>'
+      + '<label class="sdk-edit"><textarea class="t" rows="2" data-sdk-mt="' + p.id + '" maxlength="70" aria-label="Google title">' + esc(x.meta_title) + '</textarea></label>'
+      + '<label class="sdk-edit"><textarea rows="2" data-sdk-md="' + p.id + '" maxlength="170" aria-label="Google description">' + esc(x.meta_description) + '</textarea></label></div>'
+      + meter(p.id, 't', (x.meta_title || '').length, 60, 'Title') + meter(p.id, 'd', (x.meta_description || '').length, 155, 'Description') + '</div>'
+      + '<div><div class="sdk-cap">The page</div><div class="sdk-facts"><span class="sdk-fact">' + a(p.target_url, short(p.target_url)) + '</span><span class="sdk-fact">' + esc(pageKind(p.target_type)) + '</span></div>'
+      + '<div style="margin-top:14px" class="sdk-was">Title on Google now: <s>' + esc(x.current_title || 'the page name') + '</s><br>Description now: ' + esc(x.current_description || 'written automatically') + '</div>'
+      + '<p class="sdk-hint">Google shows about 60 characters of a title and 155 of a description.</p></div></div>';
+  }
+
+  function noHtml(p) {
+    var on = st.reasons[p.id] || '';
+    return '<div class="sdk-no"><p>What’s wrong with it? Your researcher won’t suggest it again.</p>'
+      + '<div class="chips">' + REASONS.map(function (r) { return '<button type="button" data-sdk-why="' + esc(r) + '" class="' + (on === r ? 'on' : '') + '">' + esc(r) + '</button>'; }).join('') + '</div>'
+      + '<textarea data-sdk-whytext="' + p.id + '" placeholder="Or say it in your own words (optional)"></textarea>'
+      + '<div class="row"><button type="button" class="rej" data-sdk-reject="' + p.id + '">Reject it</button><button type="button" class="sdk-ghost" data-sdk-cancel>Keep it</button></div></div>';
   }
 
   function actHtml(p) {
     if (p.status !== 'pending') {
-      return '<div class="sdk-act">' + (p.result ? '<span class="sdk-res' + (p.status === 'failed' ? ' bad' : '') + '">' + esc(p.result) + '</span>' : '')
-        + (p.note ? '<span class="sdk-res bad">Your reason: ' + esc(p.note) + '</span>' : '') + '</div>';
+      var ok = p.status === 'applied' || p.status === 'read';
+      return (p.result ? '<div class="sdk-res' + (ok ? ' ok' : ' bad') + '">' + (ok ? TICK : CROSS) + '<span>' + esc(p.result) + '</span></div>' : '')
+        + (p.note ? '<div class="sdk-res bad">' + CROSS + '<span>Your reason: ' + esc(p.note) + '</span></div>' : '')
+        + (p.type === 'article' || p.type === 'report' ? '<div class="sdk-act"><button type="button" class="sdk-read" data-sdk-sheet="' + p.id + '">' + (p.type === 'report' ? 'Read the report' : 'Read the article') + '</button></div>' : '');
     }
-    var b = st.busy === p.id ? ' disabled' : '';
-    if (p.type === 'article') return '<div class="sdk-act"><button type="button" class="pri" data-sdk-ok="' + p.id + '" data-publish="1"' + b + '>Approve and publish</button><button type="button" data-sdk-ok="' + p.id + '" data-publish="0"' + b + '>Approve as draft</button><button type="button" class="no" data-sdk-no="' + p.id + '"' + b + '>Reject…</button></div>';
-    if (p.type === 'report') return '<div class="sdk-act"><button type="button" class="pri" data-sdk-ok="' + p.id + '"' + b + '>Mark as read</button></div>';
-    return '<div class="sdk-act"><button type="button" class="pri" data-sdk-ok="' + p.id + '"' + b + '>Approve</button><button type="button" class="no" data-sdk-no="' + p.id + '"' + b + '>Reject…</button></div>';
+    if (st.no === p.id) return noHtml(p);
+    var b = st.busy === p.id ? ' disabled' : '', read = (p.type === 'article' || p.type === 'report') ? '<button type="button" class="sdk-read" data-sdk-sheet="' + p.id + '"' + b + '>' + (p.type === 'report' ? 'Read the report' : 'Read the article') + '</button>' : '';
+    if (p.type === 'article') return '<div class="sdk-act"><button type="button" class="sdk-go" data-sdk-ok="' + p.id + '" data-publish="1"' + b + '>' + TICK + 'Publish it</button><button type="button" class="sdk-soft" data-sdk-ok="' + p.id + '" data-publish="0"' + b + '>Save as draft</button>' + read + '<span class="sp"></span><button type="button" class="sdk-ghost" data-sdk-no="' + p.id + '"' + b + '>Not this one</button></div>';
+    if (p.type === 'report') return '<div class="sdk-act">' + read + '<button type="button" class="sdk-soft" data-sdk-ok="' + p.id + '"' + b + '>Mark as read</button></div>';
+    return '<div class="sdk-act"><button type="button" class="sdk-go" data-sdk-ok="' + p.id + '"' + b + '>' + TICK + (p.type === 'link' ? 'Add this link' : 'Use this title') + '</button><span class="sp"></span><button type="button" class="sdk-ghost" data-sdk-no="' + p.id + '"' + b + '>Not this one</button></div>';
   }
 
+  function kindOf(p) { return p.type === 'article' && p.payload && p.payload.kind === 'routine' ? 'routine' : p.type; }
+
   function cardHtml(p) {
-    var kind = p.type === 'article' && p.payload && p.payload.kind === 'routine' ? 'routine' : p.type;
-    return '<article class="sdk-card" data-sdk-card="' + p.id + '">'
-      + '<div class="sdk-top"><span class="sdk-tp t-' + kind + '">' + TYPE[kind] + '</span>' + (p.keyword ? '<span class="sdk-kw">' + esc(p.keyword) + '</span>' : '') + '<span>#' + p.id + ' · ' + esc((p.created_at || '').slice(0, 10)) + '</span></div>'
-      + '<h3>' + esc(p.title) + '</h3>'
-      + (p.why ? '<div class="sdk-why"><b>Why</b>' + esc(p.why) + '</div>' : '')
-      + whereHtml(p)
-      + (p.type === 'meta' ? metaEdit(p) : '')
-      + docHtml(p)
+    var k = kindOf(p);
+    return '<article class="sdk-c t-' + k + '" data-sdk-card="' + p.id + '">'
+      + '<div class="sdk-head"><span class="sdk-ico">' + svg(ICON[k]) + '</span><div style="min-width:0">'
+      + '<div class="sdk-kicker"><span class="ty">' + TYPE[k] + '</span>' + (p.keyword ? '<span class="kw">“' + esc(p.keyword) + '”</span>' : '') + '<span>' + esc(day(p.created_at)) + '</span></div>'
+      + '<h3>' + esc(p.title) + '</h3></div></div>'
+      + (p.why ? '<div class="sdk-why"><b>Why it’s worth it</b>' + esc(p.why) + '</div>' : '')
+      + (p.type === 'article' ? articleBody(p) : p.type === 'link' ? linkBody(p) : p.type === 'meta' ? metaBody(p) : '')
       + actHtml(p)
       + '</article>';
   }
 
+  function emptyHtml() {
+    if (st.tab !== 'pending') return '<div class="sdk-empty"><h3>Nothing here yet</h3><p>Ideas you decide on in “Waiting for you” land here.</p></div>';
+    return '<div class="sdk-empty">'
+      + '<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="sdkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06292"/><stop offset="1" stop-color="#9575cd"/></linearGradient></defs><circle cx="36" cy="36" r="34" fill="url(#sdkg)" opacity=".14"/><path d="M36 14l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="url(#sdkg)"/><circle cx="54" cy="18" r="3" fill="#ffb74d"/><circle cx="18" cy="54" r="2.5" fill="#4f8cff"/></svg>'
+      + '<h3>You’re all caught up</h3><p>When this Monday’s file arrives, drop it in the box above and your researcher’s ideas will appear here.</p>'
+      + '<div class="sdk-steps"><div><b>1</b>Every Monday your researcher studies Google: where you’re losing, easy searches to win, gaps your competitors leave.</div>'
+      + '<div><b>2</b>You get one file in the Claude app, with articles, links and titles, each with the reason and the exact spot.</div>'
+      + '<div><b>3</b>Drop it here. Tap <strong>Publish</strong> or <strong>Not this one</strong>. Nothing changes on the shop without you.</div></div></div>';
+  }
+
   function draw() {
     var el = frame(); if (!el) return;
-    if (!st.data) { el.innerHTML = st.err ? '<div class="sdk-empty">' + esc(st.err) + '</div>' : '<div class="sdk-empty">Reading…</div>'; return; }
-    var list = st.data.proposals || [];
-    el.innerHTML = barHtml(st.data)
-      + (st.err ? '<div class="sdk-empty">' + esc(st.err) + '</div>' : '')
-      + (list.length ? list.map(cardHtml).join('') : '<div class="sdk-empty">' + (st.tab === 'pending' ? 'Nothing is waiting for you.' + (st.data.connected ? ' The researcher’s next round will add suggestions here.' : ' Create a connection key and set up the researcher (docs/SEO-DESK-PLAYBOOK.md).') : 'Nothing here yet.') + '</div>');
+    if (!st.data) { el.innerHTML = st.err ? '<div class="sdk-empty"><h3>Couldn’t open the desk</h3><p>' + esc(st.err) + '</p></div>' : '<div class="sdk-empty"><p>Opening your desk…</p></div>'; return; }
+    var list = (st.data.proposals || []).filter(function (p) { return st.kind === 'all' || p.type === st.kind; });
+    el.innerHTML = heroHtml(st.data) + noteHtml() + barHtml(st.data)
+      + (st.err ? '<div class="sdk-note"><div class="h"><span class="dot warn"></span>' + esc(st.err) + '</div></div>' : '')
+      + '<div class="sdk-list">' + (list.length ? list.map(cardHtml).join('') : emptyHtml()) + '</div>';
   }
 
   function find(id) { return ((st.data && st.data.proposals) || []).filter(function (p) { return p.id === id; })[0]; }
 
+  /* ───────────── the reading sheet ───────────── */
+
+  function sheetDoc(p) {
+    var x = p.payload || {};
+    var css = 'body{margin:0;background:#fff;color:#2a2422;font:18px/1.75 Georgia,"Times New Roman",serif}main{max-width:680px;margin:0 auto;padding:40px 22px 60px}'
+      + '.k{font:700 12px/1 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c13e63}h1{font:700 36px/1.18 Georgia,serif;margin:12px 0 10px;letter-spacing:-.01em}'
+      + '.ex{font-size:19px;color:#6b6260;margin:0 0 26px}h2{font:700 24px/1.3 Georgia,serif;margin:34px 0 10px}h3{font:700 19px/1.35 Arial,sans-serif;margin:24px 0 6px}'
+      + 'a{color:#c13e63}ol,ul{padding-inline-start:22px}li{margin:6px 0}table{border-collapse:collapse;width:100%;font-size:15px}td,th{border:1px solid #eee;padding:8px}'
+      + '.pr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-top:12px}.pr a{text-decoration:none;color:#2a2422;font:600 13px/1.35 Arial,sans-serif}'
+      + '.pr img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#f6f2f0;display:block;margin-bottom:6px}.faq h3{font-size:17px}';
+    var body;
+    if (p.type === 'report') body = '<div class="k">Weekly report</div><h1>' + esc(p.title) + '</h1>' + (x.html || '');
+    else {
+      body = '<div class="k">' + esc(TYPE[kindOf(p)]) + '</div><h1>' + esc(x.title || p.title) + '</h1>' + (x.excerpt ? '<p class="ex">' + esc(x.excerpt) + '</p>' : '') + (x.body || '');
+      if ((x.products || []).length) body += '<h2>Shop the products</h2><div class="pr">' + x.products.map(function (q) { return '<a href="' + esc(safeUrl(q.url)) + '">' + (q.thumb ? '<img src="' + esc(safeUrl(q.thumb)) + '" alt="">' : '') + esc(q.name) + '</a>'; }).join('') + '</div>';
+      if ((x.faq || []).length) body += '<div class="faq"><h2>Frequently asked questions</h2>' + x.faq.map(function (f) { return '<h3>' + esc(f.q) + '</h3><p>' + esc(f.a) + '</p>'; }).join('') + '</div>';
+    }
+    return '<!doctype html><meta charset="utf-8"><base href="' + esc(location.origin) + '/" target="_blank"><style>' + css + '</style><main>' + body + '</main>';
+  }
+
+  function openSheet(p) {
+    closeSheet();
+    var w = document.createElement('div');
+    w.className = 'sdk-sheet'; w.setAttribute('data-sdk-sheetwrap', ''); w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', p.title);
+    var foot = p.status !== 'pending' ? '' : (p.type === 'article'
+      ? '<button type="button" class="sdk-ghost" data-sdk-no="' + p.id + '">Not this one</button><button type="button" class="sdk-soft" data-sdk-ok="' + p.id + '" data-publish="0">Save as draft</button><button type="button" class="sdk-go" data-sdk-ok="' + p.id + '" data-publish="1">' + TICK + 'Publish it</button>'
+      : '<button type="button" class="sdk-soft" data-sdk-ok="' + p.id + '">Mark as read</button>');
+    /* sandbox without allow-scripts or allow-same-origin: the researcher's HTML cannot run anything. */
+    w.innerHTML = '<div class="pn"><div class="hd"><b>' + esc(p.title) + '</b><button type="button" data-sdk-closesheet aria-label="Close">×</button></div>'
+      + '<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" title="Preview"></iframe><div class="ft">' + foot + '</div></div>';
+    w.querySelector('iframe').srcdoc = sheetDoc(p);
+    document.body.appendChild(w);
+    st.sheet = p.id;
+    var c = w.querySelector('[data-sdk-closesheet]'); if (c) c.focus();
+  }
+  function closeSheet() { var w = document.querySelector('[data-sdk-sheetwrap]'); if (w) w.remove(); st.sheet = 0; }
+
+  /* ───────────── actions ───────────── */
+
+  async function decide(id, path, body) {
+    st.busy = id;
+    var el = document.querySelector('[data-sdk-card="' + id + '"]');
+    try {
+      var r = await api('POST', '/' + id + path, body);
+      say(r.message || 'Done.');
+      closeSheet();
+      if (el) { el.classList.add('gone'); await new Promise(function (res) { setTimeout(res, 320); }); }
+    } catch (x) { say(x.message); closeSheet(); }
+    st.busy = 0; st.no = 0;
+    await load();
+  }
+
+  async function importFile(file) {
+    if (!file || st.importing) return;
+    if (file.size > 2000000) { st.note = {saved: [], refused: [{title: file.name, error: 'That file is too big to be a researcher’s round.'}]}; draw(); return; }
+    st.importing = true; st.note = null; draw();
+    try {
+      var text = await file.text();
+      st.note = await api('POST', '/import', {text: text, name: file.name});
+    } catch (x) { st.note = {saved: [], refused: [{title: file.name, error: x.message}]}; }
+    st.importing = false; st.tab = 'pending'; st.kind = 'all';
+    await load();
+  }
+
   document.addEventListener('click', async function (e) {
     var t = e.target instanceof Element ? e.target : null;
-    if (!t || !t.closest('[data-sdk]')) return;
+    if (!t) return;
+    var inSheet = t.closest('[data-sdk-sheetwrap]');
+    if (!t.closest('[data-sdk]') && !inSheet) return;
     var b;
-    if ((b = t.closest('[data-sdk-tab]'))) { st.tab = b.getAttribute('data-sdk-tab'); st.data = null; draw(); await load(); return; }
-    if ((b = t.closest('[data-sdk-open]'))) { var oid = +b.getAttribute('data-sdk-open'); st.open[oid] = !st.open[oid]; draw(); return; }
-    if (t.closest('[data-sdk-hide]')) { st.key = ''; draw(); return; }
-    if (t.closest('[data-sdk-copy]')) { try { await navigator.clipboard.writeText(st.key); say('Key copied.'); } catch (x) { say('Select the key and copy it.'); } return; }
-    if (t.closest('[data-sdk-key]')) {
-      if (st.data && st.data.connected && !confirm('Make a new key? The current key stops working at once, so the researcher needs the new one.')) return;
-      try { var k = await api('POST', '/key', {}); st.key = k.key; st.data.connected = true; } catch (x) { say(x.message); }
-      if (ours()) draw(); return;
+    if (inSheet && (t === inSheet || t.closest('[data-sdk-closesheet]'))) { closeSheet(); return; }
+    if ((b = t.closest('[data-sdk-tab]'))) { st.tab = b.getAttribute('data-sdk-tab'); st.data = null; st.no = 0; draw(); await load(); return; }
+    if ((b = t.closest('[data-sdk-kind]'))) { st.kind = b.getAttribute('data-sdk-kind'); draw(); return; }
+    if (t.closest('[data-sdk-closenote]')) { st.note = null; draw(); return; }
+    if ((b = t.closest('[data-sdk-sheet]'))) { var sp = find(+b.getAttribute('data-sdk-sheet')); if (sp) openSheet(sp); return; }
+    if ((b = t.closest('[data-sdk-no]'))) {
+      closeSheet(); st.no = +b.getAttribute('data-sdk-no'); draw();
+      var c = document.querySelector('[data-sdk-card="' + st.no + '"]'); if (c) c.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      return;
     }
-    if (t.closest('[data-sdk-revoke]')) {
-      if (!confirm('Disconnect the researcher? Its key stops working until you make a new one.')) return;
-      try { await api('POST', '/key', {revoke: true}); st.key = ''; } catch (x) { say(x.message); }
-      await load(); return;
+    if (t.closest('[data-sdk-cancel]')) { st.no = 0; draw(); return; }
+    if ((b = t.closest('[data-sdk-why]'))) {
+      var r = b.getAttribute('data-sdk-why'); st.reasons[st.no] = st.reasons[st.no] === r ? '' : r;
+      b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-sdk-why') === st.reasons[st.no]); });
+      return;
+    }
+    if ((b = t.closest('[data-sdk-reject]'))) {
+      var nid = +b.getAttribute('data-sdk-reject'), tx = document.querySelector('[data-sdk-whytext="' + nid + '"]');
+      var note = [st.reasons[nid] || '', tx ? tx.value.trim() : ''].filter(Boolean).join(' — ');
+      b.disabled = true;
+      await decide(nid, '/reject', {note: note});
+      return;
     }
     if ((b = t.closest('[data-sdk-ok]'))) {
-      var id = +b.getAttribute('data-sdk-ok'), p = find(id); if (!p) return;
+      var id = +b.getAttribute('data-sdk-ok'), p = find(id); if (!p || st.busy) return;
       var body = {};
       if (p.type === 'article') body.publish = b.getAttribute('data-publish') === '1';
       if (p.type === 'meta') {
         var mt = document.querySelector('[data-sdk-mt="' + id + '"]'), md = document.querySelector('[data-sdk-md="' + id + '"]');
-        body.meta_title = mt ? mt.value : ''; body.meta_description = md ? md.value : '';
+        body.meta_title = mt ? mt.value.replace(/\s+/g, ' ').trim() : ''; body.meta_description = md ? md.value.replace(/\s+/g, ' ').trim() : '';
       }
-      st.busy = id; draw();
-      try { var r = await api('POST', '/' + id + '/approve', body); say(r.message || 'Done.'); }
-      catch (x) { say(x.message); }
-      st.busy = 0; await load(); return;
+      b.disabled = true;
+      await decide(id, '/approve', body);
     }
-    if ((b = t.closest('[data-sdk-no]'))) {
-      var nid = +b.getAttribute('data-sdk-no');
-      var why = prompt('Why reject it? (optional, but the researcher learns from it)', '');
-      if (why === null) return;
-      st.busy = nid; draw();
-      try { await api('POST', '/' + nid + '/reject', {note: why}); say('Rejected.'); } catch (x) { say(x.message); }
-      st.busy = 0; await load(); return;
-    }
+  });
+
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.sheet) closeSheet(); });
+
+  document.addEventListener('change', function (e) {
+    var t = e.target instanceof Element ? e.target : null;
+    if (t && t.matches('[data-sdk-file]') && t.files && t.files[0]) { importFile(t.files[0]); t.value = ''; }
   });
 
   document.addEventListener('input', function (e) {
     var t = e.target instanceof Element ? e.target : null;
     if (!t || !t.closest('[data-sdk]')) return;
     var id = t.getAttribute('data-sdk-mt') || t.getAttribute('data-sdk-md'); if (!id) return;
-    var isT = t.hasAttribute('data-sdk-mt'), n = document.querySelector('[data-sdk-n="' + (isT ? 't' : 'd') + id + '"]'), lim = isT ? 60 : 155;
-    if (n) { n.textContent = t.value.length + '/' + lim; n.classList.toggle('over', t.value.length > lim); }
-    var s = document.querySelector('[data-sdk-' + (isT ? 'st' : 'sd') + '="' + id + '"]'); if (s) s.textContent = t.value;
+    var isT = t.hasAttribute('data-sdk-mt'), lim = isT ? 60 : 155, m = document.querySelector('[data-sdk-m="' + (isT ? 't' : 'd') + id + '"]');
+    if (m) {
+      var len = t.value.length;
+      m.className = 'sdk-meter' + (len > lim ? ' over' : (len > lim * .9 ? ' near' : ''));
+      m.querySelector('i').style.width = Math.min(100, Math.round(len / lim * 100)) + '%';
+      m.querySelector('.n').textContent = len + ' / ' + lim;
+    }
+  });
+
+  /* Drop the file anywhere on the screen, not only on the box. */
+  function veil(on) {
+    var v = document.querySelector('[data-sdk-veil]');
+    if (on && !v) { v = document.createElement('div'); v.className = 'sdk-veil'; v.setAttribute('data-sdk-veil', ''); v.innerHTML = '<div>Drop to add your researcher’s ideas</div>'; document.body.appendChild(v); }
+    if (v) v.classList.toggle('on', !!on);
+  }
+  function hasFile(e) { return !!(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0); }
+  document.addEventListener('dragenter', function (e) { if (!root() || !hasFile(e)) return; e.preventDefault(); st.drag++; veil(true); });
+  document.addEventListener('dragover', function (e) { if (!root() || !hasFile(e)) return; e.preventDefault(); });
+  document.addEventListener('dragleave', function (e) { if (!root() || !hasFile(e)) return; st.drag = Math.max(0, st.drag - 1); if (!st.drag) veil(false); });
+  document.addEventListener('drop', function (e) {
+    if (!root() || !hasFile(e)) return;
+    e.preventDefault(); st.drag = 0; veil(false);
+    importFile(e.dataTransfer.files[0]);
   });
 
   function addNavEntry() {
     window.kbbAddNavEntry({
       screen: SCREEN,
       label: 'SEO Desk',
-      icon: '<path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4"/><path d="m8 11 2.5 2.5L16 8"/>',
+      icon: '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>',
       group: 'Store',
       after: ['seokeywords', 'seo', 'search']
     });
@@ -278,7 +572,7 @@
 
   var previousGo = window.go;
   window.go = function (id) {
-    if (id !== SCREEN) return previousGo.apply(this, arguments);
+    if (id !== SCREEN) { closeSheet(); veil(false); return previousGo.apply(this, arguments); }
     document.querySelectorAll('.side .nav-item').forEach(function (b) { b.classList.toggle('on', b.dataset.go === SCREEN); });
     var group = document.querySelector('#nav .nav-group[data-sec="Store"]');
     if (group) group.classList.add('open');
@@ -287,9 +581,9 @@
     if (title) title.textContent = 'SEO Desk';
     var side = document.querySelector('#side');
     if (side) side.classList.remove('open');
-    var host = document.getElementById('content');
-    if (host) host.innerHTML = '';
-    st.data = null; st.key = '';
+    var hostEl = document.getElementById('content');
+    if (hostEl) hostEl.innerHTML = '';
+    st.data = null; st.note = null; st.no = 0;
     draw();
     load();
     return undefined;

@@ -1,33 +1,33 @@
 # SEO Desk — the researcher's playbook
 
-The standing instructions for the scheduled Claude session that researches SEO
+The standing instructions for the weekly Claude session that researches SEO
 for kbeautybliss.com and proposes work to the owner. **The researcher never
-changes the shop.** It proposes; the owner approves each item on
-**Store → SEO Desk**, and only then does anything go live.
+changes the shop.** It reads the public shop like any visitor, writes one file,
+and the owner drops that file on **Store → SEO Desk** and approves each idea
+with a tap. Only then does anything go live.
 
 The owner's brief (17 December 2026): find where we are losing in Google, find
 low-competition searches, write articles and routine guides by skin concern
 with our own products, plan internal links, all within Google's rules, real,
-unique and written for people. No paid SEO subscriptions: Claude plus free
-sources only.
+unique and written for people. No paid SEO subscriptions, **no keys, no
+secrets, nothing that depends on a third party**: Claude and the public web
+only.
 
 ---
 
-## 0. Setup (once)
+## 0. How a round reaches the owner
 
-1. Owner: **Store → SEO Desk → Create connection key**. Copy it (shown once).
-2. Owner: in Claude, open the cloud environment menu in the session's title
-   bar → **kbbstore** → Edit → **Network secrets** (called *API credentials*
-   in an older app) → add one: host `kbeautybliss.com`, header
-   `Authorization`, value `Bearer ` followed by the key. The researcher never
-   sees the key; the network adds it. Never paste the key in a chat, a commit
-   or a file.
-3. Owner (recommended, free): connect Google Search Console in
-   **Store → SEO Keywords → Sources**. Without it the researcher works from
-   public search results only and cannot see your own positions and clicks.
-4. A scheduled task runs this playbook once a week (see §7).
+1. The researcher runs (a weekly scheduled task on the owner's Claude plan).
+2. It writes `seo-round-<YYYY>-W<week>.json` and sends it to the owner with
+   SendUserFile, plus a three-line summary.
+3. The owner drops the file on **Store → SEO Desk** (or taps "choose the
+   file"). The desk checks every idea, shows each as a card, and says plainly
+   why any was left out.
 
-Check the connection: `sh tools/seo-desk/desk.sh feed overview`.
+There is no connection to set up. The desk itself refuses what is unsafe
+(outside links, products that are hidden or sold out, pages that do not
+exist, an idea the owner already rejected), so a mistake costs a line in the
+"left out" list, never a change on the shop.
 
 ---
 
@@ -44,113 +44,129 @@ the owner has to.
   elsewhere. At most **3 articles a week**, each with a reason to exist.
   ([Google spam policies](https://developers.google.com/search/docs/essentials/spam-policies))
 - **AI-assisted is fine; unhelpful is not.** Google judges the page, not the
-  tool. So every article must add something real: a clear routine, a
-  comparison grounded in the actual products' ingredients, honest "who this is
-  not for", UAE climate notes (heat, humidity, hard water, AC, sun).
+  tool. Every article must add something real: a clear routine, a comparison
+  grounded in the actual products' ingredients, an honest "who this is not
+  for", UAE climate notes (heat, humidity, hard water, AC, sun).
 - **No invented facts.** No made-up studies, statistics, reviews, quotes,
   awards, prices, delivery times or "dermatologist approved" claims. A claim
   about an ingredient needs a reputable source (PubMed, a dermatology society,
-  a manufacturer's INCI list) listed in `sources`. If unsure, leave it out.
+  a manufacturer's INCI list), listed in `sources` and linked in the text only
+  from that list. If unsure, leave it out.
 - **Skincare is health-adjacent.** No medical promises ("cures acne", "removes
   melasma"). Say what an ingredient is known to help with and when to see a
   dermatologist. Patch-test advice for actives. Pregnancy caution for
   retinoids.
-- **No keyword stuffing, no hidden text, no doorway pages, no link schemes.**
-  A keyword appears where a person would naturally say it.
-- **Only real products from the feed, in stock**, linked by the URL the feed
-  gives. Never a product or brand the shop does not sell.
+- **No keyword stuffing, hidden text, doorway pages or link schemes.** A
+  keyword appears where a person would naturally say it.
+- **Only real products, on sale on the shop**, named by the address of their
+  page. Never a product or brand the shop does not sell.
 - **Unique.** Do not copy competitors' structure or wording. Read them to find
   what they miss, then do better.
 
 ---
 
-## 2. Research — where we are losing
+## 2. Reading the shop (public pages only)
 
-Read the shop first (`desk.sh feed overview|products|posts|pages|gsc|proposals`).
-Read `proposals` before anything else: **the owner's rejection reasons are
-instructions** for this round.
+- `https://kbeautybliss.com/sitemap.xml` lists every product, collection,
+  brand and article. Fetch it first; it is the map of what exists.
+- Read product pages for name, brand, ingredients, how to use and whether it
+  is in stock ("Out of stock" on the page means do not use it).
+- Read the articles (`/blog/...`) you plan to link from: a link proposal must
+  copy one sentence from the article **exactly as it reads on the page**.
+- Read each page's `<title>` and meta description before proposing a better
+  one; say in `why` what is wrong with the current one.
+- Skin-concern pages and routines live under `/concern/...` and
+  `/routines/...` where they exist; check the sitemap.
 
-With Search Console connected (`feed gsc`, last 90 days):
+---
 
-- **Striking distance:** queries at average position 5–20 with impressions.
-  A small push (better title, a section, internal links) moves these first.
-- **Low click-through:** position 1–8 but CTR well under what the position
-  normally gets → a `meta` proposal with a better title and description.
-- **Wrong page ranking:** the query shows a page that does not answer it →
-  an internal link to the right page, or a section added to the right page.
-- **Cannibalisation:** two of our pages swapping for one query → propose
-  which one should lead and link the other to it.
-
-Without Search Console, and in addition to it:
+## 3. Research — where we are losing
 
 - Google autocomplete and "People also ask" for concern + ingredient + UAE
   terms (e.g. "best korean sunscreen for oily skin uae", "pdrn serum how to
-  use"). Use WebSearch; note what ranks.
+  use"). Use WebSearch; note what ranks and for whom.
+- Search our own pages: `site:kbeautybliss.com <topic>`. Where we appear on
+  page two, or a weaker page of ours ranks instead of the right one, the fix
+  is often a better title, a section, or internal links to the right page.
 - Competitors that outrank us (kbeautyarabia.com and others found in
-  results): which concern / ingredient / routine pages they have that we do
+  results): the concern, ingredient and routine pages they have that we do
   not. Topics, never their text.
-- **Low competition** = page one is forums, thin listicles, outdated posts,
-  or non-UAE stores, and nobody answers the question fully. Say in `why` what
-  you saw on page one and why we can beat it.
+- **Low competition** = page one is forums, thin listicles, outdated posts or
+  non-UAE stores, and nobody answers the question fully. Say in `why` what you
+  saw on page one and why we can beat it.
+- Never claim a position, click or impression number you did not see. Write
+  "page 2 for …" from a search you ran, not an invented "position 14".
 
 ---
 
-## 3. What to propose (types and fields)
+## 4. The file
 
-Send with `desk.sh propose file.json` — `{"batch": "2026-W51", "proposals": [...]}`,
-at most 20 per call. Every proposal has `type`, `title`, `keyword`, and
-`why`: the evidence (numbers from Search Console, what page one looks like,
-the competitor gap) and the expected result, in plain English.
+```json
+{
+  "round": "2026-W51",
+  "proposals": [ { ... }, { ... } ]
+}
+```
 
-**article** — a new blog article, or a routine guide (`"kind": "routine"`
-with `"concern"` one of the eight concern slugs in `feed overview`).
-`slug`, `excerpt`, `meta_title` (≤ 60 chars), `meta_description` (≤ 155),
-`tag`, `body_html` (h2/h3/p/ul/ol/table/strong/em/a only; no h1; no images),
-`products` (feed product ids, in stock, 3–8), `faq` ([{q, a}], 3–6, real
-questions from People-also-ask), `links_in` ([{from_url, anchor}] — existing
-pages that should link to it), `sources` (https URLs you relied on).
-The shop adds the product cards and FAQ under the article itself.
+At most 30 ideas. Every idea has `type`, `title` (what the owner reads on the
+card), `keyword` and `why`: the evidence (what page one looks like, the
+competitor gap, the weak title) and the expected result, in plain English
+(20 characters at least; reports may leave it empty). Addresses can be full
+(`https://kbeautybliss.com/product/x/`) or paths (`/product/x/`).
+
+**article**: a new article, or a routine guide (`"kind": "routine"` with
+`"concern"` one of: hydration, dark-spots, acne, ageing, sensitivity, pores,
+dullness, sun).
+`slug`, `excerpt`, `meta_title` (≤ 60 characters), `meta_description`
+(≤ 155), `tag`, `body_html` (h2/h3/p/ul/ol/table/strong/em/a only; no h1, no
+images; 600+ characters of text), `products` (3–8 product page addresses),
+`faq` ([{q, a}], 3–6 real questions from People also ask), `links_in`
+([{from_url, anchor}], existing pages that should link to it; they become
+separate link ideas once it is published), `sources` (https addresses you
+relied on). The shop adds the product cards and FAQ under the article itself.
 
 A routine guide: AM and PM steps in order (cleanse, tone, treat, moisturise,
-sunscreen in the morning), one product per step from the feed with why it
-suits that concern, how long before results, what not to combine, and a
-simpler 3-step version for beginners.
+sunscreen in the morning), one product per step with why it suits that
+concern, how long before results, what not to combine, and a simpler 3-step
+version for beginners.
 
-**link** — an internal link inside an existing article. `source_id` (article
-id), `sentence` (copied exactly from the article body, no tags inside it,
-20+ characters), `anchor` (words inside that sentence), `url` (a page on this
-shop), `position` (in words: "Section 'How to layer', second paragraph").
-Links go from strong pages to the page you want to rank, with descriptive
-anchors (never "click here").
+**link**: an internal link inside an existing article. `source_url` (the
+article's address), `sentence` (copied exactly from the article, 20+
+characters, the anchor inside it once), `anchor` (the words that become the
+link), `url` (the page it goes to: a product, collection, brand or article),
+`position` (in words: "Section 'How to layer', second paragraph"). Links go
+from strong pages to the page you want to rank, with descriptive anchors
+(never "click here").
 
-**meta** — a better Google title and description. `target_type`
-(post / product / category / brand), `target_id`, `meta_title`,
-`meta_description`. Write for the click: the benefit, the product type, a
-reason to choose us (authentic, UAE delivery) without claims we cannot back.
+**meta**: a better Google title and description. `url` (the page),
+`meta_title`, `meta_description`. Write for the click: the benefit, the
+product type, a reason to choose us (authentic, UAE delivery) without claims
+we cannot back. The owner can edit both on the card before approving.
 
-**report** — once a round: `title` "Where we stand, week N", `html` with what
-changed, what you found, what you proposed and why, and what you need from
-the owner. Short, plain, numbers where you have them.
-
----
-
-## 4. The round, step by step
-
-1. `feed proposals` — read decisions and reasons. Do not re-propose a
-   rejected idea unless the reason is addressed.
-2. `feed overview`, `feed gsc`, `feed posts`, `feed pages`, `feed products`
-   (all pages) — know the shop.
-3. Research (§2). Choose the **3 best articles** at most, **up to 10 links**,
-   **up to 10 meta fixes**. Fewer, better.
-4. Write. Read every article back as the shopper. Cut filler. Check every
-   product id, every URL, every source.
-5. `desk.sh propose` — read the answer: anything refused says why; fix and
-   resend once.
-6. Send the report.
+**report**: one per round. `title` "Where we stand, week N", `html` with what
+you looked at, what you found, what you proposed and why, and anything you
+need from the owner. Short and plain.
 
 ---
 
-## 5. Voice
+## 5. The round, step by step
+
+1. Read `docs/SEO-DESK-PLAYBOOK.md` (this file) and the sitemap.
+2. Research (§3). Choose **3 articles** at most, **up to 10 links**, **up to
+   10 title fixes**. Fewer, better.
+3. Write. Read every article back as the shopper. Cut filler. Check every
+   product address is in the sitemap and in stock, every sentence for a link
+   is copied exactly, every source opens.
+4. Validate the JSON (`python3 -m json.tool file.json`).
+5. Send the file to the owner with SendUserFile and a three-line summary.
+   Change nothing in the repository: no commits, no pushes, no PRs.
+
+The desk refuses anything the owner already rejected, so do not re-propose
+the same article, link or title; find a different angle.
+
+---
+
+## 6. Voice
 
 Warm, expert, plain. British/UAE English spelling. Second person. Short
 paragraphs, real headings, a quick answer near the top. No hype words
@@ -158,18 +174,7 @@ paragraphs, real headings, a quick answer near the top. No hype words
 
 ---
 
-## 6. Arabic
+## 7. Arabic
 
 Not yet. When the owner asks, Arabic versions go through the shop's
 translation console, never as separate thin pages.
-
----
-
-## 7. The schedule
-
-A weekly scheduled task in the owner's Claude account, starting a fresh
-session on this repository with the prompt:
-
-> Run one SEO Desk round: follow docs/SEO-DESK-PLAYBOOK.md exactly, using
-> tools/seo-desk/desk.sh (the key arrives as a network secret). Propose only;
-> change nothing in the repository.

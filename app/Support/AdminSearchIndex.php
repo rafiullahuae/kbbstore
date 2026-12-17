@@ -887,7 +887,7 @@ final class AdminSearchIndex
         ],
         'searchterms' => [],
         'seodesk' => [
-            '' => ['Waiting for you', 'Approved', 'Rejected', 'Create connection key', 'Google Search Console'],
+            '' => ['Waiting for you', 'Drop this week’s file', 'Approved', 'Rejected', 'Reports'],
         ],
         'seokeywords' => [
             'Overview' => [],

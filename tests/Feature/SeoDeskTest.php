@@ -12,10 +12,11 @@ use Illuminate\Support\Facades\Hash;
 /**
  * Store -> SEO Desk (17 December 2026).
  *
- * A research agent (the owner's Claude, on a schedule) reads the shop through
- * /seo-desk/v1/feed/* with a bearer key and queues proposals through
- * /seo-desk/v1/proposals. NOTHING it sends changes the shop: every article,
- * internal link and Google title waits on the owner's Approve.
+ * The researcher (the owner's Claude, weekly) reads only the public shop and
+ * hands him a file; he drops it on the desk. No key, no secret, no door for a
+ * machine ("i don't want to depend on any third party stuff or secrets").
+ * NOTHING in the file changes the shop: every article, internal link and Google
+ * title waits on the owner's tap.
  */
 function sdOwner(string $role = 'owner'): AdminUser
 {
@@ -28,15 +29,15 @@ function sdOwner(string $role = 'owner'): AdminUser
     return $u;
 }
 
-function sdKey(): string
-{
-    return app(SeoDesk::class)->newToken();
-}
-
 function sdProduct(array $over = []): Product
 {
+    static $n = 0;
+    $slug = 'desk-serum-'.uniqid();
+
+    // A counter, not random_int: forty products from a 100k range collided
+    // on the unique wc_id about one run in fifty.
     return Product::create($over + [
-        'name' => 'Desk Serum '.uniqid(), 'slug' => 'desk-serum-'.uniqid(), 'sku' => 'SD-'.uniqid(), 'wc_id' => random_int(900000, 999999),
+        'name' => 'Desk Serum '.uniqid(), 'slug' => $slug, 'sku' => 'SD-'.uniqid(), 'wc_id' => 900000 + (++$n),
         'type' => 'simple', 'status' => 'publish', 'is_visible' => true, 'price' => 9900, 'stock_status' => 'instock',
     ]);
 }
@@ -57,67 +58,59 @@ function sdArticle(array $over = []): array
     ];
 }
 
-function sdPropose(string $key, array $proposals): \Illuminate\Testing\TestResponse
+/** Drop a researcher's file on the desk, as the owner. */
+function sdDrop(array $proposals, string $round = '2026-W51'): \Illuminate\Testing\TestResponse
 {
-    return test()->withHeader('Authorization', 'Bearer '.$key)->postJson('/seo-desk/v1/proposals', ['batch' => 't', 'proposals' => $proposals]);
+    if (! auth('admin')->check()) {
+        sdOwner();
+    }
+
+    return test()->postJson('/admin-api/seo-desk/import', ['text' => json_encode(['round' => $round, 'proposals' => $proposals]), 'name' => $round.'.json']);
 }
 
-it('is wired up exactly once: both route files, the screen and the sidebar row', function () {
+it('is wired up exactly once: the admin routes, the screen and the sidebar row', function () {
     $web = file_get_contents(base_path('routes/web.php'));
-    expect(substr_count($web, "require __DIR__.'/seo-desk-api.php';"))->toBe(1)
-        ->and(substr_count($web, "require __DIR__.'/seo-desk-admin.php';"))->toBe(1)
+    expect(substr_count($web, "require __DIR__.'/seo-desk-admin.php';"))->toBe(1)
         ->and(substr_count(file_get_contents(resource_path('views/admin/app.blade.php')), "@include('admin.partials.seo-desk-screen')"))->toBe(1)
         ->and(substr_count(file_get_contents(app_path('Support/AdminNav.php')), "'id' => 'seodesk'"))->toBe(1);
 });
 
-it('fails closed: no key, a wrong key and a revoked key are all refused', function () {
-    // The defect this catches: a machine route that answers when no key was ever made (hash empty === hash empty).
-    test()->getJson('/seo-desk/v1/feed/overview')->assertStatus(401);
-    test()->withHeader('Authorization', 'Bearer ')->getJson('/seo-desk/v1/feed/overview')->assertStatus(401);
-
-    $key = sdKey();
-    test()->withHeader('Authorization', 'Bearer '.$key.'x')->getJson('/seo-desk/v1/feed/overview')->assertStatus(401);
-    test()->withHeader('Authorization', 'Bearer '.$key)->getJson('/seo-desk/v1/feed/overview')->assertOk();
-
-    app(SeoDesk::class)->revokeToken();
-    test()->withHeader('Authorization', 'Bearer '.$key)->getJson('/seo-desk/v1/feed/overview')->assertStatus(401);
-    sdPropose($key, [sdArticle()])->assertStatus(401);
-    expect(DB::table('seo_proposals')->count())->toBe(0);
+it('has no door a machine can use: no key, no feed, nothing outside the admin login', function () {
+    // The owner asked for no keys and no secrets. A public machine route would need one,
+    // so none exists: everything goes through the owner's own admin session.
+    $uris = collect(app('router')->getRoutes()->getRoutes())->map(fn ($r) => $r->uri())->filter(fn ($u) => str_contains($u, 'seo-desk'));
+    expect($uris->every(fn ($u) => str_starts_with($u, 'admin-api/')))->toBeTrue()
+        ->and(test()->getJson('/seo-desk/v1/feed/overview')->status())->toBe(404)
+        ->and(test()->postJson('/admin-api/seo-desk/import', ['text' => '[]'])->status())->toBe(401);
 });
 
-it('stores only a hash of the key, never the key', function () {
-    $key = sdKey();
-    expect(DB::table('settings')->where('value', 'like', '%'.$key.'%')->count())->toBe(0);
-});
-
-it('hands the agent an allowlist of product fields: no sku, wc_id, price or sales', function () {
-    sdProduct();
-    $body = test()->withHeader('Authorization', 'Bearer '.sdKey())->getJson('/seo-desk/v1/feed/products')->assertOk()->json();
-    $row = $body['products'][0];
-
-    expect(array_keys($row))->toEqualCanonicalizing(['id', 'name', 'brand', 'url', 'in_stock', 'categories', 'about'])
-        ->and(json_encode($body))->not->toContain('"wc_id"')->not->toContain('SD-');
-});
-
-it('queues a valid article and changes nothing on the shop', function () {
+it('queues a dropped article, keeps only live products named by address or id, and changes nothing on the shop', function () {
     $live = sdProduct();
     $gone = sdProduct(['stock_status' => 'outofstock']);
     $hidden = sdProduct(['is_visible' => false]);
 
-    sdPropose(sdKey(), [sdArticle(['products' => [$live->id, $gone->id, $hidden->id, 999999]])])
-        ->assertOk()->assertJsonCount(1, 'saved');
+    sdDrop([sdArticle(['products' => [url($live->url()), $gone->id, url($hidden->url()), url('/product/no-such-thing/')]])])
+        ->assertOk()->assertJsonCount(1, 'saved')->assertJsonPath('round', '2026-W51');
 
     $row = DB::table('seo_proposals')->first();
     expect($row->status)->toBe('pending')
+        ->and($row->batch)->toBe('2026-W51')
         ->and(json_decode($row->payload, true)['products'])->toBe([$live->id])
         ->and(Post::query()->count())->toBe(0);
 });
 
-it('refuses an article with an outside link, a taken slug, a thin body or no reason', function () {
-    Post::create(['slug' => 'taken', 'title' => 'Taken', 'body' => '<p>x</p>', 'status' => 'published']);
-    $key = sdKey();
+it('says plainly what is wrong with a file that is not the researcher\'s', function () {
+    sdOwner();
+    test()->postJson('/admin-api/seo-desk/import', ['text' => 'hello', 'name' => 'notes.txt'])->assertStatus(422)
+        ->assertJsonPath('refused.0.error', 'That is not a researcher\'s file. Drop the .json file from the weekly SEO round.');
+    test()->postJson('/admin-api/seo-desk/import', ['text' => '{"round":"x"}'])->assertStatus(422);
+    expect(DB::table('seo_proposals')->count())->toBe(0);
+});
 
-    $res = sdPropose($key, [
+it('refuses an article with an outside link, a taken slug, a thin body or no reason, and names each one', function () {
+    Post::create(['slug' => 'taken', 'title' => 'Taken', 'body' => '<p>x</p>', 'status' => 'published']);
+
+    $res = sdDrop([
         sdArticle(['body_html' => sdBody().'<p><a href="https://spam.example/x">cheap</a></p>']),
         sdArticle(['slug' => 'taken']),
         sdArticle(['body_html' => '<p>Too short.</p>']),
@@ -126,24 +119,34 @@ it('refuses an article with an outside link, a taken slug, a thin body or no rea
     ]);
 
     expect($res->json('saved'))->toBe([])->and($res->json('refused'))->toHaveCount(5)
+        ->and($res->json('refused.0.title'))->toBe('Korean hydration routine for the UAE heat')
         ->and(DB::table('seo_proposals')->count())->toBe(0);
 
     // A citation it declares is fine; a script link is stripped, never stored.
-    sdPropose($key, [sdArticle(['body_html' => sdBody().'<p><a href="https://pubmed.ncbi.nlm.nih.gov/1/">study</a> <a href="javascript:alert(1)">x</a></p>'])])->assertOk();
+    sdDrop([sdArticle(['body_html' => sdBody().'<p><a href="https://pubmed.ncbi.nlm.nih.gov/1/">study</a> <a href="javascript:alert(1)">x</a></p>'])])->assertOk();
     expect(DB::table('seo_proposals')->value('payload'))->toContain('pubmed')->not->toContain('javascript');
 });
 
-it('caps a call at twenty proposals', function () {
-    $res = sdPropose(sdKey(), array_map(fn ($i) => sdArticle(['slug' => 'cap-'.$i]), range(1, 22)))->assertOk();
-    expect($res->json('saved'))->toHaveCount(20)
-        ->and(DB::table('seo_proposals')->count())->toBe(20);
+it('never asks again about something the owner rejected, or something already waiting', function () {
+    // The defect this catches: the same idea in every weekly file, so "no" means nothing.
+    sdDrop([sdArticle()])->assertOk();
+    sdDrop([sdArticle()])->assertStatus(422)->assertJsonPath('refused.0.error', 'You already have this article waiting on the desk.');
+
+    test()->postJson('/admin-api/seo-desk/'.DB::table('seo_proposals')->value('id').'/reject', ['note' => 'Too salesy'])->assertOk();
+    sdDrop([sdArticle()])->assertStatus(422)->assertJsonPath('refused.0.error', 'You rejected this article before ("Too salesy").');
+    expect(DB::table('seo_proposals')->count())->toBe(1);
+});
+
+it('caps a file at thirty ideas', function () {
+    $res = sdDrop(array_map(fn ($i) => sdArticle(['slug' => 'cap-'.$i]), range(1, 33)))->assertOk();
+    expect($res->json('saved'))->toHaveCount(30)
+        ->and(DB::table('seo_proposals')->count())->toBe(30);
 });
 
 it('publishes an approved article with its products and FAQ, or keeps it a draft', function () {
     $p = sdProduct();
-    sdPropose(sdKey(), [sdArticle(['products' => [$p->id]]), sdArticle(['slug' => 'second-one'])])->assertOk();
+    sdDrop([sdArticle(['products' => [url($p->url())]]), sdArticle(['slug' => 'second-one'])])->assertOk();
     [$a, $b] = DB::table('seo_proposals')->orderBy('id')->pluck('id')->all();
-    sdOwner();
 
     test()->postJson('/admin-api/seo-desk/'.$a.'/approve', ['publish' => true])->assertOk();
     test()->postJson('/admin-api/seo-desk/'.$b.'/approve', ['publish' => false])->assertOk();
@@ -155,22 +158,24 @@ it('publishes an approved article with its products and FAQ, or keeps it a draft
         ->and(Post::query()->where('slug', 'second-one')->value('status'))->toBe('draft')
         ->and(DB::table('seo_proposals')->where('id', $a)->value('status'))->toBe('applied');
 
-    // A second click on the same card must not make a second post.
+    // A second tap on the same card must not make a second post.
     test()->postJson('/admin-api/seo-desk/'.$a.'/approve', ['publish' => true])->assertStatus(422);
     expect(Post::query()->count())->toBe(2);
 });
 
-it('places an approved internal link exactly once, at the sentence it named', function () {
+it('places an approved internal link exactly once, at the sentence it named, on a page that exists', function () {
     $post = Post::create(['slug' => 'acne-guide', 'title' => 'Acne guide', 'status' => 'published',
         'body' => '<p>Start slowly with a gentle BHA toner twice a week.</p><p>Then add more.</p>']);
-    $key = sdKey();
-
-    sdPropose($key, [[
+    $toner = sdProduct(['slug' => 'bha-toner']);
+    $link = fn (string $to) => [
         'type' => 'link', 'title' => 'Link the BHA toner', 'why' => 'The toner page sits at position 11 and this guide ranks first.',
-        'source_id' => $post->id, 'sentence' => 'Start slowly with a gentle BHA toner twice a week.',
-        'anchor' => 'gentle BHA toner', 'url' => '/product/bha-toner/', 'position' => 'First paragraph',
-    ]])->assertOk();
-    sdOwner();
+        'source_url' => str_replace('://', '://www.', url('/blog/acne-guide/')), 'sentence' => 'Start slowly with a gentle BHA toner twice a week.',
+        'anchor' => 'gentle BHA toner', 'url' => $to, 'position' => 'First paragraph',
+    ];
+
+    // A link to a page the shop does not have is refused before the owner ever sees it.
+    sdDrop([$link('/product/no-such-toner/')])->assertStatus(422);
+    sdDrop([$link('/product/bha-toner/')])->assertOk();
     test()->postJson('/admin-api/seo-desk/'.DB::table('seo_proposals')->value('id').'/approve')->assertOk();
 
     expect($post->fresh()->body)->toBe('<p>Start slowly with a <a href="/product/bha-toner/">gentle BHA toner</a> twice a week.</p><p>Then add more.</p>');
@@ -183,58 +188,67 @@ it('refuses a link whose sentence is missing, repeated or already linked', funct
         ->and(fn () => $desk->linkPlace('<p><a href="/x">Already a linked sentence here.</a></p>', 'Already a linked sentence here.', 'linked'))->toThrow(InvalidArgumentException::class);
 });
 
-it('marks a link failed, not applied, when the article changed before approval', function () {
+it('marks a link "could not apply", not applied, when the article changed before approval', function () {
     $post = Post::create(['slug' => 'g', 'title' => 'G', 'status' => 'published', 'body' => '<p>Use a gentle cleanser every single evening.</p>']);
-    sdPropose(sdKey(), [[
-        'type' => 'link', 'title' => 'Link cleanser', 'why' => 'Cleanser category is on page two for the main query.',
-        'source_id' => $post->id, 'sentence' => 'Use a gentle cleanser every single evening.', 'anchor' => 'gentle cleanser', 'url' => '/c/cleansers/',
+    sdProduct(['slug' => 'cleanser-one']);
+    sdDrop([[
+        'type' => 'link', 'title' => 'Link cleanser', 'why' => 'Cleanser page is on page two for the main query.',
+        'source_url' => '/blog/g/', 'sentence' => 'Use a gentle cleanser every single evening.', 'anchor' => 'gentle cleanser', 'url' => '/product/cleanser-one/',
     ]])->assertOk();
     $post->update(['body' => '<p>Rewritten by the owner.</p>']);
-    sdOwner();
 
     test()->postJson('/admin-api/seo-desk/'.DB::table('seo_proposals')->value('id').'/approve')->assertStatus(422);
     expect(DB::table('seo_proposals')->value('status'))->toBe('failed')
         ->and($post->fresh()->body)->toBe('<p>Rewritten by the owner.</p>');
 });
 
-it('writes an approved Google title, with the owner\'s edits winning', function () {
+it('finds the page a Google title is for by its address, and the owner\'s edits win', function () {
     $p = sdProduct(['seo' => ['description' => 'old']]);
-    sdPropose(sdKey(), [[
+    sdDrop([[
         'type' => 'meta', 'title' => 'Better title', 'why' => 'Position 4 with a CTR of 0.8 percent on 3,000 impressions.',
-        'target_type' => 'product', 'target_id' => $p->id, 'meta_title' => 'Agent title', 'meta_description' => 'Agent description',
+        'url' => url('/product/'.$p->slug.'/'), 'meta_title' => 'Agent title', 'meta_description' => 'Agent description',
     ]])->assertOk();
-    sdOwner();
+    expect(DB::table('seo_proposals')->first(['target_type', 'target_id']))->toEqual((object) ['target_type' => 'product', 'target_id' => $p->id]);
 
     test()->postJson('/admin-api/seo-desk/'.DB::table('seo_proposals')->value('id').'/approve', ['meta_title' => 'Owner title'])->assertOk();
     $seo = $p->fresh()->seo;
     expect($seo['title'])->toBe('Owner title')->and($seo['desc'])->toBe('Agent description')->and($seo)->not->toHaveKey('description');
 });
 
-it('keeps the owner\'s reason on a rejection and shows it to the agent', function () {
-    $key = sdKey();
-    sdPropose($key, [sdArticle()])->assertOk();
-    sdOwner();
-    test()->postJson('/admin-api/seo-desk/'.DB::table('seo_proposals')->value('id').'/reject', ['note' => 'Too salesy'])->assertOk();
+it('shows each article\'s products with a picture, in one query however many cards there are', function () {
+    $cards = function (int $n) {
+        DB::table('seo_proposals')->delete();
+        $ids = collect(range(1, $n))->map(fn () => sdProduct(['image' => 'uploads/products/x.webp'])->id)->all();
+        sdDrop(array_map(fn ($i) => sdArticle(['slug' => 'flat-'.$n.'-'.$i, 'products' => $ids]), range(1, $n)))->assertOk();
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $body = test()->getJson('/admin-api/seo-desk')->assertOk()->json();
+        $q = count(DB::getQueryLog());
+        DB::disableQueryLog();
 
-    $feed = test()->withHeader('Authorization', 'Bearer '.$key)->getJson('/seo-desk/v1/feed/proposals')->assertOk()->json('proposals');
-    expect($feed[0]['status'])->toBe('rejected')->and(json_encode($feed))->toContain('Too salesy')
-        ->and(Post::query()->count())->toBe(0);
+        return [$q, $body];
+    };
+
+    [$few, $body] = $cards(3);
+    [$many] = $cards(12);
+    expect($many)->toBe($few)
+        ->and($body['proposals'][0]['payload']['products'][0])->toHaveKeys(['name', 'url', 'thumb', 'live']);
 });
 
-it('lets only the owner approve, reject or make keys; guests and staff are refused', function () {
-    sdPropose(sdKey(), [sdArticle()])->assertOk();
+it('lets only the owner use the desk; guests and staff are refused', function () {
+    sdDrop([sdArticle()])->assertOk();
     $id = DB::table('seo_proposals')->value('id');
+    auth('admin')->logout();
 
     test()->getJson('/admin-api/seo-desk')->assertStatus(401);
     foreach (['support', 'editor', 'manager'] as $role) {
         sdOwner($role);
         test()->getJson('/admin-api/seo-desk')->assertForbidden();
         test()->postJson('/admin-api/seo-desk/'.$id.'/approve')->assertForbidden();
-        test()->postJson('/admin-api/seo-desk/key')->assertForbidden();
+        test()->postJson('/admin-api/seo-desk/import', ['text' => '[]'])->assertForbidden();
     }
 
     sdOwner();
     test()->getJson('/admin-api/seo-desk')->assertOk()->assertJsonPath('counts.pending', 1);
-    expect(test()->postJson('/admin-api/seo-desk/key')->assertOk()->json('key'))->toStartWith('kbbseo_');
     expect(Post::query()->count())->toBe(0);
 });

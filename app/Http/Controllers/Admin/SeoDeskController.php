@@ -40,15 +40,15 @@ final class SeoDeskController extends Controller
             : response()->json(['ok' => false, 'message' => 'This proposal has already been decided.'], 422);
     }
 
-    /** A new connection key, shown once. The old key stops working. */
-    public function key(Request $r): JsonResponse
+    /** The researcher's weekly file, dropped on the desk (its text, read in the browser). */
+    public function import(Request $r): JsonResponse
     {
-        if ($r->boolean('revoke')) {
-            $this->desk->revokeToken();
+        $data = $r->validate([
+            'text' => ['required', 'string', 'max:'.SeoDesk::MAX_FILE],
+            'name' => ['sometimes', 'nullable', 'string', 'max:200'],
+        ]);
+        $out = $this->desk->importText($data['text'], (string) ($data['name'] ?? ''));
 
-            return response()->json(['ok' => true, 'connected' => false]);
-        }
-
-        return response()->json(['ok' => true, 'connected' => true, 'key' => $this->desk->newToken()]);
+        return response()->json($out, $out['saved'] === [] && $out['refused'] !== [] ? 422 : 200);
     }
 }
