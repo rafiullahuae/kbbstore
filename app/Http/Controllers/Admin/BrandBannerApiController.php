@@ -25,6 +25,7 @@ class BrandBannerApiController extends Controller
     {
         return response()->json([
             'on' => $this->banners->on(),
+            'mobile_height' => $this->banners->mobileHeight(),
             'banners' => $this->banners->adminList(),
             'pictures' => $this->pictures(),
         ]);
@@ -32,10 +33,21 @@ class BrandBannerApiController extends Controller
 
     public function switch(Request $request): JsonResponse
     {
-        $data = $request->validate(['on' => ['required', 'boolean']]);
-        $this->banners->setOn((bool) $data['on']);
+        // The switch and the phone height share this endpoint (no new route).
+        $data = $request->validate([
+            'on' => ['sometimes', 'boolean'],
+            'mobile_height' => ['sometimes', 'integer', 'min:40', 'max:90'],
+        ]);
 
-        return response()->json(['ok' => true, 'on' => $this->banners->on()]);
+        if (array_key_exists('on', $data)) {
+            $this->banners->setOn((bool) $data['on']);
+        }
+
+        if (array_key_exists('mobile_height', $data)) {
+            $this->banners->setMobileHeight((int) $data['mobile_height']);
+        }
+
+        return response()->json(['ok' => true, 'on' => $this->banners->on(), 'mobile_height' => $this->banners->mobileHeight()]);
     }
 
     public function create(Request $request): JsonResponse

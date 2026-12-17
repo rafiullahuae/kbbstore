@@ -68,6 +68,24 @@ class BrandBanners
         $this->settings->set(self::SWITCH, $on ? '1' : '0');
     }
 
+    /** Phone height, % of the screen (the owner, 17 Dec: "give control over height on mobile, make it 60% by default"). */
+    public const MOBILE_HEIGHT = 'brand_banners_mobile_h';
+
+    public const MOBILE_HEIGHT_DEFAULT = 60;
+
+    /** A whole number 40..90; anything else stored reads as the default. A settings-map read, no query. */
+    public function mobileHeight(): int
+    {
+        $v = (string) $this->settings->get(self::MOBILE_HEIGHT, '');
+
+        return ctype_digit($v) && (int) $v >= 40 && (int) $v <= 90 ? (int) $v : self::MOBILE_HEIGHT_DEFAULT;
+    }
+
+    public function setMobileHeight(int $pct): void
+    {
+        $this->settings->set(self::MOBILE_HEIGHT, (string) max(40, min(90, $pct)));
+    }
+
     /**
      * The homepage's banner, or null to leave the default banner in place.
      *

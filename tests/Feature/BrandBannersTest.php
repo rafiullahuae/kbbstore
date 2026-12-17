@@ -251,3 +251,49 @@ it('takes no padding from the site section rules, so its sizes match the preview
 
     expect($css)->toMatch('/\.kbbb\{[^}]*container-type:size;padding:0;margin:0;/');
 });
+
+it('lets the owner set the phone height, 60% unless changed, 40 to 90', function () {
+    // The owner, 17 Dec: "give control over height on mobile, make it 60% by
+    // default". MUTATION: print 70 instead of mobileHeight() and the first
+    // expectation on the page is red.
+    $svc = app(BrandBanners::class);
+    expect($svc->mobileHeight())->toBe(60);
+
+    bbbSeed(2);
+    $svc->setOn(true);
+    $html = (string) test()->get('/')->getContent();
+    expect($html)->toContain('--mh:60"')
+        ->and($html)->toContain('@media (max-width:599px){.kbbb{height:calc(var(--mh,60) * 1vh)}@supports (height:1svh){.kbbb{height:calc(var(--mh,60) * 1svh)}}}');
+
+    bbbOwner('support');
+    test()->postJson('/admin-api/banners/brand/switch', ['mobile_height' => 50])->assertForbidden();
+
+    bbbOwner('owner');
+    test()->postJson('/admin-api/banners/brand/switch', ['mobile_height' => 200])->assertStatus(422);
+    test()->postJson('/admin-api/banners/brand/switch', ['mobile_height' => '50;x'])->assertStatus(422);
+    test()->postJson('/admin-api/banners/brand/switch', ['mobile_height' => 50])->assertOk()->assertJsonPath('mobile_height', 50)->assertJsonPath('on', true);
+    test()->getJson('/admin-api/banners/brand')->assertJsonPath('mobile_height', 50);
+
+    \App\Models\Setting::flushMap();
+    expect((string) test()->get('/')->getContent())->toContain('--mh:50"');
+
+    // A damaged stored value reads as the default, never reaches the page.
+    app(\App\Services\SettingsService::class)->set(BrandBanners::MOBILE_HEIGHT, '9;background:red');
+    expect(app(BrandBanners::class)->mobileHeight())->toBe(60);
+});
+
+it('reorders by drag and drop and by a typed position, all through one saved order', function () {
+    // The owner, 17 Dec: "allow me to drag n drop the positions, and also input
+    // position number too". Behaviour measured in Chromium; this pins the wiring.
+    $js = (string) file_get_contents(resource_path('views/admin/partials/brand-banners-panel.blade.php'));
+
+    expect($js)->toContain('draggable="true"')
+        ->and($js)->toContain('data-pos')
+        ->and(substr_count($js, "api('/order', 'POST'"))->toBe(1)
+        ->and(substr_count($js, 'move('))->toBeGreaterThanOrEqual(4);
+
+    $ids = bbbSeed(3);
+    bbbOwner('owner');
+    test()->postJson('/admin-api/banners/brand/order', ['ids' => [$ids[2], $ids[0], $ids[1]]])->assertOk();
+    expect(BrandBanner::orderBy('position')->pluck('id')->all())->toBe([$ids[2], $ids[0], $ids[1]]);
+});
