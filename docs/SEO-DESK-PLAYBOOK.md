@@ -16,9 +16,12 @@ sources only.
 ## 0. Setup (once)
 
 1. Owner: **Store → SEO Desk → Create connection key**. Copy it (shown once).
-2. Owner: in Claude, open the cloud environment this repository runs in and add
-   two values: `SEO_DESK_SITE=https://kbeautybliss.com` and the secret
-   `SEO_DESK_KEY=<the key>`. Never paste the key in a chat, a commit or a file.
+2. Owner: in Claude, open the cloud environment menu in the session's title
+   bar → **kbbstore** → Edit → **Network secrets** (called *API credentials*
+   in an older app) → add one: host `kbeautybliss.com`, header
+   `Authorization`, value `Bearer ` followed by the key. The researcher never
+   sees the key; the network adds it. Never paste the key in a chat, a commit
+   or a file.
 3. Owner (recommended, free): connect Google Search Console in
    **Store → SEO Keywords → Sources**. Without it the researcher works from
    public search results only and cannot see your own positions and clicks.
@@ -167,6 +170,6 @@ translation console, never as separate thin pages.
 A weekly scheduled task in the owner's Claude account, starting a fresh
 session on this repository with the prompt:
 
-> Run one SEO Desk round: follow docs/SEO-DESK-PLAYBOOK.md exactly. Use
-> tools/seo-desk/desk.sh with SEO_DESK_SITE and SEO_DESK_KEY from the
-> environment. Propose only; change nothing in the repository.
+> Run one SEO Desk round: follow docs/SEO-DESK-PLAYBOOK.md exactly, using
+> tools/seo-desk/desk.sh (the key arrives as a network secret). Propose only;
+> change nothing in the repository.
