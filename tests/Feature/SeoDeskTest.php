@@ -368,3 +368,39 @@ it('lets only the owner use the desk; guests and staff are refused', function ()
     test()->getJson('/admin-api/seo-desk')->assertOk()->assertJsonPath('counts.pending', 1);
     expect(Post::query()->count())->toBe(0);
 });
+
+it('takes Claude\'s round even when the shop\'s block list or firewall covers Claude\'s cloud address', function () {
+    /*
+     * The defect, live on 17 December 2026: the first real round came back
+     * 403 {"blocked":true,"reference":"B1"} -- the owner's IP block #1 covers
+     * the cloud address Claude's session sends from, and under the default
+     * "cart, checkout and forms" scope a blocked address may read but may
+     * not POST. GET /notes worked, so the key looked fine; the round never
+     * reached the desk. The door is server-to-server and answers only to the
+     * owner's key (401 otherwise, throttled), exactly like a gateway webhook,
+     * so neither BlockGate nor the firewall looks at it. Drop the
+     * 'seo-desk/v1' clause from BlockGate::isServerToServer() and the
+     * blocked POST below is 403 again.
+     */
+    $owner = sdOwner();
+    test()->actingAs($owner, 'admin')->withServerVariables(['REMOTE_ADDR' => '94.200.200.200'])
+        ->postJson('/admin-api/cart-tracking/blocks', ['target' => '203.0.113.7', 'mode' => 'range', 'reason' => 'Cloud scraper'])
+        ->assertOk();
+    $key = test()->postJson('/admin-api/seo-desk/key')->assertOk()->json('key');
+    auth('admin')->logout();
+
+    $from = fn () => test()->withServerVariables(['REMOTE_ADDR' => '203.0.113.40']);
+    $from()->withToken($key)->postJson('/seo-desk/v1/round', ['proposals' => [sdArticle()]])->assertOk()->assertJsonCount(1, 'saved');
+    $from()->withToken($key)->getJson('/seo-desk/v1/notes')->assertOk();
+
+    // Still shut without the key, and the rest of the shop is still refused to that address.
+    $from()->flushHeaders()->postJson('/seo-desk/v1/round', ['proposals' => [sdArticle(['slug' => 'other'])]])->assertStatus(401);
+    $from()->postJson('/api/cart/add', ['product_id' => sdProduct()->id])->assertStatus(403);
+
+    // The firewall skips the same two doors, and only those.
+    $routes = collect(app('router')->getRoutes()->getRoutes());
+    foreach (['seo-desk/v1/round', 'seo-desk/v1/notes'] as $uri) {
+        expect(\App\Services\Security\Firewall::exempt($routes->first(fn ($r) => $r->uri() === $uri)))->toBeTrue();
+    }
+    expect(\App\Services\Security\Firewall::exempt($routes->first(fn ($r) => $r->uri() === 'api/cart/add')))->toBeFalse();
+});

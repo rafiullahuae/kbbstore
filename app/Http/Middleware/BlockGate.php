@@ -201,12 +201,18 @@ final class BlockGate
         return false;
     }
 
-    /** Gateways and the import loopback: servers, never visitors. */
+    /**
+     * Gateways, the import loopback and the SEO Desk's door for Claude
+     * (seo-desk/v1, which answers only to the owner's key): servers, never
+     * visitors. Claude sends from a cloud address the owner's block list may
+     * cover; refusing it there cost the first live round (403 "B1").
+     */
     private static function isServerToServer(Route $route): bool
     {
         $uri = $route->uri();
 
-        return str_contains($uri, 'webhook') || str_contains($uri, 'import-chain');
+        return str_contains($uri, 'webhook') || str_contains($uri, 'import-chain')
+            || str_starts_with($uri, 'seo-desk/v1/') || str_contains($uri, '/seo-desk/v1/');
     }
 
     private static function refuse(Request $request, string $why, ?int $blockId, bool $wholeSite, int $status = 403, ?string $prefix = null): Response

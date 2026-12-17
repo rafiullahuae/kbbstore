@@ -525,6 +525,7 @@ final class Firewall
 
         return preg_match(self::NEVER, $uri) === 1
             || str_contains($uri, 'webhook') || str_contains($uri, 'import-chain')
+            || str_starts_with($uri, 'seo-desk/v1/') || str_contains($uri, '/seo-desk/v1/')
             || str_starts_with((string) $route->getName(), 'owner-app.')
             || BlockGate::isAdminArea($route);
     }
