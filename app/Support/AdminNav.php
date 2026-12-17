@@ -203,6 +203,8 @@ final class AdminNav
             ['id' => 'search', 'label' => 'Site Search', 'read' => 'admin-api/site-search', 'icon' => '<circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/>'],
             ['id' => 'seo', 'label' => 'SEO & Meta', 'read' => 'admin-api/settings', 'icon' => '<path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/><path d="m22 20-1.5-1.5"/>'],
             ['id' => 'seokeywords', 'label' => 'SEO Keywords', 'read' => 'admin-api/seo-keywords', 'late' => true, 'icon' => '<path d="M4 7h9M4 12h6M4 17h4"/><circle cx="16.5" cy="13.5" r="4.5"/><path d="m20 17 2 2"/>'],
+            // Store -> SEO Desk (17 Dec 2026): the SEO researcher's proposals, approved one by one.
+            ['id' => 'seodesk', 'label' => 'SEO Desk', 'read' => 'admin-api/seo-desk', 'late' => true, 'icon' => '<path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4"/><path d="m8 11 2.5 2.5L16 8"/>'],
             ['id' => 'store-settings', 'label' => 'Business Details', 'read' => 'admin-api/settings', 'icon' => self::I['settings']],
             ['id' => 'customers', 'label' => 'Customers', 'read' => 'admin-api/customers/list', 'icon' => self::I['cust']],
             ['id' => 'quiz-leads', 'label' => 'Quiz Leads', 'read' => 'admin-api/quiz-leads', 'icon' => '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>'],

@@ -902,6 +902,11 @@ final class AdminCapabilities
          */
         'seo.audit' => ['owner'],
         /*
+         * Store -> SEO Desk (17 Dec 2026): approving publishes articles and rewrites
+         * Google titles and article text, so owner-only as it ships.
+         */
+        'seo.desk' => ['owner'],
+        /*
          * Store -> Import -> "Clean up before the migration". OWNER ALONE, and
          * a capability of its own rather than a reuse of `data.import` beside
          * it, because the import endpoints ADD rows to the shop and these two
@@ -1353,6 +1358,9 @@ final class AdminCapabilities
          * that has to sort above it.
          */
         ['GET', 'admin-api/seo-tasks', 'seo.audit'],
+        // Store -> SEO Desk: the list, the decisions and the agent's key. Reads and writes alike.
+        ['*', 'admin-api/seo-desk', 'seo.desk'],
+        ['*', 'admin-api/seo-desk/**', 'seo.desk'],
         /*
          * The storefront health check — routes/health-admin.php.
          *

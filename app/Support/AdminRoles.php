@@ -189,6 +189,7 @@ final class AdminRoles
         ]],
         ['seo', 'SEO', [
             'seo.audit' => 'SEO overview and audit',
+            'seo.desk' => 'Approve the SEO researcher\'s suggestions (SEO Desk)',
             'seo_keywords.view' => 'See SEO keywords',
             'seo_keywords.sync' => 'Sync, edit and undo SEO keywords',
             'seo_brand.view' => 'See the brand name check',

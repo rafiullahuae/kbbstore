@@ -54,6 +54,9 @@ Route::withoutMiddleware(SeoFilesController::STATELESS)->group(function () {
     // Prices Updates: the owner's Mac runner for Noon and Amazon, HMAC-signed (Lane PRICES).
     require __DIR__.'/price-runner.php';
 
+    // Store -> SEO Desk: the research agent's feed and proposals, bearer key, nothing applied without the owner.
+    require __DIR__.'/seo-desk-api.php';
+
     /*
      * The fourth document of the same kind (Lane WAL): Apple's domain
      * association file, machine-read, no session and no per-visitor content.
@@ -651,6 +654,9 @@ Route::middleware('auth:admin')->group(function () use ($adminPath) {
          */
         require __DIR__.'/seo-back-office.php';
         require __DIR__.'/seo-keywords-admin.php';
+
+        // Store -> SEO Desk: approve or reject what the research agent proposes (capability seo.desk).
+        require __DIR__.'/seo-desk-admin.php';
 
         // Brand CRUD and the directory display mode. Same group: it writes
         // catalogue records and accepts an uploaded logo path.

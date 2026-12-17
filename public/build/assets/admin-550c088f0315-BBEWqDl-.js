@@ -1274,6 +1274,10 @@
 
     var html = '<div class="bns-wrap">';
 
+    /* Brand banners (brand-banners-panel.blade.php) draw themselves into this
+       slot, above the banner sets, after every paint of this screen. */
+    if (window.kbbBrandBanners) html += '<div id="bbr-slot"></div>';
+
     if (banner) html += '<div class="bns-banner">' + esc(banner) + '</div>';
 
     if (!data) {
@@ -1285,6 +1289,7 @@
     host.innerHTML = html + '</div>';
     wire();
     markDirty();
+    if (window.kbbBrandBanners) window.kbbBrandBanners.mount(document.querySelector('#bbr-slot'));
   }
 
   /* ----------------------------------------------------------------- wire */

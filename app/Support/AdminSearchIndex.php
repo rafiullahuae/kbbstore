@@ -886,6 +886,9 @@ final class AdminSearchIndex
             '' => ['Create connection key', 'Connection keys', 'Measurement (Meta)', 'Cost prices'],
         ],
         'searchterms' => [],
+        'seodesk' => [
+            '' => ['Waiting for you', 'Approved', 'Rejected', 'Create connection key', 'Google Search Console'],
+        ],
         'seokeywords' => [
             'Overview' => [],
             'Sources' => [],
