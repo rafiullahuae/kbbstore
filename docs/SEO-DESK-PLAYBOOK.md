@@ -2,32 +2,45 @@
 
 The standing instructions for the weekly Claude session that researches SEO
 for kbeautybliss.com and proposes work to the owner. **The researcher never
-changes the shop.** It reads the public shop like any visitor, writes one file,
-and the owner drops that file on **Store → SEO Desk** and approves each idea
-with a tap. Only then does anything go live.
+changes the shop.** It reads the public shop like any visitor, puts its ideas
+on **Store → SEO Desk**, and the owner approves each idea with a tap. Only then
+does anything go live.
 
 The owner's brief (17 December 2026): find where we are losing in Google, find
 low-competition searches, write articles and routine guides by skin concern
 with our own products, plan internal links, all within Google's rules, real,
-unique and written for people. No paid SEO subscriptions, **no keys, no
-secrets, nothing that depends on a third party**: Claude and the public web
-only.
+unique and written for people. No paid SEO subscriptions and nothing that
+depends on a third party: Claude, the public web and the shop's own desk.
+And: "i don't want to upload the seo file etc. the claude should take care of
+such thing" -- so the round goes to the desk by itself.
 
 ---
 
 ## 0. How a round reaches the owner
 
 1. The researcher runs (a weekly scheduled task on the owner's Claude plan).
-2. It writes `seo-round-<YYYY>-W<week>.json` and sends it to the owner with
-   SendUserFile, plus a three-line summary.
-3. The owner drops the file on **Store → SEO Desk** (or taps "choose the
-   file"). The desk checks every idea, shows each as a card, and says plainly
-   why any was left out.
+2. FIRST, `sh tools/seo-desk/desk.sh notes`: the owner's decisions on earlier
+   ideas, with his reasons. Follow them; never re-propose a rejected idea.
+3. It writes `seo-round-<YYYY>-W<week>.json` (§4) and sends it with
+   `sh tools/seo-desk/desk.sh send <file>`. The answer lists what was saved and
+   what was left out and why. Fix and re-send only the left-out ideas, once.
+4. The owner sees the ideas as cards on the desk and decides.
 
-There is no connection to set up. The desk itself refuses what is unsafe
-(outside links, products that are hidden or sold out, pages that do not
-exist, an idea the owner already rejected), so a mistake costs a line in the
-"left out" list, never a change on the shop.
+The key: the owner made it with **Connect Claude** on the desk and saved it as
+a Network secret on this environment (host kbeautybliss.com, header
+Authorization). The proxy adds it; this session never sees it. **Never ask for
+it, print it, or write it anywhere.** It can only add ideas to his waiting list
+and read his decisions.
+
+If `desk.sh notes` answers **401**, the desk is not connected (or the key was
+turned off): send the file to the owner with SendUserFile instead and say in
+one line that he can connect Claude on Store → SEO Desk. Any other failure:
+same fallback, with the error in one line.
+
+The desk refuses what is unsafe (outside links, products that are hidden or
+sold out, pages that do not exist, an idea the owner already rejected or still
+has waiting), so a mistake costs a line in the "left out" list, never a change
+on the shop.
 
 ---
 
@@ -97,6 +110,34 @@ the owner has to.
 - Never claim a position, click or impression number you did not see. Write
   "page 2 for …" from a search you ran, not an invented "position 14".
 
+### Rank fast: the order of work (the owner: "the main goal is to get ranking asap in google, and ahead of the competitors")
+
+Spend each round where a week's work moves furthest, in this order:
+
+1. **Almost there (positions 8–20).** A page of ours on page two or the bottom
+   of page one. A sharper title and description (meta), one missing section,
+   and 2–3 internal links into it from strong pages usually beat a new
+   article. These go first, every round.
+2. **The wrong page ranks.** A weak page of ours outranks the right one: link
+   the weak one to the right one with the search as the anchor, and fix titles
+   so the two do not compete.
+3. **Gaps the leaders left.** Questions on page one answered only by forums,
+   thin lists, outdated posts or non-UAE shops. One complete, UAE-specific
+   article with our in-stock products beats them.
+4. **New ground** only after 1–3: broader topics, new routines.
+
+Never chase a search where page one is all big brands' own sites or
+government/medical bodies; say so in the report and move on.
+
+### The race board (`rankings` in the report)
+
+Track 10–20 searches that matter most for sales (concern + product type +
+UAE/Dubai), the same ones each week so the owner sees movement. For each, run
+the search and record what you saw: our position (1–100, or null when we are
+not in the first results), our page, and up to five competitor domains above
+us. Positions are what YOUR search showed that day; never estimate or invent
+one, and keep the list stable week to week.
+
 ---
 
 ## 4. The file
@@ -147,19 +188,34 @@ we cannot back. The owner can edit both on the card before approving.
 you looked at, what you found, what you proposed and why, and anything you
 need from the owner. Short and plain.
 
+The report also carries the race board:
+
+```json
+"rankings": [
+  {"keyword": "korean sunscreen uae", "url": "/collections/sunscreen/", "position": 14,
+   "leaders": ["kbeautyarabia.com", "noon.com", "amazon.ae"], "checked": "2026-12-21"},
+  {"keyword": "pdrn serum dubai", "url": "", "position": null,
+   "leaders": ["stylevana.com", "yesstyle.com"], "checked": "2026-12-21"}
+]
+```
+
+At most 30 rows. `url` is OUR page (or empty when we have none), `leaders` are
+bare domains of the shops above us. The desk shows the movement since last
+week's report by itself.
+
 ---
 
 ## 5. The round, step by step
 
-1. Read `docs/SEO-DESK-PLAYBOOK.md` (this file) and the sitemap.
+1. Read this file, `desk.sh notes`, and the sitemap.
 2. Research (§3). Choose **3 articles** at most, **up to 10 links**, **up to
    10 title fixes**. Fewer, better.
 3. Write. Read every article back as the shopper. Cut filler. Check every
    product address is in the sitemap and in stock, every sentence for a link
    is copied exactly, every source opens.
 4. Validate the JSON (`python3 -m json.tool file.json`).
-5. Send the file to the owner with SendUserFile and a three-line summary.
-   Change nothing in the repository: no commits, no pushes, no PRs.
+5. Send it with `desk.sh send` (§0). Finish with a three-line summary in the
+   session. Change nothing in the repository: no commits, no pushes, no PRs.
 
 The desk refuses anything the owner already rejected, so do not re-propose
 the same article, link or title; find a different angle.

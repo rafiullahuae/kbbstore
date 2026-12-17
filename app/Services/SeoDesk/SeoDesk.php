@@ -13,6 +13,8 @@ use App\Support\RichText;
 use App\Support\RoutineConcerns;
 use App\Support\Url;
 use App\Support\UrlScheme;
+use App\Services\SettingsService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -25,13 +27,21 @@ use Illuminate\Support\Str;
  * directions, positions, pages links". And, the same day: "i don't want to
  * depend on any third party stuff or secrets".
  *
- * So there is NO key and NO machine door. The researcher (a scheduled Claude
- * session on the owner's own plan, following docs/SEO-DESK-PLAYBOOK.md) reads
- * only the public shop, like any visitor, and hands the owner one file a week.
- * The owner drops that file on the SEO Desk (importText(), behind the admin
- * login and the owner-only capability seo.desk). Each proposal becomes a row in
- * seo_proposals and nothing on the shop changes until the owner presses
- * Approve, which calls apply().
+ * The researcher is a scheduled Claude session on the owner's own plan,
+ * following docs/SEO-DESK-PLAYBOOK.md. It reads only the public shop, like any
+ * visitor, and its weekly round reaches the desk one of two ways:
+ *  - the owner drops the file on the SEO Desk (importText(), behind the admin
+ *    login and the owner-only capability seo.desk); or
+ *  - the owner, a few hours later: "i don't want to upload the seo file etc.
+ *    the claude should take care of such thing" -- so "Connect Claude" makes
+ *    ONE key here (no third party; only its sha256 is stored). With it the
+ *    researcher may do exactly two things (SeoDesk\AgentController): send a
+ *    round, which lands on the waiting list through the same importText(), and
+ *    read back the owner's own decisions so it never repeats a rejected idea.
+ *    The key cannot publish, edit, delete or read anything else, and "Turn
+ *    off" kills it at once.
+ * Each proposal becomes a row in seo_proposals and nothing on the shop changes
+ * until the owner presses Approve, which calls apply().
  *
  * Proposals name pages by their public address (what the researcher can see);
  * resolve() turns an address back into the product, collection, brand or
@@ -57,6 +67,82 @@ final class SeoDesk
     public const MAX_PENDING = 120;
 
     public const MAX_FILE = 2_000_000;
+
+    public const KEY_HASH = 'seo_desk_key_hash';
+
+    public const SEEN = 'seo_desk_claude_seen';
+
+    /* ─────────────────── the one key ("Connect Claude") ─────────────────── */
+
+    /** A new key, shown to the owner once; any older key stops working. */
+    public function newKey(): string
+    {
+        $key = 'kbbseo_'.Str::random(48);
+        app(SettingsService::class)->set(self::KEY_HASH, hash('sha256', $key));
+        Cache::forget(self::SEEN);
+
+        return $key;
+    }
+
+    public function revokeKey(): void
+    {
+        app(SettingsService::class)->set(self::KEY_HASH, '');
+        Cache::forget(self::SEEN);
+    }
+
+    public function connected(): bool
+    {
+        return strlen((string) app(SettingsService::class)->get(self::KEY_HASH, '')) === 64;
+    }
+
+    /** Constant-time; no key set means nobody gets in. */
+    public function checkKey(?string $given): bool
+    {
+        $hash = (string) app(SettingsService::class)->get(self::KEY_HASH, '');
+
+        if (strlen($hash) !== 64 || ! is_string($given) || strlen($given) < 20 || strlen($given) > 200) {
+            return false;
+        }
+
+        if (! hash_equals($hash, hash('sha256', $given))) {
+            return false;
+        }
+
+        Cache::put(self::SEEN, now()->getTimestamp(), now()->addDays(120));
+
+        return true;
+    }
+
+    public function lastSeen(): ?int
+    {
+        $t = Cache::get(self::SEEN);
+
+        return is_int($t) ? $t : null;
+    }
+
+    /**
+     * What the researcher may read back: the owner's own decisions on its
+     * earlier ideas (title, type, page, status, his note) and what is still
+     * waiting, so it follows his reasons and never repeats itself. No customer,
+     * order or shop data -- the public site already shows the rest.
+     *
+     * @return array<string, mixed>
+     */
+    public function notes(): array
+    {
+        $rows = DB::table('seo_proposals')->orderByDesc('id')->limit(300)
+            ->get(['type', 'status', 'title', 'keyword', 'target_url', 'note', 'batch', 'created_at', 'decided_at']);
+
+        return [
+            'waiting' => $rows->where('status', 'pending')->count(),
+            'room' => max(0, self::MAX_PENDING - $rows->where('status', 'pending')->count()),
+            'decisions' => $rows->map(fn ($r) => [
+                'type' => $r->type, 'status' => $r->status, 'title' => $r->title, 'keyword' => $r->keyword,
+                'url' => $r->target_url, 'owner_note' => $r->note, 'round' => $r->batch,
+                'sent' => (string) $r->created_at, 'decided' => $r->decided_at ? (string) $r->decided_at : null,
+            ])->values()->all(),
+        ];
+    }
 
     /**
      * The researcher's weekly file, as text (the screen reads the dropped file
@@ -204,11 +290,20 @@ final class SeoDesk
             'keyword' => self::text($in['keyword'] ?? '', 160) ?: null,
         ];
 
+        // A round sent twice (Claude retrying after a dropped connection) must not give the owner the same
+        // report twice. Everything else already refuses a repeat through notAgain().
+        if ($type === 'report' && DB::table('seo_proposals')->where('type', 'report')->where('title', $base['title'])->exists()) {
+            throw new \InvalidArgumentException('This report is already on the desk.');
+        }
+
         return $base + match ($type) {
             'article' => $this->validArticle($in),
             'link' => $this->validLink($in),
             'meta' => $this->validMeta($in),
-            'report' => ['payload' => json_encode(['html' => self::need(RichText::clean((string) ($in['html'] ?? '')), 'html')], JSON_UNESCAPED_UNICODE)],
+            'report' => ['payload' => json_encode([
+                'html' => self::need(RichText::clean((string) ($in['html'] ?? '')), 'html'),
+                'rankings' => $this->rankings($in['rankings'] ?? []),
+            ], JSON_UNESCAPED_UNICODE)],
         };
     }
 
@@ -629,6 +724,108 @@ final class SeoDesk
         return $v;
     }
 
+    /**
+     * The race for Google, as the researcher saw it in its own search that week (the owner, 17 Dec:
+     * "the main goal is to get ranking asap in google, and ahead of the competitors"). Not Search
+     * Console -- there is no key for it, by his choice -- so the screen says "as seen on <date>".
+     * Every field is clipped and typed: a keyword, OUR page (a path on this shop, or nothing), a
+     * position 1..100 or null for "not in the first pages", and up to five competitor domains.
+     *
+     * @return list<array{keyword: string, url: string, position: ?int, leaders: list<string>, checked: string}>
+     */
+    private function rankings(mixed $raw): array
+    {
+        $out = [];
+
+        foreach (array_slice(is_array($raw) ? array_values($raw) : [], 0, 30) as $r) {
+            if (! is_array($r) || ($kw = self::text($r['keyword'] ?? '', 120)) === '') {
+                continue;
+            }
+
+            $url = $this->internal((string) ($r['url'] ?? ''));
+            $pos = filter_var($r['position'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
+            $leaders = [];
+
+            foreach (array_slice(is_array($r['leaders'] ?? null) ? array_values($r['leaders']) : [], 0, 20) as $d) {
+                $d = strtolower(preg_replace('#^(https?://)?(www\.)?#i', '', trim((string) $d)) ?? '');
+                $d = explode('/', $d)[0];
+
+                if (preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/', $d) && ! in_array($d, $leaders, true)) {
+                    $leaders[] = $d;
+                }
+
+                if (count($leaders) === 5) {
+                    break;
+                }
+            }
+
+            $checked = (string) ($r['checked'] ?? '');
+            $out[] = [
+                'keyword' => $kw,
+                'url' => $url !== '' ? self::text($url, 300) : '',
+                'position' => $pos === false ? null : $pos,
+                'leaders' => $leaders,
+                'checked' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $checked) ? $checked : '',
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The dashboard: the latest race with its movement since the report before, and eight weeks of
+     * what was sent and what went live. Two queries, however long the desk's history grows.
+     *
+     * @return array<string, mixed>
+     */
+    private function dashboard(): array
+    {
+        $reports = DB::table('seo_proposals')->where('type', 'report')->orderByDesc('id')->limit(2)->get(['payload', 'created_at']);
+        $now = (array) (json_decode((string) ($reports[0]->payload ?? ''), true)['rankings'] ?? []);
+        $before = [];
+
+        foreach ((array) (json_decode((string) ($reports[1]->payload ?? ''), true)['rankings'] ?? []) as $r) {
+            $before[mb_strtolower((string) ($r['keyword'] ?? ''))] = $r['position'] ?? null;
+        }
+
+        $race = array_map(function ($r) use ($before) {
+            $k = mb_strtolower((string) $r['keyword']);
+            $was = array_key_exists($k, $before) ? $before[$k] : 'new';
+
+            return $r + ['was' => $was];
+        }, $now);
+
+        // Eight ISO weeks, oldest first, Monday-dated.
+        $start = now()->startOfWeek()->subWeeks(7);
+        $weeks = [];
+
+        for ($i = 0; $i < 8; $i++) {
+            $d = $start->copy()->addWeeks($i);
+            $weeks[$d->format('o-W')] = ['week' => $d->format('Y-m-d'), 'sent' => 0, 'article' => 0, 'link' => 0, 'meta' => 0];
+        }
+
+        $rows = DB::table('seo_proposals')->where(fn ($q) => $q->where('created_at', '>=', $start)->orWhere('decided_at', '>=', $start))
+            ->where('type', '!=', 'report')->limit(5000)->get(['type', 'status', 'created_at', 'decided_at']);
+
+        foreach ($rows as $r) {
+            $c = \Illuminate\Support\Carbon::parse((string) $r->created_at)->format('o-W');
+
+            if (isset($weeks[$c])) {
+                $weeks[$c]['sent']++;
+            }
+
+            if ($r->status === 'applied' && $r->decided_at) {
+                $d = \Illuminate\Support\Carbon::parse((string) $r->decided_at)->format('o-W');
+
+                if (isset($weeks[$d], $weeks[$d][$r->type])) {
+                    $weeks[$d][$r->type]++;
+                }
+            }
+        }
+
+        return ['race' => $race, 'race_at' => $reports[0]->created_at ?? null, 'weeks' => array_values($weeks)];
+    }
+
     /* ─────────────────────────── the screen ──────────────────────────── */
 
     /** @return array<string, mixed> */
@@ -658,6 +855,8 @@ final class SeoDesk
             ]])->all();
 
         return [
+            'claude' => ['connected' => $this->connected(), 'last_seen' => $this->lastSeen()],
+            'dashboard' => $this->dashboard(),
             'counts' => array_map('intval', $counts),
             'done' => array_map('intval', $done),
             'last_round' => $last ? ['name' => (string) ($last->batch ?? ''), 'at' => (string) $last->created_at] : null,

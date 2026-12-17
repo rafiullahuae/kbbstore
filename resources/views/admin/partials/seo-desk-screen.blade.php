@@ -25,17 +25,88 @@
 :root[data-theme="midnight"] .sdk-stat{background:rgba(20,26,43,.55);border-color:var(--border)}
 .sdk-stat b{display:block;font-size:24px;line-height:1.1;font-weight:750;letter-spacing:-.02em}
 .sdk-stat span{font-size:12px;color:var(--ink-soft)}
-.sdk-drop{position:relative;display:grid;place-items:center;align-content:center;text-align:center;gap:8px;border-radius:20px;padding:22px 18px;border:2px dashed rgba(var(--m1),.45);background:rgba(255,255,255,.45);transition:transform .2s,border-color .2s,background .2s,box-shadow .2s;cursor:pointer;min-height:190px}
-:root[data-theme="midnight"] .sdk-drop{background:rgba(20,26,43,.45)}
-.sdk-drop:hover,.sdk-drop.on{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px);box-shadow:0 18px 40px -22px rgba(var(--m1),.7)}
-.sdk-drop .ic{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,rgb(var(--m1)),rgb(var(--m2)));box-shadow:0 10px 24px -10px rgba(var(--m1),.8)}
-.sdk-drop .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.sdk-drop strong{font-size:16px}
-.sdk-drop small{color:var(--ink-soft);font-size:13px;max-width:34ch}
-.sdk-drop .pick{margin-top:4px;font-weight:650;font-size:13px;color:var(--accent-ink);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 14px}
-.sdk-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.sdk-drop.busy{pointer-events:none;opacity:.7}
-@media (max-width:860px){.sdk-hero{grid-template-columns:minmax(0,1fr);padding:20px}.sdk-hero h2{font-size:25px}.sdk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sdk-drop{min-height:150px}}
+.sdk-side{display:grid;gap:10px;align-content:stretch}
+/* dashboard: the race for Google + eight weeks of progress */
+.sdk-dash{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:1100px){.sdk-dash{grid-template-columns:minmax(0,1fr)}}
+.sdk-pn{background:var(--surface);border:1px solid var(--border);border-radius:var(--sdk-r);padding:22px;box-shadow:var(--sh);display:grid;gap:16px;min-width:0;animation:sdk-in .35s ease both}
+.sdk-ph{display:flex;align-items:flex-start;gap:12px}
+.sdk-ph .ic{flex:0 0 40px;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff}
+.sdk-ph .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sdk-ph h3{margin:0;font-size:17px;font-weight:750;letter-spacing:-.01em}
+.sdk-ph p{margin:2px 0 0;font-size:12.5px;color:var(--ink-soft)}
+.sdk-ph .sp{flex:1}
+.sdk-ring{flex:0 0 74px;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;position:relative}
+.sdk-ring::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--surface)}
+.sdk-ring b{position:relative;z-index:1;font-size:16px;font-weight:800;line-height:1;text-align:center}
+.sdk-ring b small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-top:3px}
+.sdk-rc{display:grid;gap:8px}
+.sdk-rr{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--surface-2);border:1px solid transparent;transition:border-color .2s,transform .2s}
+.sdk-rr:hover{border-color:var(--border);transform:translateY(-1px)}
+.sdk-pos{grid-row:span 2;align-self:stretch;display:grid;place-items:center;align-content:center;border-radius:12px;font-weight:800;font-size:18px;line-height:1;color:#fff;padding:6px 0}
+.sdk-pos small{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.9;margin-top:3px}
+.sdk-pos.p1{background:linear-gradient(135deg,#f5b73b,#e8792b)}
+.sdk-pos.p2{background:linear-gradient(135deg,#21b66b,#0f8f4b)}
+.sdk-pos.p3{background:linear-gradient(135deg,#7c8cff,#5a63e6)}
+.sdk-pos.p4{background:linear-gradient(135deg,#9aa3b5,#737d91)}
+.sdk-pos.p0{background:var(--surface-3);color:var(--ink-soft)}
+.sdk-kw{min-width:0;font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdk-kw small{display:block;font-weight:500;font-size:12px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis}
+.sdk-mv{font-size:12.5px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.sdk-mv.up{color:#0f8f4b;background:rgba(21,168,90,.12)}
+.sdk-mv.dn{color:#c2412d;background:rgba(220,70,50,.1)}
+.sdk-mv.eq{color:var(--ink-soft);background:var(--surface-3)}
+.sdk-mv.nw{color:#5a63e6;background:rgba(90,99,230,.12)}
+.sdk-ld{grid-column:2/4;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-soft)}
+.sdk-ld span{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-weight:600;color:var(--ink-2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdk-ld i{flex:0 0 18px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;color:#fff}
+.sdk-ld .you{background:var(--accent-soft);border-color:transparent;color:var(--accent-ink)}
+.sdk-ghost-row{height:58px;border-radius:16px;background:linear-gradient(90deg,var(--surface-2),var(--surface-3),var(--surface-2));opacity:.7}
+.sdk-ghost-row:nth-child(2){opacity:.5}.sdk-ghost-row:nth-child(3){opacity:.3}
+.sdk-wait{position:relative;display:grid;gap:8px}
+.sdk-wait p{position:absolute;inset:0;margin:0;display:grid;place-items:center;text-align:center;padding:0 18px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.sdk-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sdk-tot div{border-radius:14px;padding:10px 12px;background:var(--surface-2)}
+.sdk-tot b{display:block;font-size:20px;font-weight:800;line-height:1.1}
+.sdk-tot span{font-size:11.5px;color:var(--ink-soft);display:flex;align-items:center;gap:5px}
+.sdk-tot span i,.sdk-lg i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.sdk-ch{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;align-items:end;height:150px;padding-top:6px;border-bottom:1px dashed var(--border)}
+.sdk-cb{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.sdk-cb .snt{position:absolute;left:10%;right:10%;bottom:0;border-radius:8px 8px 3px 3px;background:var(--surface-3)}
+.sdk-cb .stk{position:relative;width:62%;display:flex;flex-direction:column-reverse;border-radius:7px 7px 3px 3px;overflow:hidden;animation:sdk-grow .7s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom}
+.sdk-cb .stk i{display:block;width:100%}
+.sdk-cb em{position:absolute;left:0;right:0;text-align:center;font-style:normal;font-size:11px;font-weight:800;color:var(--ink-2)}
+@keyframes sdk-grow{from{transform:scaleY(0)}}
+@media (prefers-reduced-motion:reduce){.sdk-cb .stk{animation:none}}
+.sdk-cl8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;font-size:10.5px;color:var(--ink-faint);text-align:center;margin-top:-8px}
+.sdk-lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-soft)}
+.sdk-lg span{display:inline-flex;align-items:center;gap:6px}
+.c-art{background:#d6457a}.c-lnk{background:#5a63e6}.c-met{background:#e8a23b}.c-snt{background:var(--surface-3);border:1px solid var(--border)}
+@media (max-width:600px){.sdk-pn{padding:16px}.sdk-rr{grid-template-columns:54px minmax(0,1fr) auto;padding:9px 10px}.sdk-ring{flex-basis:62px;width:62px;height:62px}.sdk-ch{height:120px;gap:5px}.sdk-cl8{gap:5px}.sdk-tot b{font-size:17px}}
+.sdk-cl{position:relative;display:grid;align-content:center;gap:10px;border-radius:20px;padding:22px;background:rgba(255,255,255,.62);border:1px solid rgba(var(--m1),.25);box-shadow:0 18px 40px -28px rgba(var(--m1),.7)}
+:root[data-theme="midnight"] .sdk-cl{background:rgba(20,26,43,.55)}
+.sdk-cl .clh{display:flex;align-items:center;gap:12px}
+.sdk-cl .ic{flex:0 0 48px;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#d97757,#b85cf0);box-shadow:0 10px 24px -10px rgba(185,92,240,.8)}
+.sdk-cl .ic svg{width:24px;height:24px;fill:currentColor}
+.sdk-cl strong{display:block;font-size:16.5px;line-height:1.25}
+.sdk-cl small{display:block;color:var(--ink-soft);font-size:13px;line-height:1.45}
+.sdk-cl .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--green)}
+.sdk-cl .live i{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(21,168,90,.6);animation:sdkPulse 2s ease-out 3}
+@keyframes sdkPulse{to{box-shadow:0 0 0 10px rgba(21,168,90,0)}}
+@media (prefers-reduced-motion:reduce){.sdk-cl .live i{animation:none}}
+.sdk-cl .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sdk-key{display:flex;align-items:center;gap:8px;border-radius:14px;padding:8px 8px 8px 12px;background:var(--surface);border:1px dashed var(--accent)}
+.sdk-key code{flex:1;min-width:0;font:600 12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;color:var(--ink)}
+.sdk-ks{margin:0;padding:0;list-style:none;display:grid;gap:7px;counter-reset:s}
+.sdk-ks li{position:relative;padding-left:30px;font-size:13px;line-height:1.45;color:var(--ink-2);counter-increment:s}
+.sdk-ks li::before{content:counter(s);position:absolute;left:0;top:0;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,rgb(var(--m1)),rgb(var(--m2)))}
+.sdk-ks b{color:var(--ink)}
+.sdk-small{min-height:36px;padding:0 14px;font-size:13px}
+.sdk-mini{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:10px 12px;border:1.5px dashed rgba(var(--m1),.4);font-size:13px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:border-color .2s,background .2s}
+.sdk-mini:hover,.sdk-mini.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.sdk-mini input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sdk-mini.busy{pointer-events:none;opacity:.7}
+@media (max-width:860px){.sdk-hero{grid-template-columns:minmax(0,1fr);padding:20px}.sdk-hero h2{font-size:25px}.sdk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* whole-screen drop veil */
 .sdk-veil{position:fixed;inset:0;z-index:2100;display:none;place-items:center;background:rgba(var(--m1),.16);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:none}
@@ -277,14 +348,98 @@
       + '<div><h2>Your SEO desk</h2>'
       + '<p class="lead">Every Monday your researcher studies Google for your shop and suggests articles, links and better titles. You decide: nothing goes live until you tap yes.</p>'
       + '<div class="sdk-stats">' + stat(c.pending, 'waiting for you') + stat(done.article, 'articles published') + stat(done.link, 'links placed') + stat(done.meta, 'titles improved') + '</div></div>'
-      + '<label class="sdk-drop' + (st.importing ? ' busy' : '') + '" data-sdk-drop>'
-      + '<span class="ic">' + svg('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>') + '</span>'
-      + '<strong>' + (st.importing ? 'Adding the ideas…' : 'Drop this week’s file here') + '</strong>'
-      + '<small>The file your researcher sends you every Monday. ' + last + '.</small>'
-      + '<span class="pick">or choose the file</span>'
-      + '<input type="file" accept=".json,application/json" data-sdk-file aria-label="Choose the researcher’s file">'
-      + '</label></section>';
+      + '<div class="sdk-side">' + claudeHtml(d.claude || {}) + fileHtml(d, last) + '</div></section>';
   }
+
+  var SPARK = svg('<path d="M12 2l2.1 6.2L20 10l-5.9 1.8L12 18l-2.1-6.2L4 10l5.9-1.8z"/><path d="M19 15l.9 2.4 2.1.6-2.1.7L19 21l-.9-2.3-2.1-.7 2.1-.6z"/>');
+
+  /* "Connect Claude": the one key, shown once, then only "connected / last visit". */
+  function claudeHtml(c) {
+    if (st.key) {
+      return '<div class="sdk-cl" data-sdk-claude><div class="clh"><span class="ic">' + SPARK + '</span><div><strong>Your key is ready</strong><small>It is shown only now. Copy it and save it in Claude, then tap Done.</small></div></div>'
+        + '<div class="sdk-key"><code data-sdk-keytext>Bearer ' + esc(st.key) + '</code><button type="button" class="sdk-go sdk-small" data-sdk-copy>' + (st.copied ? 'Copied ✓' : 'Copy') + '</button></div>'
+        + '<ol class="sdk-ks"><li>In the Claude app, open any Claude Code chat for your shop. At the top, tap the environment name <b>kbbstore</b>, then <b>Edit</b>.</li>'
+        + '<li>Under <b>Network secrets</b>, add one: host <b>kbeautybliss.com</b>, header <b>Authorization</b>, value: paste what you copied.</li>'
+        + '<li>Save. From Monday the ideas arrive here by themselves.</li></ol>'
+        + '<div class="row"><button type="button" class="sdk-soft sdk-small" data-sdk-keydone>Done, I saved it</button></div></div>';
+    }
+    if (c.connected) {
+      var seen = c.last_seen ? 'Last visit ' + esc(day(new Date(c.last_seen * 1000).toISOString())) : 'Waiting for its first visit, Monday morning';
+      return '<div class="sdk-cl" data-sdk-claude><div class="clh"><span class="ic">' + SPARK + '</span><div><span class="live"><i></i>Claude is connected</span><strong>Ideas arrive here by themselves</strong><small>' + seen + '. It can only add ideas to your list; nothing goes live without you.</small></div></div>'
+        + '<div class="row"><button type="button" class="sdk-ghost sdk-small" data-sdk-keynew>New key</button><button type="button" class="sdk-ghost sdk-small" data-sdk-keyoff>Turn off</button></div></div>';
+    }
+    return '<div class="sdk-cl" data-sdk-claude><div class="clh"><span class="ic">' + SPARK + '</span><div><strong>Let Claude bring the ideas</strong><small>Connect once and every Monday’s suggestions land on this desk by themselves. No files, no uploads.</small></div></div>'
+      + '<div class="row"><button type="button" class="sdk-go" data-sdk-keynew>' + SPARK.replace('<svg', '<svg style="fill:currentColor;stroke:none"') + 'Connect Claude</button></div></div>';
+  }
+
+  function fileHtml(d, last) {
+    return '<label class="sdk-mini' + (st.importing ? ' busy' : '') + '" data-sdk-drop>'
+      + svg('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>').replace('<svg', '<svg width="18" height="18" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"')
+      + '<span>' + (st.importing ? 'Adding the ideas…' : 'Have a file instead? Drop it here') + '</span>'
+      + '<input type="file" accept=".json,application/json" data-sdk-file aria-label="Choose the researcher’s file" title="' + last + '">'
+      + '</label>';
+  }
+
+  /* ───────────── the dashboard ───────────── */
+
+  var PAL = ['#d6457a', '#5a63e6', '#0f8f4b', '#e8792b', '#8b5cf6', '#0e98b0', '#c2412d', '#4d7c0f'];
+  function hue(t) { var h = 0; t = String(t); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
+
+  function posHtml(n) {
+    if (!n) return '<span class="sdk-pos p0">—<small>not yet</small></span>';
+    var c = n <= 3 ? 'p1' : (n <= 10 ? 'p2' : (n <= 20 ? 'p3' : 'p4'));
+    var l = n <= 3 ? 'top 3' : (n <= 10 ? 'page 1' : (n <= 20 ? 'page 2' : 'page ' + Math.ceil(n / 10)));
+    return '<span class="sdk-pos ' + c + '">' + n + '<small>' + l + '</small></span>';
+  }
+  function moveHtml(now, was) {
+    if (was === 'new') return '<span class="sdk-mv nw">New</span>';
+    if (!now && !was) return '<span class="sdk-mv eq">—</span>';
+    if (now && !was) return '<span class="sdk-mv up">▲ In</span>';
+    if (!now && was) return '<span class="sdk-mv dn">▼ Out</span>';
+    var d = was - now;
+    return d > 0 ? '<span class="sdk-mv up">▲ ' + d + '</span>' : (d < 0 ? '<span class="sdk-mv dn">▼ ' + (-d) + '</span>' : '<span class="sdk-mv eq">—</span>');
+  }
+
+  function raceHtml(dash) {
+    var race = dash.race || [];
+    var head = function (sub, ring) {
+      return '<div class="sdk-ph"><span class="ic" style="background:linear-gradient(135deg,#f5b73b,#e8792b)">' + svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>') + '</span>'
+        + '<div><h3>Race for Google</h3><p>' + sub + '</p></div><span class="sp"></span>' + (ring || '') + '</div>';
+    };
+    if (!race.length) {
+      return '<section class="sdk-pn">' + head('The searches you want to win, and who is ahead of you')
+        + '<div class="sdk-wait"><div class="sdk-ghost-row"></div><div class="sdk-ghost-row"></div><div class="sdk-ghost-row"></div><p>Claude fills this in with its Monday round: each search, your position and the shops ahead of you.</p></div></section>';
+    }
+    var p1 = race.filter(function (r) { return r.position && r.position <= 10; }).length, pct = Math.round(p1 / race.length * 100);
+    var ring = '<div class="sdk-ring" style="background:conic-gradient(#0f8f4b ' + (pct * 3.6) + 'deg,#e4e8f0 0)" title="' + p1 + ' of ' + race.length + ' searches on page one"><b>' + p1 + '/' + race.length + '<small>page one</small></b></div>';
+    var seen = race[0] && race[0].checked ? day(race[0].checked) : day(dash.race_at);
+    var rows = race.slice().sort(function (a, b) { return (a.position || 999) - (b.position || 999); }).map(function (r) {
+      var leaders = (r.leaders || []).map(function (d) { return '<span title="' + esc(d) + '"><i style="background:' + hue(d) + '">' + esc(d.charAt(0).toUpperCase()) + '</i>' + esc(d) + '</span>'; }).join('');
+      return '<div class="sdk-rr">' + posHtml(r.position)
+        + '<div class="sdk-kw">' + esc(r.keyword) + '<small>' + (r.url ? esc(short(r.url)) : 'no page of ours yet') + '</small></div>' + moveHtml(r.position, r.was)
+        + (leaders ? '<div class="sdk-ld">' + (r.position && r.position <= 1 ? '<span class="you">You lead</span> then ' : 'Ahead of you:') + leaders + '</div>' : '') + '</div>';
+    }).join('');
+    return '<section class="sdk-pn">' + head('As Claude saw Google' + (seen ? ' on ' + esc(seen) : '') + '. Best positions first.', ring) + '<div class="sdk-rc">' + rows + '</div></section>';
+  }
+
+  function progressHtml(dash) {
+    var w = dash.weeks || [], max = 1, tot = {article: 0, link: 0, meta: 0};
+    w.forEach(function (x) { max = Math.max(max, x.sent, x.article + x.link + x.meta); tot.article += x.article; tot.link += x.link; tot.meta += x.meta; });
+    var bars = w.map(function (x, i) {
+      var live = x.article + x.link + x.meta, h = function (n) { return (n / max * 100).toFixed(1) + '%'; };
+      return '<div class="sdk-cb" title="Week of ' + esc(day(x.week)) + ': ' + x.sent + ' ideas sent, ' + live + ' live">'
+        + '<span class="snt" style="height:' + h(x.sent) + '"></span>'
+        + (live ? '<span class="stk" style="height:' + h(live) + ';animation-delay:' + (i * 60) + 'ms"><i class="c-art" style="flex:' + x.article + '"></i><i class="c-lnk" style="flex:' + x.link + '"></i><i class="c-met" style="flex:' + x.meta + '"></i></span><em style="bottom:calc(' + h(live) + ' + 4px)">' + live + '</em>' : '')
+        + '</div>';
+    }).join('');
+    return '<section class="sdk-pn"><div class="sdk-ph"><span class="ic" style="background:linear-gradient(135deg,#7c8cff,#d6457a)">' + svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') + '</span>'
+      + '<div><h3>Your progress</h3><p>What went live on your shop, the last 8 weeks</p></div></div>'
+      + '<div class="sdk-tot"><div><b>' + tot.article + '</b><span><i class="c-art"></i>articles</span></div><div><b>' + tot.link + '</b><span><i class="c-lnk"></i>links</span></div><div><b>' + tot.meta + '</b><span><i class="c-met"></i>titles</span></div></div>'
+      + '<div class="sdk-ch">' + bars + '</div><div class="sdk-cl8">' + w.map(function (x) { return '<span>' + esc(day(x.week)) + '</span>'; }).join('') + '</div>'
+      + '<div class="sdk-lg"><span><i class="c-snt"></i>ideas Claude sent</span><span><i class="c-art"></i>article</span><span><i class="c-lnk"></i>link</span><span><i class="c-met"></i>title</span></div></section>';
+  }
+
+  function dashHtml(dash) { return '<div class="sdk-dash">' + raceHtml(dash) + progressHtml(dash) + '</div>'; }
 
   function noteHtml() {
     var n = st.note; if (!n) return '';
@@ -411,7 +566,7 @@
     var el = frame(); if (!el) return;
     if (!st.data) { el.innerHTML = st.err ? '<div class="sdk-empty"><h3>Couldn’t open the desk</h3><p>' + esc(st.err) + '</p></div>' : '<div class="sdk-empty"><p>Opening your desk…</p></div>'; return; }
     var list = (st.data.proposals || []).filter(function (p) { return st.kind === 'all' || p.type === st.kind; });
-    el.innerHTML = heroHtml(st.data) + noteHtml() + barHtml(st.data)
+    el.innerHTML = heroHtml(st.data) + noteHtml() + dashHtml(st.data.dashboard || {}) + barHtml(st.data)
       + (st.err ? '<div class="sdk-note"><div class="h"><span class="dot warn"></span>' + esc(st.err) + '</div></div>' : '')
       + '<div class="sdk-list">' + (list.length ? list.map(cardHtml).join('') : emptyHtml()) + '</div>';
   }
@@ -492,6 +647,26 @@
     if ((b = t.closest('[data-sdk-tab]'))) { st.tab = b.getAttribute('data-sdk-tab'); st.data = null; st.no = 0; draw(); await load(); return; }
     if ((b = t.closest('[data-sdk-kind]'))) { st.kind = b.getAttribute('data-sdk-kind'); draw(); return; }
     if (t.closest('[data-sdk-closenote]')) { st.note = null; draw(); return; }
+    if ((b = t.closest('[data-sdk-keynew]'))) {
+      if (st.data && st.data.claude && st.data.claude.connected && !confirm('Make a new key? The one saved in Claude stops working until you replace it.')) return;
+      b.disabled = true;
+      try { st.key = (await api('POST', '/key')).key; st.copied = false; } catch (x) { say(x.message); }
+      await load(); return;
+    }
+    if (t.closest('[data-sdk-keyoff]')) {
+      if (!confirm('Turn off Claude? It will not be able to send ideas until you connect again.')) return;
+      try { await api('DELETE', '/key'); say('Claude is turned off.'); } catch (x) { say(x.message); }
+      await load(); return;
+    }
+    if (t.closest('[data-sdk-copy]')) {
+      var kt = document.querySelector('[data-sdk-keytext]'), val = kt ? kt.textContent : '';
+      try { await navigator.clipboard.writeText(val); st.copied = true; } catch (x) {
+        var rg = document.createRange(); if (kt) { rg.selectNodeContents(kt); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); } say('Press Ctrl+C (or Cmd+C) to copy.');
+      }
+      if (st.copied) draw();
+      return;
+    }
+    if (t.closest('[data-sdk-keydone]')) { st.key = ''; st.copied = false; draw(); return; }
     if ((b = t.closest('[data-sdk-sheet]'))) { var sp = find(+b.getAttribute('data-sdk-sheet')); if (sp) openSheet(sp); return; }
     if ((b = t.closest('[data-sdk-no]'))) {
       closeSheet(); st.no = +b.getAttribute('data-sdk-no'); draw();

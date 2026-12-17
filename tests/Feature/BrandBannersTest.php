@@ -282,6 +282,42 @@ it('lets the owner set the phone height, 60% unless changed, 40 to 90', function
     expect(app(BrandBanners::class)->mobileHeight())->toBe(60);
 });
 
+it('starts each visit on a random banner, then follows the owner\'s order, and he can switch it off', function () {
+    /*
+     * The owner: "the banners should load random upon each refresh / page visits. i want give different
+     * experience to the visitors." ON by default because he asked. MUTATION: drop the rotation in
+     * BrandBanners::forHome() and every visit opens on "Mist 1", so the first set below has one member.
+     */
+    bbbSeed(5);
+    $svc = app(BrandBanners::class);
+    $svc->setOn(true);
+    expect($svc->randomStart())->toBeTrue();
+
+    $firsts = [];
+    foreach (range(1, 40) as $_) {
+        $slides = $svc->forHome()[1];
+        $titles = array_map(fn ($c) => (int) substr((string) $c['title'], 5), $slides);
+        // Always all five, in the owner's circular order from wherever it starts.
+        $at = $titles[0];
+        expect($titles)->toBe(array_map(fn ($k) => (($at - 1 + $k) % 5) + 1, range(0, 4)));
+        $firsts[$at] = true;
+    }
+    expect(count($firsts))->toBeGreaterThan(2);
+
+    // The picture shown first is the one fetched at high priority, on every visit.
+    $html = (string) test()->get('/')->getContent();
+    expect(substr_count($html, 'fetchpriority="high"'))->toBeGreaterThanOrEqual(1);
+
+    bbbOwner('editor');
+    test()->getJson('/admin-api/banners/brand')->assertJsonPath('random', true);
+    test()->postJson('/admin-api/banners/brand/switch', ['random' => 'x'])->assertStatus(422);
+    test()->postJson('/admin-api/banners/brand/switch', ['random' => false])->assertOk()->assertJsonPath('random', false);
+
+    foreach (range(1, 10) as $_) {
+        expect((string) $svc->forHome()[1][0]['title'])->toBe('Mist 1');
+    }
+});
+
 it('reorders by drag and drop and by a typed position, all through one saved order', function () {
     // The owner, 17 Dec: "allow me to drag n drop the positions, and also input
     // position number too". Behaviour measured in Chromium; this pins the wiring.

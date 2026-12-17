@@ -12,10 +12,10 @@ use Illuminate\Support\Facades\Hash;
 /**
  * Store -> SEO Desk (17 December 2026).
  *
- * The researcher (the owner's Claude, weekly) reads only the public shop and
- * hands him a file; he drops it on the desk. No key, no secret, no door for a
- * machine ("i don't want to depend on any third party stuff or secrets").
- * NOTHING in the file changes the shop: every article, internal link and Google
+ * The researcher (the owner's Claude, weekly) reads only the public shop. Its
+ * round reaches the desk by itself with the one key the owner makes on the
+ * desk ("the claude should take care of such thing"), or as a file he drops.
+ * NOTHING in a round changes the shop: every article, internal link and Google
  * title waits on the owner's tap.
  */
 function sdOwner(string $role = 'owner'): AdminUser
@@ -75,13 +75,76 @@ it('is wired up exactly once: the admin routes, the screen and the sidebar row',
         ->and(substr_count(file_get_contents(app_path('Support/AdminNav.php')), "'id' => 'seodesk'"))->toBe(1);
 });
 
-it('has no door a machine can use: no key, no feed, nothing outside the admin login', function () {
-    // The owner asked for no keys and no secrets. A public machine route would need one,
-    // so none exists: everything goes through the owner's own admin session.
-    $uris = collect(app('router')->getRoutes()->getRoutes())->map(fn ($r) => $r->uri())->filter(fn ($u) => str_contains($u, 'seo-desk'));
-    expect($uris->every(fn ($u) => str_starts_with($u, 'admin-api/')))->toBeTrue()
-        ->and(test()->getJson('/seo-desk/v1/feed/overview')->status())->toBe(404)
-        ->and(test()->postJson('/admin-api/seo-desk/import', ['text' => '[]'])->status())->toBe(401);
+it('opens exactly two doors outside the admin login, and both are shut without the owner\'s key', function () {
+    // Claude's door: send a round, read the owner's decisions. Nothing else outside admin-api,
+    // and with no key made (or a guessed one) both answer 401 and say nothing more.
+    $uris = collect(app('router')->getRoutes()->getRoutes())->map(fn ($r) => $r->uri())
+        ->filter(fn ($u) => str_contains($u, 'seo-desk') && ! str_starts_with($u, 'admin-api/'))->sort()->values()->all();
+    expect($uris)->toBe(['seo-desk/v1/notes', 'seo-desk/v1/round'])
+        ->and(substr_count(file_get_contents(base_path('routes/web.php')), "require __DIR__.'/seo-desk-api.php';"))->toBe(1);
+
+    test()->postJson('/seo-desk/v1/round', ['proposals' => [sdArticle()]])->assertStatus(401)->assertExactJson(['error' => 'Not authorised.']);
+    test()->getJson('/seo-desk/v1/notes')->assertStatus(401);
+    test()->withToken('kbbseo_'.str_repeat('a', 48))->getJson('/seo-desk/v1/notes')->assertStatus(401);
+    test()->getJson('/seo-desk/v1/feed/overview')->assertNotFound();
+    expect(DB::table('seo_proposals')->count())->toBe(0);
+});
+
+it('lets Claude put a round on the desk with the owner\'s key, which only waits for him', function () {
+    sdOwner();
+    $live = sdProduct();
+    $key = test()->postJson('/admin-api/seo-desk/key')->assertOk()->assertHeader('Cache-Control')->json('key');
+
+    // Only its sha256 is kept: the key itself is shown once and stored nowhere.
+    expect($key)->toStartWith('kbbseo_')
+        ->and(DB::table('settings')->where('key', SeoDesk::KEY_HASH)->value('value'))->not->toContain($key);
+    test()->getJson('/admin-api/seo-desk')->assertJsonPath('claude.connected', true)->assertJsonPath('claude.last_seen', null);
+
+    auth('admin')->logout();
+    test()->withToken($key)->postJson('/seo-desk/v1/round', ['round' => '2026-W52', 'proposals' => [sdArticle(['products' => [url($live->url())]])]])
+        ->assertOk()->assertJsonCount(1, 'saved')->assertJsonPath('round', '2026-W52');
+
+    expect(DB::table('seo_proposals')->value('status'))->toBe('pending')
+        ->and(Post::query()->count())->toBe(0);
+
+    // The same idea again is refused: it is already waiting. And a round sent twice (a retry after a
+    // dropped connection) does not hand the owner its report twice -- it did, before this check.
+    test()->withToken($key)->postJson('/seo-desk/v1/round', ['proposals' => [sdArticle()]])->assertStatus(422);
+    $report = ['type' => 'report', 'title' => 'Where we stand, week 52', 'html' => '<p>Two wins this week.</p>'];
+    test()->withToken($key)->postJson('/seo-desk/v1/round', ['proposals' => [$report]])->assertOk()->assertJsonCount(1, 'saved');
+    test()->withToken($key)->postJson('/seo-desk/v1/round', ['proposals' => [$report]])->assertStatus(422)
+        ->assertJsonPath('refused.0.error', 'This report is already on the desk.');
+
+    sdOwner();
+    test()->getJson('/admin-api/seo-desk')->assertJsonPath('claude.connected', true)
+        ->assertJsonPath('counts.pending', 2);
+    expect(test()->getJson('/admin-api/seo-desk')->json('claude.last_seen'))->toBeInt();
+});
+
+it('shows Claude the owner\'s decisions and reasons, and nothing else', function () {
+    sdDrop([sdArticle()])->assertOk();
+    test()->postJson('/admin-api/seo-desk/'.DB::table('seo_proposals')->value('id').'/reject', ['note' => 'Too salesy'])->assertOk();
+    $key = test()->postJson('/admin-api/seo-desk/key')->json('key');
+    auth('admin')->logout();
+
+    $notes = test()->withToken($key)->getJson('/seo-desk/v1/notes')->assertOk()->json();
+    expect($notes['waiting'])->toBe(0)
+        ->and($notes['room'])->toBe(SeoDesk::MAX_PENDING)
+        ->and(array_keys($notes['decisions'][0]))->toBe(['type', 'status', 'title', 'keyword', 'url', 'owner_note', 'round', 'sent', 'decided'])
+        ->and($notes['decisions'][0]['status'])->toBe('rejected')
+        ->and($notes['decisions'][0]['owner_note'])->toBe('Too salesy');
+});
+
+it('kills the old key on "New key" and every key on "Turn off"', function () {
+    sdOwner();
+    $old = test()->postJson('/admin-api/seo-desk/key')->json('key');
+    $new = test()->postJson('/admin-api/seo-desk/key')->json('key');
+    test()->withToken($old)->getJson('/seo-desk/v1/notes')->assertStatus(401);
+    test()->withToken($new)->getJson('/seo-desk/v1/notes')->assertOk();
+
+    test()->deleteJson('/admin-api/seo-desk/key')->assertOk();
+    test()->withToken($new)->getJson('/seo-desk/v1/notes')->assertStatus(401);
+    test()->getJson('/admin-api/seo-desk')->assertJsonPath('claude.connected', false);
 });
 
 it('queues a dropped article, keeps only live products named by address or id, and changes nothing on the shop', function () {
@@ -235,6 +298,56 @@ it('shows each article\'s products with a picture, in one query however many car
         ->and($body['proposals'][0]['payload']['products'][0])->toHaveKeys(['name', 'url', 'thumb', 'live']);
 });
 
+it('shows the race for Google with its movement, from what Claude saw, with every field cleaned', function () {
+    // The owner: "the main goal is to get ranking asap in google, and ahead of the competitors".
+    $row = fn (string $kw, mixed $pos, array $extra = []) => $extra + ['keyword' => $kw, 'url' => '/collections/sunscreen/', 'position' => $pos, 'leaders' => ['kbeautyarabia.com'], 'checked' => '2026-12-14'];
+    sdDrop([['type' => 'report', 'title' => 'Week 51', 'html' => '<p>a</p>', 'rankings' => [$row('sunscreen uae', 14), $row('pdrn serum', 9), $row('toner dubai', null)]]], '2026-W51')->assertOk();
+    sdDrop([['type' => 'report', 'title' => 'Week 52', 'html' => '<p>b</p>', 'rankings' => [
+        $row('Sunscreen UAE', 8),
+        $row('pdrn serum', 12),
+        $row('toner dubai', 30),
+        $row('cica cream', 3),
+        // Junk a careless round could carry: an outside page, a made-up position, script and dupes in leaders.
+        $row('bad row', 500, ['url' => 'javascript:alert(1)', 'leaders' => ['https://www.Noon.com/ae/x', 'noon.com', '<b>x</b>', 'a', '1.com', '2.com', '3.com', '4.com'], 'checked' => 'soon']),
+        ['keyword' => ''],
+    ]]], '2026-W52')->assertOk();
+
+    $race = collect(test()->getJson('/admin-api/seo-desk')->assertOk()->json('dashboard.race'))->keyBy('keyword');
+
+    expect($race)->toHaveCount(5)
+        ->and($race['Sunscreen UAE']['position'])->toBe(8)->and($race['Sunscreen UAE']['was'])->toBe(14)
+        ->and($race['pdrn serum']['was'])->toBe(9)
+        ->and($race['toner dubai']['was'])->toBeNull()
+        ->and($race['cica cream']['was'])->toBe('new')
+        ->and($race['bad row']['url'])->toBe('')
+        ->and($race['bad row']['position'])->toBeNull()
+        ->and($race['bad row']['leaders'])->toBe(['noon.com', '1.com', '2.com', '3.com', '4.com'])
+        ->and($race['bad row']['checked'])->toBe('');
+});
+
+it('counts eight weeks of progress in the same queries for 3 ideas as for 40', function () {
+    $dash = function (int $n) {
+        DB::table('seo_proposals')->delete();
+        sdDrop(array_map(fn ($i) => sdArticle(['slug' => 'wk-'.$n.'-'.$i, 'title' => 'Week article '.$n.' '.$i]), range(1, $n)))->assertOk();
+        DB::table('seo_proposals')->update(['status' => 'applied', 'decided_at' => now()]);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $weeks = test()->getJson('/admin-api/seo-desk?status=applied')->assertOk()->json('dashboard.weeks');
+        $q = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return [$q, $weeks];
+    };
+
+    [$few, $w3] = $dash(3);
+    [$many, $w40] = $dash(30);
+    expect($many)->toBe($few)
+        ->and($w3)->toHaveCount(8)
+        ->and(end($w3)['article'])->toBe(3)->and(end($w3)['sent'])->toBe(3)
+        ->and(end($w40)['article'])->toBe(30)
+        ->and(end($w40)['week'])->toBe(now()->startOfWeek()->format('Y-m-d'));
+});
+
 it('lets only the owner use the desk; guests and staff are refused', function () {
     sdDrop([sdArticle()])->assertOk();
     $id = DB::table('seo_proposals')->value('id');
@@ -246,7 +359,10 @@ it('lets only the owner use the desk; guests and staff are refused', function ()
         test()->getJson('/admin-api/seo-desk')->assertForbidden();
         test()->postJson('/admin-api/seo-desk/'.$id.'/approve')->assertForbidden();
         test()->postJson('/admin-api/seo-desk/import', ['text' => '[]'])->assertForbidden();
+        test()->postJson('/admin-api/seo-desk/key')->assertForbidden();
+        test()->deleteJson('/admin-api/seo-desk/key')->assertForbidden();
     }
+    expect(DB::table('settings')->where('key', SeoDesk::KEY_HASH)->value('value'))->toBeNull();
 
     sdOwner();
     test()->getJson('/admin-api/seo-desk')->assertOk()->assertJsonPath('counts.pending', 1);

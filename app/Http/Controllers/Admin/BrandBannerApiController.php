@@ -26,6 +26,7 @@ class BrandBannerApiController extends Controller
         return response()->json([
             'on' => $this->banners->on(),
             'mobile_height' => $this->banners->mobileHeight(),
+            'random' => $this->banners->randomStart(),
             'banners' => $this->banners->adminList(),
             'pictures' => $this->pictures(),
         ]);
@@ -37,7 +38,12 @@ class BrandBannerApiController extends Controller
         $data = $request->validate([
             'on' => ['sometimes', 'boolean'],
             'mobile_height' => ['sometimes', 'integer', 'min:40', 'max:90'],
+            'random' => ['sometimes', 'boolean'],
         ]);
+
+        if (array_key_exists('random', $data)) {
+            $this->banners->setRandomStart((bool) $data['random']);
+        }
 
         if (array_key_exists('on', $data)) {
             $this->banners->setOn((bool) $data['on']);
@@ -47,7 +53,7 @@ class BrandBannerApiController extends Controller
             $this->banners->setMobileHeight((int) $data['mobile_height']);
         }
 
-        return response()->json(['ok' => true, 'on' => $this->banners->on(), 'mobile_height' => $this->banners->mobileHeight()]);
+        return response()->json(['ok' => true, 'on' => $this->banners->on(), 'mobile_height' => $this->banners->mobileHeight(), 'random' => $this->banners->randomStart()]);
     }
 
     public function create(Request $request): JsonResponse

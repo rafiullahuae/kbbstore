@@ -1242,6 +1242,7 @@ final class EnglishRenderWalk
             // notifications, the VAPID key and four strings. SiteAppPushTest pins it.
             'api/site-app/push' => $json,
             ...(Route::has('marketing.unsubscribe') ? [
+                'seo-desk/v1/notes' => ['render' => false, 'why' => 'JSON for Claude behind the owner\'s SEO Desk key (2.60.719): no page, 401 to a shopper; SeoDeskTest pins it'],
                 'email/u/{token}' => ['render' => false, 'why' => 'added after BASE_COMMIT (Lane MK): the campaign unsubscribe page; MarketingEmailsPublicTest pins it'],
                 'email/c/{token}/{n}' => ['render' => false, 'why' => 'a redirect (Lane MK): to that campaign\'s own link n, or the home page'],
                 'email/art/{name}.jpg' => ['render' => false, 'why' => 'a JPEG that ships with the shop (Lane MK), no interface strings'],

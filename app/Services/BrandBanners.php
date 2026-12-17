@@ -87,6 +87,24 @@ class BrandBanners
     }
 
     /**
+     * Start on a random banner (the owner, 17 Dec: "the banners should load random upon each refresh /
+     * page visits. i want give different experience to the visitors"). ON unless he switches it off:
+     * an unset value reads as on, because he asked for it. Each visit starts on a different product,
+     * then carries on in HIS order, so the drag-and-drop list still means something.
+     */
+    public const RANDOM = 'brand_banners_random';
+
+    public function randomStart(): bool
+    {
+        return ! in_array((string) $this->settings->get(self::RANDOM, '1'), ['0', 'false', 'off'], true);
+    }
+
+    public function setRandomStart(bool $on): void
+    {
+        $this->settings->set(self::RANDOM, $on ? '1' : '0');
+    }
+
+    /**
      * The homepage's banner, or null to leave the default banner in place.
      *
      * Null when the switch is off (no query) or when no switched-on banner has
@@ -109,6 +127,14 @@ class BrandBanners
 
         $ar = Locale::current() === 'ar';
         $slides = [];
+
+        // A random first banner, the rest following in the owner's order. Rendered on the server, so the
+        // banner a visitor sees first is still the one picture fetched at high priority -- no script,
+        // no swap after paint, no layout shift.
+        if (count($rows) > 1 && $this->randomStart()) {
+            $at = random_int(0, count($rows) - 1);
+            $rows = array_merge(array_slice($rows, $at), array_slice($rows, 0, $at));
+        }
 
         foreach ($rows as $r) {
             $slides[] = $this->slide($r, $ar);

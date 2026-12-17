@@ -40,6 +40,20 @@ final class SeoDeskController extends Controller
             : response()->json(['ok' => false, 'message' => 'This proposal has already been decided.'], 422);
     }
 
+    /** "Connect Claude": a new key, shown once. Any older key stops working. */
+    public function newKey(): JsonResponse
+    {
+        return response()->json(['key' => $this->desk->newKey()])->header('Cache-Control', 'no-store');
+    }
+
+    /** "Turn off": Claude can no longer send anything. */
+    public function revokeKey(): JsonResponse
+    {
+        $this->desk->revokeKey();
+
+        return response()->json(['ok' => true]);
+    }
+
     /** The researcher's weekly file, dropped on the desk (its text, read in the browser). */
     public function import(Request $r): JsonResponse
     {

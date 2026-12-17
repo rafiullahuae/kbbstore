@@ -54,8 +54,9 @@ Route::withoutMiddleware(SeoFilesController::STATELESS)->group(function () {
     // Prices Updates: the owner's Mac runner for Noon and Amazon, HMAC-signed (Lane PRICES).
     require __DIR__.'/price-runner.php';
 
-    // Store -> SEO Desk: the research agent's feed and proposals, bearer key, nothing applied without the owner.
-    
+    // Store -> SEO Desk: Claude sends its weekly round with the owner's key; it only ever waits for him.
+    require __DIR__.'/seo-desk-api.php';
+
     /*
      * The fourth document of the same kind (Lane WAL): Apple's domain
      * association file, machine-read, no session and no per-visitor content.

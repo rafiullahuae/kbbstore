@@ -33,7 +33,7 @@
 @media (max-width:900px){.bbr-gr{grid-template-columns:minmax(0,1fr)}}
 .bbr ul{list-style:none;margin:0;padding:6px 0;max-height:640px;overflow:auto;border-inline-end:1px solid #f0eae7}
 .bbr li{display:flex;align-items:center;gap:8px;padding:6px 12px;min-height:56px;cursor:pointer}
-.bbr li.cur{background:#faf5f3}.bbr li .gr{flex:none;width:14px;color:#b5aaa6;font-size:15px;line-height:1;cursor:grab;user-select:none;text-align:center}.bbr li.drag{opacity:.45}.bbr-mh{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:14px;font-weight:600;color:#3b3432}.bbr-mh input{width:64px;font:inherit;font-size:14px;text-align:center;padding:6px 4px;border:1px solid #e1d9d6;border-radius:8px}.bbr-mh small{font-weight:400;color:#8b807c;font-size:12px}.bbr li.ov-b{box-shadow:inset 0 2px 0 #1f7a5b}.bbr li.ov-a{box-shadow:inset 0 -2px 0 #1f7a5b}.bbr li input.ps{width:48px;flex:none;font:inherit;font-size:14px;text-align:center;padding:6px 2px;border:1px solid #e1d9d6;border-radius:8px;color:#1d1a1a;background:#fff;-moz-appearance:textfield}.bbr li input.ps::-webkit-inner-spin-button,.bbr li input.ps::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.bbr li.cur{background:#faf5f3}.bbr li .gr{flex:none;width:14px;color:#b5aaa6;font-size:15px;line-height:1;cursor:grab;user-select:none;text-align:center}.bbr li.drag{opacity:.45}.bbr-mh{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:14px;font-weight:600;color:#3b3432}.bbr-mh input{width:64px;font:inherit;font-size:14px;text-align:center;padding:6px 4px;border:1px solid #e1d9d6;border-radius:8px}.bbr-mh small{font-weight:400;color:#8b807c;font-size:12px}.bbr-rnd{cursor:pointer}.bbr-mh.bbr-rnd input{width:18px;height:18px;padding:0;accent-color:#1f7a5b}.bbr li.ov-b{box-shadow:inset 0 2px 0 #1f7a5b}.bbr li.ov-a{box-shadow:inset 0 -2px 0 #1f7a5b}.bbr li input.ps{width:48px;flex:none;font:inherit;font-size:14px;text-align:center;padding:6px 2px;border:1px solid #e1d9d6;border-radius:8px;color:#1d1a1a;background:#fff;-moz-appearance:textfield}.bbr li input.ps::-webkit-inner-spin-button,.bbr li input.ps::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .bbr li img,.bbr li .ph{width:42px;height:42px;object-fit:contain;border-radius:9px;flex:none;background:var(--c,#f3eeec)}
 .bbr li .nm{flex:1;min-width:0;font-size:14px;line-height:1.3}
 .bbr li .nm small{display:block;color:#8b807c;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
@@ -190,7 +190,8 @@
       + '<div class="bbr-hd"><div><b>Brand banners</b><small>One banner per product. The ones switched on rotate in one live banner on the homepage, in this order.</small></div>'
       + '<label class="bbr-sw"><span class="bbr-tg"><input type="checkbox" data-switch ' + (on ? 'checked' : '') + '><i></i></span>Replace the homepage banner with brand banners'
       + '<span class="st' + (on ? ' on' : '') + '">' + (on ? 'Live: ' + n + ' showing' : 'Off: your usual banner shows') + '</span></label>'
-      + '<label class="bbr-mh">Height on phones <input type="number" data-mh min="40" max="90" step="1" inputmode="numeric" value="' + (+S.data.mobile_height || 60) + '"> % of the screen <small>(40 to 90; computers stay at 70%, upright tablets 60%)</small></label></div>'
+      + '<label class="bbr-mh">Height on phones <input type="number" data-mh min="40" max="90" step="1" inputmode="numeric" value="' + (+S.data.mobile_height || 60) + '"> % of the screen <small>(40 to 90; computers stay at 70%, upright tablets 60%)</small></label>'
+      + '<label class="bbr-mh bbr-rnd"><input type="checkbox" data-rnd ' + (S.data.random !== false ? 'checked' : '') + '> Start on a different banner at every visit <small>(then the rest follow in your order)</small></label></div>'
       + '<div class="bbr-bar"><button type="button" data-act="add">+ Add banner</button><button type="button" data-act="allon">All on</button><button type="button" data-act="alloff">All off</button>'
       + '<span>' + S.data.banners.length + ' banners · ' + n + ' switched on</span></div>'
       + (S.adding === 'new' ? '<div class="bbr-ed">' + searchView() + '</div>' : '')
@@ -271,6 +272,12 @@
       var v = Math.round(+t.value);
       if (!(v >= 40 && v <= 90)) { say('Phone height is a number from 40 to 90.'); paint(); return; }
       try { var r = await api('/switch', 'POST', {mobile_height: v}); S.data.mobile_height = r.mobile_height; say('Phone height saved: ' + r.mobile_height + '% of the screen.'); }
+      catch (err) { say(why(err)); }
+      if (live()) paint();
+    });
+    host.addEventListener('change', async function(e){
+      var t = e.target; if (!(t instanceof Element) || !t.matches('[data-rnd]')) return;
+      try { var r = await api('/switch', 'POST', {random: !!t.checked}); S.data.random = r.random; say(r.random ? 'Each visit now starts on a different banner.' : 'Every visit starts on your first banner.'); }
       catch (err) { say(why(err)); }
       if (live()) paint();
     });

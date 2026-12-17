@@ -182,6 +182,7 @@ function walkExpectations(array $seed): array
         'autopilot-api/v1/orders/daily' => ['status' => 401],
         'autopilot-api/v1/refunds'      => ['status' => 401],
         'autopilot-api/v1/products'     => ['status' => 401],
+        'seo-desk/v1/notes'             => ['status' => 401], // Claude's SEO Desk door: the owner's key or nothing
         /*
          * Apple's domain-association document (Lane WAL), both spellings Apple
          * publishes. 404 IS THE CORRECT ANSWER ON A SHOP THAT HAS NOT SET ONE
