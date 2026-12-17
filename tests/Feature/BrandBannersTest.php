@@ -297,3 +297,42 @@ it('reorders by drag and drop and by a typed position, all through one saved ord
     test()->postJson('/admin-api/banners/brand/order', ['ids' => [$ids[2], $ids[0], $ids[1]]])->assertOk();
     expect(BrandBanner::orderBy('position')->pluck('id')->all())->toBe([$ids[2], $ids[0], $ids[1]]);
 });
+
+it('shows the VT hair serum with its whole white brush, not cropped under the cap', function () {
+    // The defect (owner, 17 Dec 2026): the first cut-out lost most of the white
+    // bristles with the white background, so the banner showed a teal cap with a
+    // few stray pins. Count the separate bristles crossing one row under the cap:
+    // the old picture has 6, the real brush has more than a dozen.
+    $count = function (string $file): int {
+        $im = imagecreatefromwebp(resource_path('brand-banners/'.$file));
+        $runs = 0;
+        $in = false;
+
+        $y = (int) round(imagesy($im) * .935); // just under the cap, the same spot on either picture
+
+        foreach (range(0, imagesx($im) - 1) as $x) {
+            $alpha = (imagecolorat($im, $x, $y) >> 24) & 0x7F; // 0 opaque .. 127 clear
+            $solid = $alpha < 64;
+            $runs += $solid && ! $in ? 1 : 0;
+            $in = $solid;
+        }
+
+        return $runs;
+    };
+
+    $seed = collect(json_decode(file_get_contents(resource_path('brand-banners/seed.json')), true))
+        ->firstWhere('slug', 'vt-pdrn-reedle-shot-brush-hair-serum');
+
+    expect($seed['image'])->toBe('p-vt-hair-2.webp')
+        ->and([$seed['image_w'], $seed['image_h']])->toBe(array_slice(getimagesize(resource_path('brand-banners/p-vt-hair-2.webp')), 0, 2))
+        ->and($count('p-vt-hair.webp'))->toBeLessThan(8)
+        ->and($count('p-vt-hair-2.webp'))->toBeGreaterThanOrEqual(12);
+
+    // And a banner still on the old picture is switched to the new one by the migration.
+    $m = require database_path('migrations/2028_03_17_090000_brand_banner_vt_brushes.php');
+    $ids = bbbSeed(1, ['image' => 'uploads/brand-banners/p-vt-hair.webp']);
+    $mine = [BrandBanner::query()->find($ids[0])->replicate()->fill(['image' => 'uploads/brand-banners/owner-chose-this.webp', 'position' => 2])->saveOrFail() ? BrandBanner::query()->max('id') : 0];
+    $m->up();
+    expect(BrandBanner::query()->whereKey($ids[0])->first(['image', 'image_h'])->toArray())->toBe(['image' => 'uploads/brand-banners/p-vt-hair-2.webp', 'image_h' => 1131])
+        ->and(BrandBanner::query()->whereKey($mine[0])->value('image'))->toBe('uploads/brand-banners/owner-chose-this.webp');
+});
