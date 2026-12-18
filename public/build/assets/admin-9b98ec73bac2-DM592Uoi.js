@@ -577,6 +577,10 @@
       'tr.olrow[data-olupd]>td:first-child{box-shadow:inset 3px 0 0 #e0a100}' +
       'tr.olrow[data-olupd]:hover>td,tr.olrow[data-olupd]:focus-visible>td{background:#fdefcc}' +
       '.olups{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}' +
+      /* (18 Dec) Quiqup at a glance on every row: the truck alone, green = scheduled, grey = not scheduled yet. */
+      '.olqq{display:inline-flex;align-items:center;margin-inline-start:7px;vertical-align:-2px;line-height:1}' +
+      '.olqq svg{flex:none}.olqq.on{color:#15a85a}.olqq.off{color:#b3bac7}' +
+      ':root[data-theme="midnight"] .olqq.on{color:#5fd892}:root[data-theme="midnight"] .olqq.off{color:#5d6577}' +
       '.olup{font-size:10.5px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;background:#fdecc8;color:#8a5a00;white-space:nowrap}' +
       ':root[data-theme="midnight"] tr.olrow[data-olupd]>td{background:#2e2610}' +
       ':root[data-theme="midnight"] .olup{background:#4a3a10;color:#ffd77a}';
@@ -870,6 +874,11 @@
     var chips = [['all', 'All'], ['paid', 'Counts as revenue']];
     /* (14 Dec) every order whose phone or address the customer corrected, its own tab beside the totals. */
     if(counts.updated || OL.filter === 'updated') chips.push(['updated', 'Phone / address updated']);
+    /* (18 Dec) Quiqup: what still needs a courier, and what is booked. Sent only while Quiqup is not Off. */
+    if(counts.qq_unscheduled !== undefined){
+      chips.push(['qq_unscheduled', 'Not scheduled · Quiqup']);
+      chips.push(['qq_scheduled', 'Scheduled · Quiqup']);
+    }
 
     (d.statuses || []).forEach(function(s){
       if(counts[s]) chips.push([s, olTitle(s)]);
@@ -1077,6 +1086,16 @@
       '<span style="font-size:11.5px;color:var(--ink-soft)">Dates are when the order was placed, so imported orders sort by their original date.</span></div></div>';
   }
 
+  /* (18 Dec) "give some icon type status ... scheduled or not scheduled. so i can find those orders easily in one go." */
+  function olQq(o){
+    /* (18 Dec) "only the delivery truck icon should green, if the order is schduled, if not scheduled yet, then
+       the icon will remain grey." No label: the colour is the status, the tooltip and screen readers say it. */
+    if(o.qq !== true && o.qq !== false) return '';
+    var on = o.qq === true, say = on ? 'Scheduled with Quiqup' : 'Not scheduled with Quiqup yet';
+    return '<span class="olqq ' + (on ? 'on' : 'off') + '" title="' + say + '" role="img" aria-label="' + say + '">' +
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v11H1zM14 8h4l3 3v4h-7z"/><circle cx="5.5" cy="17.5" r="2" fill="#fff"/><circle cx="17.5" cy="17.5" r="2" fill="#fff"/></svg></span>';
+  }
+
   function olTable(d, cols){
     if(!d.orders.length){
       return '<p style="padding:34px;text-align:center;color:var(--ink-soft);font-size:13px">No orders match this view.' +
@@ -1104,7 +1123,7 @@
       /* (3 Dec) the customer corrected the phone / the delivery address after ordering: a soft amber row. */
       return '<tr class="olrow" data-olrow="' + o.id + '" tabindex="0"' + (o.phone_updated || o.address_updated ? ' data-olupd' : '') + (o.trashed ? ' style="opacity:.62"' : '') + '>' +
         '<td><span class="cbx' + (OL.sel[o.id] ? ' on' : '') + '" data-olsel="' + o.id + '">' + ic(I.check) + '</span></td>' +
-        '<td style="white-space:nowrap"><div class="pname"><a class="ollink" href="' + sesc(olHref(o.id)) + '" data-olopen="' + o.id + '" tabindex="-1">' + sesc(o.order_number) + '</a></div>' +
+        '<td style="white-space:nowrap"><div class="pname"><a class="ollink" href="' + sesc(olHref(o.id)) + '" data-olopen="' + o.id + '" tabindex="-1">' + sesc(o.order_number) + '</a>' + olQq(o) + '</div>' +
           '<div class="pbrand">' +
             (o.wc_order_id ? 'Woo #' + o.wc_order_id : '#' + o.id) +
             (o.trashed ? ' · <span style="color:var(--red)">in the trash</span>' : '') +

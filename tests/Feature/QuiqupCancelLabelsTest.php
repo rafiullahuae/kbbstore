@@ -122,6 +122,22 @@ it('draws each Delivery timeline step as dot + full-width text', function () {
     // MUTATION: put the li::before dot back and this is red.
 });
 
+it('keeps booking after the panel closes and ends with one closable bar at the top', function () {
+    // Owner, 18 Dec 2026: "when i schedule it from our website, it should give
+    // success message ... work in the background and once completed ... display
+    // me success bar on the top of the dashboard with cross icon." The loop used
+    // to return the moment the panel closed and said nothing when it finished.
+    $js = file_get_contents(resource_path('views/admin/partials/quiqup-orders.blade.php'));
+    $go = substr($js, strpos($js, 'async function go(ids)'), 2600);
+    expect($go)->not->toContain('if (!sheetOpen(t)) return;')
+        ->toContain('doneBar(c, firstErr, stopped');
+    expect($js)->toContain("el.id = 'qqoDone'")
+        ->toContain('document.body.appendChild(el);')          // outside #content: no screen paints over it
+        ->toContain('class="qqo-done-x" aria-label="Close">×</button>')
+        ->toContain('.qqo-done{position:fixed;top:12px');
+    // MUTATION: put "if (!sheetOpen(t)) return;" back inside the step loop and this is red.
+});
+
 it('refreshes one booking from Quiqup on request', function () {
     $o = qqBooked();
     $qq = Shipment::where('order_id', $o->id)->value('qq_id');

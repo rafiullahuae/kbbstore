@@ -98,6 +98,31 @@ class OrdersApiController extends Controller
 
     use \App\Support\AggregatesQueries;
 
+    /*
+     * (18 Dec 2026) "i want proper seperate page under orders or tab on the orders page, 'Scheduled' so i can see
+     * all the scheduled orders. this will help me to find the skipped orders which are not scheduled yet ...
+     * give some icon type status". Scheduled = the order has a live Quiqup booking (shipments.active_key is
+     * set only while a booking is queued or made; a cancel or a refusal clears it). Not scheduled = Processing
+     * with no live booking: what is still waiting for a courier. Both tabs, their counts and the row icon exist
+     * only while Store -> Quiqup is not Off, so with Quiqup off this screen is exactly what it was.
+     */
+    public const QQ_ON = 'qq_scheduled';
+
+    public const QQ_OFF = 'qq_unscheduled';
+
+    private const QQ_BOOKED = 'EXISTS (SELECT 1 FROM shipments qs WHERE qs.order_id = orders.id AND qs.active_key IS NOT NULL)';
+
+    private const QQ_SUMS = ', SUM(CASE WHEN ' . self::QQ_BOOKED . " THEN 1 ELSE 0 END) as qon, SUM(CASE WHEN orders.status = 'processing' AND NOT " . self::QQ_BOOKED . ' THEN 1 ELSE 0 END) as qoff';
+
+    private ?bool $qqOn = null;
+
+    /** Quiqup is in use (Internal testing or Live) and its table is there. Read once per request. */
+    private function qqOn(): bool
+    {
+        return $this->qqOn ??= \Illuminate\Support\Facades\Schema::hasTable('shipments')
+            && app(\App\Services\Quiqup\QuiqupSettings::class)->mode() !== 'off';
+    }
+
     private const PER_PAGE_DEFAULT = 50;
     private const PER_PAGE_MIN = 10;
     private const PER_PAGE_MAX = 500;
@@ -220,10 +245,18 @@ class OrdersApiController extends Controller
         // The aggregates are added HERE, to the clone that fetches rows, and
         // not to $query — which is still needed, unaggregated, by summaryFor()
         // below. applySort() and forPage() mutate what they are given.
-        $rows = $this->applySort($this->withLineAndRefundTotals(clone $query), $sort)
+        $page_q = $this->withLineAndRefundTotals(clone $query);
+
+        if ($this->qqOn()) {
+            // The row's delivery icon: one correlated EXISTS on the page's own rows, no query of its own.
+            $page_q->addSelect(DB::raw('(CASE WHEN ' . self::QQ_BOOKED . ' THEN 1 ELSE 0 END) as qq_booked'));
+        }
+
+        $rows = $this->applySort($page_q, $sort)
             ->forPage($page, $perPage)
             ->get()
-            ->map(fn ($o) => $this->rowToApi($o))
+            // 'qq' (booked with Quiqup, true/false) only while Quiqup is in use: Off, the row is what it was.
+            ->map(fn ($o) => $this->rowToApi($o) + (isset($o->qq_booked) ? ['qq' => (bool) $o->qq_booked] : []))
             ->values();
 
         /*
@@ -1099,6 +1132,14 @@ class OrdersApiController extends Controller
             return $query->where(fn (Builder $q) => $q->whereNotNull('orders.phone_updated_at')->orWhereNotNull('orders.address_updated_at'));
         }
 
+        if ($filter === self::QQ_ON) {
+            return $query->whereRaw(self::QQ_BOOKED);
+        }
+
+        if ($filter === self::QQ_OFF) {
+            return $query->where('orders.status', '=', 'processing')->whereRaw('NOT ' . self::QQ_BOOKED);
+        }
+
         // Anything else is a literal status. An unknown one is not rewritten to
         // 'all': a chip that quietly showed every order when the operator asked
         // for one status would be a worse answer than an empty list.
@@ -1146,12 +1187,13 @@ class OrdersApiController extends Controller
          * the strip takes the rows of the chip picked.
          */
         $byEmirate = OrderEmirate::ready();
+        $qq = $this->qqOn() ? self::QQ_SUMS : '';
 
         $rows = $byEmirate
-            ? $this->aggregateQuery($base, 'orders.status as s, orders.ship_emirate as e, COUNT(*) as c, '.self::UPDATED_SUM)
+            ? $this->aggregateQuery($base, 'orders.status as s, orders.ship_emirate as e, COUNT(*) as c, '.self::UPDATED_SUM.$qq)
                 ->groupBy('orders.status', 'orders.ship_emirate')
                 ->get()
-            : $this->aggregateQuery($base, 'orders.status as s, COUNT(*) as c, '.self::UPDATED_SUM)
+            : $this->aggregateQuery($base, 'orders.status as s, COUNT(*) as c, '.self::UPDATED_SUM.$qq)
                 ->groupBy('orders.status')
                 ->get();
 
@@ -1159,6 +1201,8 @@ class OrdersApiController extends Controller
         $all = 0;
         $paid = 0;
         $updated = 0;
+        $qon = 0;
+        $qoff = 0;
         $places = array_fill_keys(array_keys(OrderEmirate::CODES), 0);
         $other = 0;
         $unread = 0;
@@ -1169,7 +1213,14 @@ class OrdersApiController extends Controller
             $n = (int) $row->c;
             $u = (int) ($row->u ?? 0);
             // The emirate strip counts what the chip picked: on "Phone / address updated", only those rows.
-            $taken = $filter === self::UPDATED ? $u : ($this->chipTakes($filter, $status) ? $n : 0);
+            $qa = (int) ($row->qon ?? 0);
+            $qb = (int) ($row->qoff ?? 0);
+            $taken = match ($filter) {
+                self::UPDATED => $u,
+                self::QQ_ON => $qa,
+                self::QQ_OFF => $qb,
+                default => $this->chipTakes($filter, $status) ? $n : 0,
+            };
 
             if ($byEmirate) {
                 $e = $row->e === null ? null : (string) $row->e;
@@ -1198,6 +1249,8 @@ class OrdersApiController extends Controller
             $counts[$status] = ($counts[$status] ?? 0) + $n;
             $all += $n;
             $updated += $u;
+            $qon += $qa;
+            $qoff += $qb;
 
             if (in_array($status, Order::REAL_STATUSES, true)) {
                 $paid += $n;
@@ -1222,6 +1275,11 @@ class OrdersApiController extends Controller
         $counts['all'] = $all;
         $counts['paid'] = $paid;
         $counts[self::UPDATED] = $updated;
+
+        if ($qq !== '') {
+            $counts[self::QQ_ON] = $qon;
+            $counts[self::QQ_OFF] = $qoff;
+        }
         $counts['trashed'] = $trashed;
 
         $strip = null;

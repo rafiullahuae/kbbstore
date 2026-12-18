@@ -99,7 +99,7 @@
         '<button type="button" class="qq-btn" data-qqo-close>Cancel</button>' +
         '<button type="button" class="qq-btn go" data-qqo-go' + (c.ready ? '' : ' disabled') + '>Schedule ' + c.ready + ' order' + (c.ready === 1 ? '' : 's') + '</button>';
     } else if (SH.phase === 'sending') {
-      acts = '<span class="qqo-note" role="status">Booking ' + SH.done + ' of ' + SH.total + '… you can close this panel; the shop finishes the rest within a minute.</span>';
+      acts = '<span class="qqo-note" role="status">Booking ' + SH.done + ' of ' + SH.total + '… you can close this panel and keep working: a message at the top tells you when it is done.</span>';
     } else {
       acts = '<span class="qqo-note" role="status">' + (c.ok ? c.ok + ' booked. ' : '') + (c.bad ? c.bad + ' refused: fix and retry, or book in Quiqdash.' : '') + (SH.waiting ? ' ' + SH.waiting + ' will be retried by the shop automatically.' : '') + '</span>' +
         (c.bad ? '<button type="button" class="qq-btn" data-qqo-retry>Retry refused</button>' : '') +
@@ -179,34 +179,67 @@
   }
 
   /* Book: write the queue in one request, then step until nothing is left.
-     Each request is triggered by the previous answer; at most 40 rounds. */
+     Each request is triggered by the previous answer; at most 40 rounds.
+     The loop belongs to the PAGE, not the panel (owner, 18 Dec 2026: "it
+     should work in the background and once completed ... display me success
+     bar on the top of the dashboard with cross icon"): closing the panel or
+     moving to another screen keeps it going, and the end is told by doneBar(),
+     which sits outside #content so no screen can paint over it. */
   async function go(ids) {
-    var t = SH.token;
+    var t = SH.token, run = SH, mode = SH.data && SH.data.mode, env = SH.data && SH.data.env;
+    var live = function () { return sheetOpen(t); };
     readInputs();
-    SH.phase = 'sending';
-    var r = await Q().call('quiqup-schedule', { ids: ids, defaults: SH.defs, rows: SH.rows });
-    if (!sheetOpen(t)) return;
-    if (r.status !== 200 || !r.body.ok) { SH.phase = 'review'; paint(); Q().toast('bad', 'Nothing was booked', Q().fail(r.status, r.body, 'book couriers')); return; }
+    run.phase = 'sending';
+    var r = await Q().call('quiqup-schedule', { ids: ids, defaults: run.defs, rows: run.rows });
+    if (r.status !== 200 || !r.body.ok) {
+      run.phase = 'review'; if (live()) paint();
+      Q().toast('bad', 'Nothing was booked', Q().fail(r.status, r.body, 'book couriers')); return;
+    }
     var queued = r.body.queued || [];
-    (r.body.blocked || []).forEach(function (b) { SH.results[b.id] = { ok: false, job: 'blocked', error: (b.blocks[0] || {}).text || 'Blocked.' }; });
-    queued.forEach(function (id) { SH.results[id] = { ok: false, job: 'queued' }; });
-    SH.total = queued.length; SH.done = 0; paint();
+    (r.body.blocked || []).forEach(function (b) { run.results[b.id] = { ok: false, job: 'blocked', error: (b.blocks[0] || {}).text || 'Blocked.' }; });
+    queued.forEach(function (id) { run.results[id] = { ok: false, job: 'queued' }; });
+    run.total = queued.length; run.done = 0; if (live()) paint();
 
+    var stopped = false;
     for (var round = 0; round < 40 && queued.length; round++) {
       var s = await Q().call('quiqup-step', { ids: queued });
-      if (!sheetOpen(t)) return;
-      if (s.status !== 200 || !s.body.ok) { Q().toast('bad', 'The shop stopped answering', Q().fail(s.status, s.body, 'book couriers') + ' The minute cron will finish the queue.'); break; }
-      (s.body.results || []).forEach(function (x) { SH.results[x.order_id] = x; });
-      SH.done = queued.filter(function (id) { var x = SH.results[id]; return x && x.job !== 'queued' && x.job !== 'creating'; }).length;
-      SH.waiting = s.body.waiting || 0;
-      paint();
+      if (s.status !== 200 || !s.body.ok) { stopped = true; break; }
+      (s.body.results || []).forEach(function (x) { run.results[x.order_id] = x; });
+      run.done = queued.filter(function (id) { var x = run.results[id]; return x && x.job !== 'queued' && x.job !== 'creating'; }).length;
+      run.waiting = s.body.waiting || 0;
+      if (live()) paint();
       if (!s.body.remaining || (s.body.results || []).length === 0) break;
     }
-    SH.phase = 'done'; paint();
-    var c = counts();
-    if (c.ok) Q().toast('ok', c.ok + ' booked with Quiqup', c.bad ? c.bad + ' refused: see the red rows.' : 'Labels are ready to print.');
-    if (c.bad && !c.ok) Q().toast('bad', 'Quiqup refused ' + c.bad, (SH.data.rows.map(function (x) { return SH.results[x.id]; }).filter(function (x) { return x && !x.ok && x.error; })[0] || {}).error || '');
-    if (typeof window.go === 'function' && document.getElementById('olClearSel')) { /* the list repaints itself on its own next load */ }
+    run.phase = 'done'; if (live()) paint();
+
+    var c = { ok: 0, bad: 0, busy: 0 }, firstErr = '';
+    queued.forEach(function (id) {
+      var x = run.results[id] || {};
+      if (x.ok) c.ok++; else if (x.job === 'queued' || x.job === 'creating') c.busy++; else { c.bad++; firstErr = firstErr || x.error || ''; }
+    });
+    c.bad += (r.body.blocked || []).length;
+    // An order page left open shows its new booking without a reload.
+    card = null; cardFor = null; var side = document.querySelector('#content .odside [data-qqo-card]'); if (side) side.parentNode.removeChild(side); inject();
+    doneBar(c, firstErr, stopped, mode === 'testing' ? (env === 'live' ? 'real courier, test orders' : 'staging test') : '');
+  }
+
+  /* The finished-booking bar: top of the console, one at a time, × closes it. */
+  function doneBar(c, err, stopped, where) {
+    var e = Q().esc, old = document.getElementById('qqoDone');
+    if (old) old.parentNode.removeChild(old);
+    var tone = c.bad || stopped ? (c.ok ? 'warn' : 'bad') : 'ok';
+    var head = c.ok ? c.ok + ' order' + (c.ok === 1 ? '' : 's') + ' scheduled with Quiqup' + (where ? ' (' + where + ')' : '')
+      : c.bad ? 'Quiqup did not book ' + c.bad + ' order' + (c.bad === 1 ? '' : 's') : 'Scheduling with Quiqup';
+    var more = [];
+    if (c.ok && c.bad) more.push(c.bad + ' refused');
+    if (c.busy || stopped) more.push((c.busy || 'The rest') + (c.busy === 1 ? ' is' : ' are') + ' still sending; the shop finishes within a minute');
+    if (c.bad && err) more.push(err);
+    var el = document.createElement('div');
+    el.id = 'qqoDone'; el.className = 'qqo-done ' + tone; el.setAttribute('role', tone === 'ok' ? 'status' : 'alert');
+    el.innerHTML = '<span class="qqo-done-i" aria-hidden="true">' + (tone === 'ok' ? '✓' : '!') + '</span><div class="qqo-done-t"><b>' + e(head) + '</b>' +
+      (more.length ? '<span>' + e(more.join(' · ')) + '</span>' : '') + '</div><button type="button" class="qqo-done-x" aria-label="Close">×</button>';
+    el.querySelector('.qqo-done-x').onclick = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+    document.body.appendChild(el);
   }
 
   async function labels(ids) {
@@ -237,6 +270,7 @@
     if (!t || !t.closest) return;
     if ((b = t.closest('[data-qqo-open]'))) { open(selected(), b); return; }
     if ((b = t.closest('[data-qqo-labels]'))) { labels(selected()); return; }
+    if ((b = t.closest('[data-qqo-book]'))) { if (openedId) open([parseInt(openedId, 10)], b); return; }
     if (!t.closest('#qqoSheet') || !SH) return;
     if (t.closest('[data-qqo-close]')) { close(); return; }
     if (t.closest('[data-qqo-recheck]')) { readInputs(); preview(); return; }
@@ -279,7 +313,7 @@
     var h = '<div class="card pad qqo-card" data-qqo-card><div class="qq-card" style="border:0;box-shadow:none;padding:0;margin:0"><h3>Delivery · Quiqup ' +
       (s ? chip(s.env === 'live' ? 'live' : 'testing', s.env === 'live' ? (s.test ? 'REAL COURIER · TEST' : 'LIVE') : 'STAGING') : '') + (c.is_test ? chip('testing', 'Test order') : '') + '</h3>';
     if (!s) {
-      h += '<p class="qq-help">Not booked. Tick it on Store → Orders and choose Schedule with Quiqup.</p>';
+      h += '<p class="qq-help">Not booked with Quiqup yet.</p>';
     } else {
       h += '<dl class="qqo-kv"><dt>Status</dt><dd><b>' + e(s.job === 'created' || s.job === 'cancelled' && s.state ? s.state_label || s.job : ({ failed: 'Booking failed', queued: 'Waiting to send', creating: 'Sending to Quiqup…', cancelled: 'Cancelled' })[s.job] || s.job) + '</b>' + (s.attempts ? ' · attempt ' + e(s.attempts) : '') + '</dd>' +
         (s.qq_id ? '<dt>Quiqup #</dt><dd>' + e(s.qq_id) + (s.tracking_url ? ' · <a href="' + e(s.tracking_url) + '" target="_blank" rel="noopener noreferrer">Track ↗</a>' : '') + '</dd>' : '') +
@@ -294,6 +328,9 @@
       }
     }
     h += '<div class="qq-row">';
+    /* (18 Dec) "i want the scheduld in quiqup button on order page too": the same sheet, for this one order,
+       whenever it has no live booking (never booked, refused, or cancelled). */
+    if (c.can_ship && c.mode !== 'off' && (!s || s.job === 'failed' || s.job === 'cancelled')) h += '<button type="button" class="qq-btn pri" data-qqo-book>Schedule with Quiqup…</button>';
     if (s && s.qq_id) h += '<button type="button" class="qq-btn" data-qqo-c="refresh"' + (cardBusy ? ' disabled' : '') + '>Refresh from Quiqup</button>';
     if (c.can_ship && s && s.job === 'created') h += '<button type="button" class="qq-btn" data-qqo-c="label">Label</button>';
     if (c.can_ship && s && s.cancellable) h += '<button type="button" class="qq-btn" data-qqo-c="rebook"' + (cardBusy ? ' disabled' : '') + '>Re-book…</button><button type="button" class="qq-btn danger" data-qqo-c="cancel"' + (cardBusy ? ' disabled' : '') + '>Cancel delivery…</button>';
