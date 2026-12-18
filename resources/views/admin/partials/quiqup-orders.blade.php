@@ -403,11 +403,15 @@
 
   var loadingFor = null;
   async function loadCard(num) {
-    if (!openedId || loadingFor === openedId + num || !Q()) return;
-    loadingFor = openedId + num;
-    var r = await Q().call('quiqup-shipment?order=' + encodeURIComponent(openedId));
+    /* By the number on the page, not by the last View click: a row click,
+       Enter, a reload or a link opens the order without one, and the card
+       never appeared (order #31663, 18 Dec 2026). */
+    if (!num || loadingFor === num || !Q()) return;
+    loadingFor = num;
+    var r = await Q().call('quiqup-shipment?number=' + encodeURIComponent(num));
     loadingFor = null;
     if (r.status !== 200 || !r.body.ok || r.body.order_number !== heading()) return;
+    openedId = String(r.body.order_id);
     card = r.body; cardFor = r.body.order_number;
     drawCard();
   }

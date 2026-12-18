@@ -185,14 +185,20 @@ final class QuiqupShipController extends Controller
     /** The Delivery card on an order. */
     public function shipment(Request $request): JsonResponse
     {
-        $id = (int) $request->query('order');
-        $order = Order::withTrashed()->find($id, ['id', 'order_number', 'email', 'phone', 'shipping_address']);
+        $cols = ['id', 'order_number', 'email', 'phone', 'shipping_address'];
+        $number = trim((string) $request->query('number', ''));
+
+        // The order page's card asks by the number it shows: however the order
+        // was opened, that number is on the page. ?order=<id> still answers.
+        $order = $number !== ''
+            ? Order::withTrashed()->where('order_number', mb_substr($number, 0, 40))->orderByDesc('id')->first($cols)
+            : Order::withTrashed()->find((int) $request->query('order'), $cols);
 
         if ($order === null) {
             return response()->json(['ok' => false, 'message' => 'No such order.'], 404);
         }
 
-        return response()->json(['ok' => true, 'order_number' => $order->order_number] + $this->card($id, $order));
+        return response()->json(['ok' => true, 'order_id' => (int) $order->id, 'order_number' => $order->order_number] + $this->card((int) $order->id, $order));
     }
 
     public function refresh(Request $request, QuiqupPoller $poller): JsonResponse

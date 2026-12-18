@@ -93,6 +93,23 @@ it('gives the Delivery card its booking, history and what this admin may do', fu
         ->and(json_encode($r->json()))->not->toContain('request_uuid')->not->toContain('draft');
 });
 
+it('finds the Delivery card by the order number on the page, however the order was opened', function () {
+    // On the shop (18 Dec 2026) order #31663 showed no Delivery card at all:
+    // the card only knew an order id when the owner pressed the list's View
+    // button, and opening it by clicking the row, pressing Enter or reloading
+    // left it with none. It now asks by the number in the page heading.
+    $o = qqBooked();
+    $r = $this->getJson('/admin-api/quiqup-shipment?number=' . urlencode((string) $o->order_number))->assertOk();
+    expect($r->json('order_id'))->toBe($o->id)
+        ->and($r->json('order_number'))->toBe($o->order_number)
+        ->and($r->json('shipment.job'))->toBe('created');
+    $this->getJson('/admin-api/quiqup-shipment?number=no-such-number')->assertNotFound();
+
+    $js = file_get_contents(resource_path('views/admin/partials/quiqup-orders.blade.php'));
+    expect($js)->toContain("quiqup-shipment?number=")->not->toContain("quiqup-shipment?order=");
+    // MUTATION: load the card with ?order=openedId again and the second expectation is red.
+});
+
 it('refreshes one booking from Quiqup on request', function () {
     $o = qqBooked();
     $qq = Shipment::where('order_id', $o->id)->value('qq_id');
