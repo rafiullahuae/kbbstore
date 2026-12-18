@@ -307,6 +307,11 @@ class CheckoutController extends Controller
                 ? \App\Support\AddressRegions::canonical($formCountry, (string) old('billing_state'))
                 : $saved['emirate'];
             $priceState = $statePick;
+            // (18 Dec 2026) Al Ain is listed under Abu Dhabi: re-pick it from the old box or a saved Al Ain city
+            $kbbTown = \App\Support\AddressRegions::town($formCountry, old('billing_state') ?? ($prefill['saved_city'] ?? ($prefill['city'] ?? null)));
+            if ($kbbTown !== null && \App\Support\AddressRegions::emirateOfTown($formCountry, $kbbTown) === $statePick) {
+                $statePick = $kbbTown;
+            }
         }
 
         [$rates, $chosen, $totals] = $this->rateContext($cart, $country, $priceState);
@@ -498,6 +503,9 @@ class CheckoutController extends Controller
             $data['billing_state'] = (string) (\App\Support\AddressRegions::guess($data['billing_country'], $data['billing_address_2'] ?? null, $data['billing_city'] ?? null) ?? '');
         }
 
+        // (18 Dec 2026) a town picked from the list (Al Ain): the state stores its emirate, the city the town
+        $kbbTown = $listMode ? \App\Support\AddressRegions::town($data['billing_country'], $data['billing_state']) : null;
+
         if ($listMode && $data['billing_state'] !== '' && \App\Support\AddressRegions::has($data['billing_country'])) {
             $canonical = \App\Support\AddressRegions::canonical($data['billing_country'], $data['billing_state']);
 
@@ -531,6 +539,9 @@ class CheckoutController extends Controller
             $data['billing_city'] = $data['billing_state'] !== ''
                 ? $data['billing_state']
                 : (trim((string) $data['billing_address_2']) !== '' ? $data['billing_address_2'] : $data['billing_address_1']);
+            if ($kbbTown !== null) {
+                $data['billing_city'] = $kbbTown;
+            }
         }
 
         /*

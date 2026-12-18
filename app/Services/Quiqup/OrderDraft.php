@@ -107,7 +107,15 @@ final class OrderDraft
         $address1 = isset($o['address1']) && is_string($o['address1']) && trim($o['address1']) !== '' ? self::clip($o['address1'], 300) : self::clip(self::str($addr['line1'] ?? ''), 300);
         $address2 = self::clip(trim(self::str($addr['line2'] ?? '') . ' ' . self::str($addr['company'] ?? '')), 300);
         $town = self::clip(self::str($addr['city'] ?? ''), 100);
-        $emirate = QuiqupSettings::quiqupEmirate(isset($o['emirate']) && is_string($o['emirate']) && $o['emirate'] !== '' ? $o['emirate'] : ($order->ship_emirate ?: self::str($addr['state'] ?? '')));
+        $rawEmirate = isset($o['emirate']) && is_string($o['emirate']) && $o['emirate'] !== '' ? $o['emirate'] : ($order->ship_emirate ?: self::str($addr['state'] ?? ''));
+        $emirate = QuiqupSettings::quiqupEmirate($rawEmirate);
+        // Al Ain (picked in the sheet, or the address's state): emirate Abu Dhabi, town Al Ain
+        $alTown = \App\Support\AddressRegions::town('AE', $rawEmirate);
+        // ...unless the address already names a real town; an empty city or one that only repeats an emirate gives way
+        $townIsEmirate = $town === '' || (\App\Support\AddressRegions::canonical('AE', $town) !== null && \App\Support\AddressRegions::town('AE', $town) === null);
+        if ($alTown !== null && (isset($o['emirate']) || $townIsEmirate)) {
+            $town = $alTown;
+        }
         $country = strtoupper(self::str($addr['country'] ?? ''));
 
         if ($country === '' && $emirate !== null) {

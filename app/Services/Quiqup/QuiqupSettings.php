@@ -54,6 +54,27 @@ final class QuiqupSettings
         'Fujairah' => 'Fujairah',
     ];
 
+    /**
+     * The sheet's Emirate list: the seven, with Al Ain after Abu Dhabi. Al Ain
+     * books as emirate Abu Dhabi, town Al Ain (the owner, 18 Dec 2026).
+     *
+     * @return list<string>
+     */
+    public static function sheetEmirates(): array
+    {
+        $out = [];
+        foreach (array_keys(self::EMIRATE_MAP) as $k) {
+            $out[] = $k;
+            foreach (\App\Support\AddressRegions::TOWNS['AE'] as $t) {
+                if ($t[2] === $k) {
+                    $out[] = $t[0];
+                }
+            }
+        }
+
+        return $out;
+    }
+
     /** How long the previous webhook signing secret is still accepted. */
     public const ROTATION_GRACE_SECONDS = 86400;
 
@@ -739,7 +760,10 @@ final class QuiqupSettings
             }
         }
 
-        return null;
+        // "Al Ain", "AUH", "dxb", "دبي": any spelling the checkout's list knows
+        $canonical = \App\Support\AddressRegions::canonical('AE', $ours);
+
+        return $canonical !== null ? (self::EMIRATE_MAP[$canonical] ?? null) : null;
     }
 
     /** Keep the order-address emirate list and ours in step (pinned by a test). */

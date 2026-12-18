@@ -63,7 +63,7 @@
                             <x-checkout.field name="billing_state" :label="$kbbStLabelText" type="select" required icon="map"
                                 validate="validate-required validate-state" priority="80"
                                 autocomplete="section-billing billing address-level1">
-                                <option value="" disabled @selected($statePick === null)>{{ __('store.checkout.field_state_select') }}</option>@foreach (\App\Support\AddressRegions::options($kbbStCountry, app(\App\Services\CheckoutPage::class)->stateNamesEnglish()) as $kbbStValue => $kbbStText)<option value="{{ $kbbStValue }}" @selected($statePick === $kbbStValue)>{{ $kbbStText }}</option>@endforeach
+                                <option value="" disabled @selected($statePick === null)>{{ __('store.checkout.field_state_select') }}</option>@foreach (\App\Support\AddressRegions::optionsWithTowns($kbbStCountry, app(\App\Services\CheckoutPage::class)->stateNamesEnglish()) as $kbbStValue => $kbbStText)<option value="{{ $kbbStValue }}" @selected($statePick === $kbbStValue)>{{ $kbbStText }}</option>@endforeach
                             </x-checkout.field>
 @else
                             <x-checkout.field name="billing_state" :label="$kbbStLabelText" required icon="map"

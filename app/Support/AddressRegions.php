@@ -129,6 +129,99 @@ final class AddressRegions
     ];
 
     /**
+     * Towns the checkout lists beside the emirates, under their emirate:
+     * [value, Arabic, emirate, aliases]. The owner, 18 December 2026: "Why i
+     * can not see Alain in the list? ... please make it also on the checkout
+     * city /state field". Al Ain is a city of Abu Dhabi, not an emirate, so
+     * an order placed with it stores state "Abu Dhabi" (every state-level
+     * zone written `AE:Abu Dhabi` still matches) and city "Al Ain" (what
+     * Tabby, Tamara, Quiqup and the label read as the town).
+     */
+    public const TOWNS = [
+        'AE' => [
+            ['Al Ain', 'العين', 'Abu Dhabi', ['Al-Ain', 'Alain', 'AAN', 'العين']],
+        ],
+    ];
+
+    /**
+     * The checkout's list: options() with each town inserted after the
+     * emirate row it follows in the list's own (Arabic alphabetical) order.
+     *
+     * @return array<string, string>
+     */
+    public static function optionsWithTowns(string $country, bool $englishOnly = false): array
+    {
+        $out = self::options($country, $englishOnly);
+        $towns = self::TOWNS[strtoupper($country)] ?? [];
+
+        if ($towns === []) {
+            return $out;
+        }
+
+        $arabic = Locale::current() === 'ar';
+        $rows = self::LISTS[strtoupper($country)][1];
+
+        foreach ($towns as $t) {
+            $text = $arabic ? $t[1] : ($englishOnly ? $t[0] : self::FSI.$t[1].self::PDI.' — '.$t[0]);
+            $list = [];
+            $placed = false;
+
+            // after the last emirate whose Arabic name sorts before the town's
+            foreach ($out as $value => $label) {
+                $ar = self::LISTS[strtoupper($country)][1][array_search($value, array_column($rows, 0), true)][1] ?? null;
+                if (! $placed && $ar !== null && self::arabicKey($ar) > self::arabicKey($t[1])) {
+                    $list[$t[0]] = $text;
+                    $placed = true;
+                }
+                $list[$value] = $label;
+            }
+
+            $out = $placed ? $list : $list + [$t[0] => $text];
+        }
+
+        return $out;
+    }
+
+    /** The town a value names ("Al Ain", "alain", "العين"), or null. */
+    public static function town(?string $country, ?string $value): ?string
+    {
+        $key = self::normalise((string) $value);
+
+        if ($key === '') {
+            return null;
+        }
+
+        foreach (self::TOWNS[strtoupper((string) $country)] ?? [] as $t) {
+            foreach (array_merge([$t[0], $t[1]], $t[3]) as $spelling) {
+                if (self::normalise($spelling) === $key) {
+                    return $t[0];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** The emirate a town belongs to, or null when the value is no town. */
+    public static function emirateOfTown(?string $country, ?string $value): ?string
+    {
+        $town = self::town($country, $value);
+
+        foreach (self::TOWNS[strtoupper((string) $country)] ?? [] as $t) {
+            if ($t[0] === $town) {
+                return $t[2];
+            }
+        }
+
+        return null;
+    }
+
+    private static function arabicKey(string $ar): string
+    {
+        return strtr($ar, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا']);
+    }
+
+    /**
      * First Strong Isolate / Pop Directional Isolate around the Arabic half,
      * so its direction is settled on its own and cannot pull the dash or the
      * English into its run, on an LTR page or an RTL one. An <option> cannot

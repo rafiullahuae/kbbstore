@@ -53,7 +53,7 @@ final class QuiqupShipController extends Controller
             'services' => array_intersect_key(QuiqupSettings::SERVICES, array_flip($opts['services']['enabled'])),
             'default_service' => $opts['services']['default'],
             'parcels' => $opts['parcels'],
-            'emirates' => array_keys(QuiqupSettings::EMIRATE_MAP),
+            'emirates' => QuiqupSettings::sheetEmirates(),
             'rows' => array_map(fn ($d) => $this->publicRow($d), $this->drafts->drafts($ids, $this->defaults($request), $this->rows($request))),
         ]);
     }
@@ -307,7 +307,7 @@ final class QuiqupShipController extends Controller
             $out[(int) $id] = array_filter([
                 'phone' => is_string($r['phone'] ?? null) ? mb_substr($r['phone'], 0, 40) : null,
                 'address1' => is_string($r['address1'] ?? null) ? mb_substr($r['address1'], 0, 300) : null,
-                'emirate' => is_string($r['emirate'] ?? null) && array_key_exists($r['emirate'], QuiqupSettings::EMIRATE_MAP) ? $r['emirate'] : null,
+                'emirate' => is_string($r['emirate'] ?? null) && in_array($r['emirate'], QuiqupSettings::sheetEmirates(), true) ? $r['emirate'] : null,
                 'service' => is_string($r['service'] ?? null) && array_key_exists($r['service'], QuiqupSettings::SERVICES) ? $r['service'] : null,
                 'parcels' => isset($r['parcels']) ? max(1, min(10, (int) $r['parcels'])) : null,
                 'note' => is_string($r['note'] ?? null) ? mb_substr($r['note'], 0, 250) : null,

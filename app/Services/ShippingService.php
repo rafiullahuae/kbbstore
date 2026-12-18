@@ -110,6 +110,8 @@ class ShippingService
         }
 
         $country = strtoupper($country);
+        // a town the checkout lists (Al Ain) prices as its emirate's zone
+        $state = \App\Support\AddressRegions::emirateOfTown($country, $state) ?? $state;
 
         // sortBy('position') where the query said orderBy('position'), and
         // first() where it said first().

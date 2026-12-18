@@ -224,15 +224,20 @@ it('lists the seven emirates exactly as the owner\'s screenshot reads them', fun
      *
      * MUTATION: reorder AddressRegions::LISTS['AE'], or drop the 4th element of
      * the Ras Al Khaimah row. RED.
+     *
+     * 18 Dec 2026: Al Ain listed after Sharjah, the owner's ask ("please make
+     * it also on the checkout city /state field"). It is a town of Abu Dhabi,
+     * stored as state Abu Dhabi + city Al Ain -- AlAinListedTest owns that.
      */
     $options = adOptions(adStateSelect(adBrowser(adCart())->get('/checkout/')->getContent()));
     $strip = fn (string $t) => str_replace(["\u{2068}", "\u{2069}"], '', $t);
 
-    expect(array_keys($options))->toBe(['', 'Abu Dhabi', 'Sharjah', 'Fujairah', 'Umm Al Quwain', 'Dubai', 'Ras Al Khaimah', 'Ajman'])
+    expect(array_keys($options))->toBe(['', 'Abu Dhabi', 'Sharjah', 'Al Ain', 'Fujairah', 'Umm Al Quwain', 'Dubai', 'Ras Al Khaimah', 'Ajman'])
         ->and(array_map($strip, array_values($options)))->toBe([
             'Select',
             'أبو ظبي — Abu Dhabi',
             'الشارقة — Sharjah',
+            'العين — Al Ain',
             'الفجيرة — Fujairah',
             'ام القيوين — Umm Al Quwain',
             'دبي — Dubai',
