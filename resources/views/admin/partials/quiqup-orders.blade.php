@@ -75,7 +75,7 @@
 .qqo-card{margin-bottom:14px}
 .qqo-card .qqo-tl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:0}
 .qqo-card .qqo-tl li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;font-size:12.5px;padding-bottom:10px;position:relative}
-.qqo-card .qqo-tl li::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent,#15a85a);margin-top:4px}
+.qqo-card .qqo-tl li>span{width:10px;height:10px;border-radius:50%;background:var(--accent,#15a85a);margin-top:4px}
 .qqo-card .qqo-tl li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:4px;top:16px;bottom:0;width:2px;background:var(--border,#e6e9f2)}
 .qqo-card .qqo-tl small{display:block;color:var(--ink-soft,#626c80)}
 .qqo-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:12.5px;margin-top:8px}

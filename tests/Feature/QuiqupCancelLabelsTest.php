@@ -110,6 +110,18 @@ it('finds the Delivery card by the order number on the page, however the order w
     // MUTATION: load the card with ?order=openedId again and the second expectation is red.
 });
 
+it('draws each Delivery timeline step as dot + full-width text', function () {
+    // On the shop (18 Dec 2026) "Ready for collection" wrapped one word per
+    // line: each <li> holds <span></span><div>, and a ::before dot made THREE
+    // grid items in a two-column grid, so the text fell into the 14px dot
+    // column. The span is the dot now; nothing else may add a grid item.
+    $css = file_get_contents(resource_path('views/admin/partials/quiqup-orders.blade.php'));
+    expect($css)->toContain('.qqo-card .qqo-tl li>span{')
+        ->not->toContain('.qqo-tl li::before')
+        ->toContain("'<li><span></span><div>'");
+    // MUTATION: put the li::before dot back and this is red.
+});
+
 it('refreshes one booking from Quiqup on request', function () {
     $o = qqBooked();
     $qq = Shipment::where('order_id', $o->id)->value('qq_id');
