@@ -146,6 +146,27 @@ it('schedules, then books row by row with each order\'s own answer; one refusal 
         ->and(Shipment::where('order_id', $b->id)->value('active_key'))->toBeNull();
 });
 
+it('queues a booking due now in whole seconds, so the sheet\'s first step sends it at once', function () {
+    // On the shop (18 Dec 2026) order #31663 sat on "Sending... Waiting for
+    // Quiqup" and "1 will be retried by the shop automatically": the queued
+    // row's next_poll_at carried microseconds, MySQL's TIMESTAMP rounded
+    // 12:00:05.72 UP to 12:00:06, and the step a moment later found nothing
+    // due. SQLite stores the string as given, so this pins the value itself.
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-18 12:00:05.723456'));
+    $o = QuiqupKit::order();
+    $this->postJson('/admin-api/quiqup-schedule', ['ids' => [$o->id]])->assertOk();
+
+    $due = Shipment::where('order_id', $o->id)->firstOrFail()->next_poll_at;
+    expect($due->micro)->toBe(0)
+        ->and($due->lessThanOrEqualTo(now()))->toBeTrue();
+
+    $step = $this->postJson('/admin-api/quiqup-step', ['ids' => [$o->id]])->assertOk();
+    expect($step->json('results.0.ok'))->toBeTrue()
+        ->and($step->json('waiting'))->toBe(0);
+    \Illuminate\Support\Carbon::setTestNow();
+    // MUTATION: write 'next_poll_at' => now() in ShipmentCreator::write() and micro is 723456 -- red.
+});
+
 it('costs the same number of queries for 3 orders and for 40 (preview)', function () {
     $count = function (int $n) {
         $ids = [];

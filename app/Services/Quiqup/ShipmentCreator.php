@@ -108,7 +108,12 @@ final class ShipmentCreator
             'last_error' => null,
             'last_error_at' => null,
             'claimed_at' => null,
-            'next_poll_at' => now(),
+            // Whole seconds only. The column is a plain TIMESTAMP, and MySQL
+            // ROUNDS a fractional second it cannot store: 12:00:05.72 lands as
+            // 12:00:06, half a second in the future, so the sheet's first
+            // step a moment later finds nothing due, stops, and leaves the
+            // row on "Sending... Waiting for Quiqup" (order #31663, 18 Dec 2026).
+            'next_poll_at' => now()->startOfSecond(),
             'draft' => $payload,
             'created_by' => mb_substr($by, 0, 100),
         ];
