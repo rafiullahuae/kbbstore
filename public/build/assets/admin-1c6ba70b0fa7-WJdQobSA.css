@@ -120,6 +120,8 @@
 .qq-cl li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start;font-size:13.5px}
 .qq-cl i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;color:#fff;background:var(--ink-faint,#97a0b2)}
 .qq-cl li.ok i{background:var(--accent,#15a85a)}
+.qq-cl li.opt i{background:#d99a1e}
+.qq-cl em{font-style:normal;color:var(--ink-soft,#626c80);font-size:12px}
 .qq-cl small{display:block;color:var(--ink-soft,#626c80)}
 @media (max-width:760px){
   .qq-hero{grid-template-columns:minmax(0,1fr)}

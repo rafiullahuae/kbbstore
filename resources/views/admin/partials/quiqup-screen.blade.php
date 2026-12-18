@@ -147,6 +147,8 @@
 .qq-cl li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start;font-size:13.5px}
 .qq-cl i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;color:#fff;background:var(--ink-faint,#97a0b2)}
 .qq-cl li.ok i{background:var(--accent,#15a85a)}
+.qq-cl li.opt i{background:#d99a1e}
+.qq-cl em{font-style:normal;color:var(--ink-soft,#626c80);font-size:12px}
 .qq-cl small{display:block;color:var(--ink-soft,#626c80)}
 @media (max-width:760px){
   .qq-hero{grid-template-columns:minmax(0,1fr)}
@@ -358,7 +360,7 @@
         '<li>Repeat step 3 in the <b>production</b> dashboard with your live webhook address (staging subscriptions do not carry over):</li></ol>' + hook(lv) +
         '<ol start="3"><li>Optional: <b>Internal testing books on → Live (real courier)</b> sends only your test orders with a real courier, billed once picked up.</li></ol>') +
       step(7, d.mode === 'live', 'Go Live', done(d.mode === 'live', 'Live', 'Not yet'),
-        '<ol><li>Press <b>Live</b> at the top. A checklist must show four ticks: live key verified, live webhook secret saved, pickup set, one test order delivered.</li>' +
+        '<ol><li>Press <b>Live</b> at the top. A checklist must show three ticks: live key verified, live webhook secret saved, pickup set. One test order delivered is recommended, not required.</li>' +
         '<li>Confirm. From then every order can be scheduled and customers see their delivery steps. You can go back to Internal testing or Off with one click.</li></ol>') +
       '</div>';
   }
@@ -595,14 +597,14 @@
     if (!d || to === from || S.busy) return;
     var L = d.mode_labels, html, buttons;
     if (to === 'live') {
-      var cl = d.checklist, ready = cl.every(function (c) { return c.ok; });
+      var cl = d.checklist, ready = cl.every(function (c) { return c.ok || c.required === false; });
       html = '<h3>Go Live with Quiqup?</h3><p>From the moment you confirm:</p><ul>' +
         '<li>New bookings go to Quiqup <b>production</b> (' + esc(d.envs.live.host) + ') with your live key ••••' + esc(d.envs.live.api_key.last4 || '—') + '. Each one is a real, billed courier.</li>' +
         '<li><b>Every</b> order can be booked, not just test orders.</li>' +
         '<li>Customers see their delivery steps on the track page and in My account.</li>' +
         '<li>Orders already booked in testing keep updating from staging.</li></ul>' +
-        '<ul class="qq-cl">' + cl.map(function (c) { return '<li class="' + (c.ok ? 'ok' : '') + '"><i aria-hidden="true">' + (c.ok ? '✓' : '!') + '</i><div>' + esc(c.label) + '<small>' + esc(c.detail) + '</small></div></li>'; }).join('') + '</ul>' +
-        (ready ? '' : '<p><b>Not ready yet.</b> Every item above needs a tick before Live can be switched on.</p>');
+        '<ul class="qq-cl">' + cl.map(function (c) { var opt = !c.ok && c.required === false; return '<li class="' + (c.ok ? 'ok' : (opt ? 'opt' : '')) + '"><i aria-hidden="true">' + (c.ok ? '✓' : (opt ? 'i' : '!')) + '</i><div>' + esc(c.label) + (opt ? ' <em>(recommended)</em>' : '') + '<small>' + esc(c.detail) + '</small></div></li>'; }).join('') + '</ul>' +
+        (ready ? '' : '<p><b>Not ready yet.</b> Every item above, except the recommended one, needs a tick before Live can be switched on.</p>');
       buttons = [{ label: 'Not now', value: false }, { label: 'Go Live', value: true, cls: 'go', disabled: !ready }];
     } else if (to === 'testing') {
       html = '<h3>Switch to Internal testing?</h3>' + (d.testing_env === 'live'

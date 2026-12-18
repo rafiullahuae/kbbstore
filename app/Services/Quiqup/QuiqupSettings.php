@@ -561,8 +561,10 @@ final class QuiqupSettings
     }
 
     /**
-     * What must be true before Live can be switched on. Each item is shown
-     * with a tick on the Go-Live confirmation; all must pass.
+     * What the Go-Live confirmation shows. Items with required=true must pass;
+     * the delivered-test-order item is a recommendation only (the owner, 18
+     * December 2026: "i can not test the real order in real quiqup dashboard,
+     * remove the restrictions, so i can go live").
      *
      * @return list<array{key: string, label: string, ok: bool, detail: string}>
      */
@@ -578,8 +580,8 @@ final class QuiqupSettings
         ]));
         $endToEnd = $where !== [];
 
-        return [...$this->liveBasics(), ['key' => 'test_order', 'label' => 'At least one test order delivered end to end in Internal testing', 'ok' => $endToEnd,
-            'detail' => $endToEnd ? 'Done — ' . implode(' and ', $where) . '.' : 'Book one of your own orders in Internal testing and drive it to Delivered (in staging Quiqdash, or with a real courier).',
+        return [...$this->liveBasics(), ['key' => 'test_order', 'label' => 'At least one test order delivered end to end in Internal testing', 'ok' => $endToEnd, 'required' => false,
+            'detail' => $endToEnd ? 'Done — ' . implode(' and ', $where) . '.' : 'Not required. Book one of your own orders in Internal testing and drive it to Delivered.',
             'envs' => array_values(array_intersect(self::ENVS, $envs))]];
     }
 
@@ -696,7 +698,7 @@ final class QuiqupSettings
         }
 
         if ($to === 'live') {
-            $missing = array_values(array_filter($this->checklist(), fn ($c) => ! $c['ok']));
+            $missing = array_values(array_filter($this->checklist(), fn ($c) => ! $c['ok'] && ($c['required'] ?? true)));
             if ($missing !== []) {
                 throw new \InvalidArgumentException('Live is not ready: ' . implode('; ', array_map(fn ($c) => $c['label'], $missing)) . '.');
             }

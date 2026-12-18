@@ -54,7 +54,7 @@ it('refuses Live until every checklist item is ticked, and names what is missing
     QuiqupKit::configure('sandbox');
 
     $r = $this->postJson('/admin-api/quiqup-mode', ['mode' => 'live', 'confirm' => true])->assertStatus(422);
-    expect($r->json('message'))->toContain('Live API key saved and verified')->toContain('test order delivered end to end')
+    expect($r->json('message'))->toContain('Live API key saved and verified')->not->toContain('test order delivered end to end')
         ->and(collect($r->json('checklist'))->where('ok', false)->pluck('key')->all())->toContain('live_key', 'live_webhook', 'test_order')
         ->and(app(QuiqupSettings::class)->mode())->toBe('testing');
     // MUTATION: skip the checklist check in setMode() and this switches to live -- red.
@@ -142,4 +142,29 @@ it('only lets the owner change the mode or flag test orders', function () {
     $this->actingAs(QuiqupKit::admin('manager'), 'admin');
     $this->postJson('/admin-api/quiqup-mode', ['mode' => 'off', 'confirm' => true])->assertForbidden();
     $this->postJson('/admin-api/quiqup-test-order', ['order_id' => 1, 'on' => true])->assertForbidden();
+});
+
+it('goes Live without a delivered test order: that check is a recommendation, not a gate', function () {
+    // Defect prevented: the owner (18 Dec 2026) could not deliver a test order
+    // end to end on real Quiqdash, and the Go Live button stayed disabled with
+    // the live key verified, the live webhook saved and pickup set.
+    qqReadyForLive();
+    \App\Models\Shipment::query()->delete();
+    $item = collect(app(QuiqupSettings::class)->checklist())->firstWhere('key', 'test_order');
+    expect($item['ok'])->toBeFalse()->and($item['required'])->toBeFalse();
+
+    $this->postJson('/admin-api/quiqup-mode', ['mode' => 'live', 'confirm' => true])->assertOk()->assertJsonPath('mode', 'live');
+    // MUTATION: drop `&& ($c['required'] ?? true)` in setMode() and this is a 422 -- red.
+});
+
+it('still refuses Live without the three required checks, test order or not', function () {
+    qqReadyForLive();
+    \App\Models\QuiqupConfig::query()->whereKey('live')->update(['verified_at' => null]);
+    $this->postJson('/admin-api/quiqup-mode', ['mode' => 'live', 'confirm' => true])->assertStatus(422)
+        ->assertJsonPath('message', fn ($m) => str_contains($m, 'Live API key saved and verified'));
+});
+
+it('the Go Live dialog enables the button when only the recommended item is open', function () {
+    $v = file_get_contents(resource_path('views/admin/partials/quiqup-screen.blade.php'));
+    expect($v)->toContain('return c.ok || c.required === false;')->toContain('(recommended)');
 });
