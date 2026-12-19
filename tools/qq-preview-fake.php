@@ -38,7 +38,11 @@ final class QqPreviewFake extends QuiqupClient
 
     public function listOrders(string $env, array $q): QuiqupResult
     {
-        return new QuiqupResult(200, ['current_page' => 1, 'per_page' => 100, 'results' => [], 'total' => 0]);
+        // Preview only: delivered Quiqdash orders seeded into qq-delivered.json (tools/qq-match-shots.cjs).
+        $f = dirname(__DIR__) . '/storage/framework/testing/lane-qq-preview/qq-delivered.json';
+        $rows = is_file($f) && ($q['state'] ?? '') === 'delivery_complete' ? (json_decode((string) file_get_contents($f), true) ?: []) : [];
+
+        return new QuiqupResult(200, ['current_page' => 1, 'per_page' => 100, 'results' => $rows, 'total' => count($rows)]);
     }
 
     public function labels(string $env, array $ids): QuiqupResult

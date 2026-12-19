@@ -1480,6 +1480,8 @@ final class AdminCapabilities
         ['GET', 'admin-api/quiqup-activity', 'quiqup.view'],
         ['POST', 'admin-api/quiqup-mode', 'quiqup.settings'],
         ['POST', 'admin-api/quiqup-test-order', 'quiqup.settings'],
+        ['POST', 'admin-api/quiqup-match', 'quiqup.ship'],
+        ['POST', 'admin-api/quiqup-match-auto', 'quiqup.settings'],
         ['POST', 'admin-api/quiqup-preview', 'quiqup.view'],
         ['GET', 'admin-api/quiqup-shipment', 'quiqup.view'],
         ['POST', 'admin-api/quiqup-refresh', 'quiqup.view'],

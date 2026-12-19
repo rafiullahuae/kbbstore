@@ -170,6 +170,31 @@ final class QuiqupSettingsController extends Controller
         return response()->json(['ok' => true, 'order_id' => $id, 'test' => $on]);
     }
 
+    /**
+     * (19 Dec) Delivered in Quiqdash, still open here: compare with Quiqup and,
+     * with apply=true, complete the matches (DeliveredMatcher). quiqup.ship.
+     */
+    public function match(Request $request, \App\Services\Quiqup\DeliveredMatcher $matcher): JsonResponse
+    {
+        $apply = $request->boolean('apply');
+        $r = $matcher->run($apply);
+
+        if ($apply && $r['ok']) {
+            $this->settings->setOption('match_last', ['at' => now()->toIso8601String(), 'by' => (string) (auth('admin')->user()?->name ?? 'admin'),
+                'done' => count($r['done']), 'numbers' => array_slice(array_column($r['done'], 'number'), 0, 50)]);
+        }
+
+        return response()->json($r, $r['ok'] ? 200 : 422);
+    }
+
+    /** The hourly automatic match on or off. quiqup.settings. */
+    public function matchAuto(Request $request): JsonResponse
+    {
+        $this->settings->setOption('match_auto', $request->boolean('on'));
+
+        return response()->json(['ok' => true, 'auto' => $request->boolean('on')]);
+    }
+
     /** In-flight shipments, failures, webhook and poll health (§6.3). */
     public function activity(): JsonResponse
     {
@@ -207,6 +232,11 @@ final class QuiqupSettingsController extends Controller
             'webhook_stale' => $stale,
             'unknown_today' => (int) Cache::get('quiqup:webhook-unknown:' . now()->format('Ymd'), 0),
             'unapplied' => DB::table('shipment_events')->whereNull('applied_at')->count(),
+            'match' => [
+                'auto' => (bool) ($this->settings->options()['match_auto'] ?? true),
+                'since' => app(\App\Services\Quiqup\DeliveredMatcher::class)->liveSince()?->toIso8601String(),
+                'last' => $this->settings->options()['match_last'] ?: null,
+            ],
             'rows' => $recent->map(fn ($s) => [
                 'order_id' => (int) $s->order_id,
                 'order_number' => (string) $s->order_number,

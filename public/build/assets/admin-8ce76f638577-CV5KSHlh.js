@@ -319,7 +319,45 @@
           (detail ? '<span class="qq-sub">' + esc(detail) + '</span>' : '') + '</div>';
       }).join('') + '</div>';
     }
+    return h + '</section>' + matchCard(a);
+  }
+
+  /* (19 Dec) "when i put the status manually as shipped, and it's completed in quiqup, then it should also
+     complete in the website too ... comparing with quiqup, by order number, by phone". Orders booked straight in
+     Quiqdash: Check reads Quiqup's delivered orders since Live and lists the matches; Complete applies them. */
+  function matchCard(a) {
+    var m = a.match || {}, r = S.match;
+    var h = '<section class="qq-card" data-qq-matchcard><h3>Delivered in Quiqdash → complete here</h3>' +
+      '<p>For orders booked straight in Quiqdash. Quiqup\'s delivered orders' + (m.since ? ' since Live (' + esc(when(m.since)) + ')' : '') +
+      ' are matched to this shop\'s orders by <b>order number</b>, or by <b>phone</b> on an order you marked <b>Shipped</b> (only when exactly one shipped order has that phone). A match is linked to its Quiqup number and moved to Completed.</p>' +
+      chk('qq_match_auto', 'Do this automatically every hour', m.auto !== false) +
+      (m.last ? '<p class="qq-sub">Last completed: ' + esc(when(m.last.at)) + ' · ' + esc(m.last.by) + ' · ' + esc(m.last.done) + ' order' + (m.last.done === 1 ? '' : 's') + (m.last.numbers && m.last.numbers.length ? ' (#' + m.last.numbers.map(esc).join(', #') + ')' : '') + '</p>' : '') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="qq-btn" data-qq-match="0">' + spin(S.busy === 'match0', 'Check with Quiqup') + '</button>' +
+      (r && r.matched && r.matched.length && !r.applied ? '<button type="button" class="qq-btn go" data-qq-match="1">' + spin(S.busy === 'match1', 'Complete ' + r.matched.length + ' order' + (r.matched.length === 1 ? '' : 's')) + '</button>' : '') + '</div>';
+    if (r && r.error) h += '<div class="qq-banner warn" style="margin-top:10px">' + esc(r.error) + '</div>';
+    if (r && !r.error) {
+      var list = r.applied ? r.done : r.matched;
+      h += '<p class="qq-sub" style="margin-top:10px">Read ' + esc(r.read) + ' delivered at Quiqup · ' + esc(r.linked) + ' already linked · ' + esc(r.already) + ' already completed here' + (r.message ? ' · ' + esc(r.message) : '') + '</p>';
+      h += '<div class="qq-list">' + (list.length ? list.map(function (x) {
+        return '<div class="qq-item"><span class="qq-chip ' + (r.applied ? 'live' : 'testing') + '">' + (r.applied ? 'Completed' : esc(x.status)) + '</span><b>#' + esc(x.number) + '</b><span>Quiqup ' + esc(x.qq_id) + '</span>' +
+          '<span class="qq-sub">Matched by ' + esc(x.by) + (x.partner ? ' · Quiqup ref ' + esc(x.partner) : '') + (x.phone ? ' · ' + esc(x.phone) : '') + '</span></div>';
+      }).join('') : '<div class="qq-empty">' + (r.applied ? 'Nothing was completed.' : 'Nothing to complete.') + '</div>') +
+        (r.check || []).map(function (x) { return '<div class="qq-item"><span class="qq-chip bad">Check by hand</span><b>Quiqup ' + esc(x.qq_id) + '</b><span>' + esc(x.partner) + '</span><span class="qq-sub">' + esc(x.reason) + '</span></div>'; }).join('') +
+        (r.unmatched || []).map(function (x) { return '<div class="qq-item"><span class="qq-chip off">No match</span><b>Quiqup ' + esc(x.qq_id) + '</b><span>' + esc(x.partner) + '</span><span class="qq-sub">' + (x.phone ? esc(x.phone) + ' · ' : '') + 'no open order with this number, or no single Shipped order with this phone.</span></div>'; }).join('') + '</div>';
+    }
     return h + '</section>';
+  }
+
+  async function runMatch(apply) {
+    if (S.busy) return;
+    S.busy = 'match' + (apply ? 1 : 0); render();
+    var r = await call('quiqup-match', { apply: !!apply });
+    S.busy = '';
+    if (!ours() || S.tab !== 'act') return;
+    S.match = r.status === 200 && r.body.ok ? Object.assign(r.body, { applied: !!apply }) : { error: fail(r.status, r.body, 'compare with Quiqup') };
+    if (apply && S.match.done) toast('ok', 'Completed ' + S.match.done.length + ' order' + (S.match.done.length === 1 ? '' : 's'), 'Each order has a note saying how it was matched.');
+    if (apply) { loadActivity(); return; }
+    render();
   }
 
   function modeLog() {
@@ -524,7 +562,14 @@
     if ((b = t.closest('[data-qq-regen]'))) { regen(b.getAttribute('data-qq-regen')); return; }
     if ((b = t.closest('[data-qq-tag]'))) { addTag(b.getAttribute('data-qq-tag')); return; }
     if ((b = t.closest('[data-qq-untag]'))) { var p = b.getAttribute('data-qq-untag').split(':'); S.data.options.test[p[0]].splice(+p[1], 1); render(); return; }
-    if ((b = t.closest('[data-qq-copy]'))) { copyText(b.getAttribute('data-qq-copy'), b); }
+    if ((b = t.closest('[data-qq-copy]'))) { copyText(b.getAttribute('data-qq-copy'), b); return; }
+    if ((b = t.closest('[data-qq-match]'))) { runMatch(b.getAttribute('data-qq-match') === '1'); return; }
+    if (t.id === 'qq_match_auto') {
+      call('quiqup-match-auto', { on: t.checked }).then(function (r) {
+        if (r.status !== 200) { t.checked = !t.checked; toast('bad', 'Not saved', fail(r.status, r.body, 'change this')); }
+        else if (S.act && S.act.match) S.act.match.auto = t.checked;
+      });
+    }
   });
   document.addEventListener('keydown', function (e) {
     var t = e.target;

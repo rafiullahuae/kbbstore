@@ -40,6 +40,8 @@ final class QuiqupSync extends Command
             return $this->refreshOne($poller, (int) $this->option('order'));
         }
 
+        $this->matchDelivered();
+
         $due = Shipment::query()
             ->whereNotNull('next_poll_at')
             ->where('next_poll_at', '<=', now()->format('Y-m-d H:i:s.u'))
@@ -69,6 +71,33 @@ final class QuiqupSync extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Once an hour while Live, with the switch on (Store -> Quiqup -> Activity):
+     * complete the website orders Quiqup delivered that were booked in Quiqdash
+     * (DeliveredMatcher). One or two reads of the hourly 30.
+     */
+    protected function matchDelivered(): void
+    {
+        // The hour's mark FIRST: the other 59 minutes cost no read at all (the cron's one-query budget).
+        if ($this->option('dry') || ! \Illuminate\Support\Facades\Cache::add('quiqup:match:' . now()->format('YmdH'), 1, 3700)) {
+            return;
+        }
+
+        $settings = app(\App\Services\Quiqup\QuiqupSettings::class);
+
+        if ($settings->mode() !== 'live' || ! ($settings->options()['match_auto'] ?? true)) {
+            return;
+        }
+
+        $r = app(\App\Services\Quiqup\DeliveredMatcher::class)->run(true, 2);
+
+        if ($r['ok'] && $r['done'] !== []) {
+            $settings->setOption('match_last', ['at' => now()->toIso8601String(), 'by' => 'hourly check',
+                'done' => count($r['done']), 'numbers' => array_slice(array_column($r['done'], 'number'), 0, 50)]);
+            $this->line('quiqup: completed ' . count($r['done']) . ' delivered order(s) booked in Quiqdash');
+        }
     }
 
     /** Step 2: finish what a closed tab left queued, 5 a tick. */

@@ -43,6 +43,9 @@ function qqDue(FakeQuiqupClient $fake, string $state = 'ready_for_collection', a
 it('costs one query and no Quiqup call when nothing is due', function () {
     // Defect prevented: an every-minute cron that reads tables for nothing.
     QuiqupKit::shipment(QuiqupKit::order(), ['next_poll_at' => now()->addHour()]);
+    // (2.60.727) The hourly Quiqdash match reads the options once at the top of the hour; this pins every OTHER
+    // minute, which must still cost one query (QuiqupDeliveredMatchTest pins the hourly run itself).
+    \Illuminate\Support\Facades\Cache::put('quiqup:match:' . now()->format('YmdH'), 1, 3700);
 
     DB::enableQueryLog();
     DB::flushQueryLog();

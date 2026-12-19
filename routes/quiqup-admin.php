@@ -33,6 +33,9 @@ Route::post('/quiqup-test', [QuiqupSettingsController::class, 'test']);
 Route::get('/quiqup-activity', [QuiqupSettingsController::class, 'activity']);
 Route::post('/quiqup-mode', [QuiqupSettingsController::class, 'mode']);
 Route::post('/quiqup-test-order', [QuiqupSettingsController::class, 'testOrder']);
+// (19 Dec) Delivered in Quiqdash -> complete here: compare / apply, and the hourly switch.
+Route::post('/quiqup-match', [QuiqupSettingsController::class, 'match']);
+Route::post('/quiqup-match-auto', [QuiqupSettingsController::class, 'matchAuto']);
 
 // P2 -- Store -> Orders -> Schedule with Quiqup, labels, the Delivery card
 use App\Http\Controllers\Admin\QuiqupShipController;

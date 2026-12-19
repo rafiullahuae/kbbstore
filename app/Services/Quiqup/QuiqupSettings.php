@@ -236,6 +236,10 @@ final class QuiqupSettings
             // Written only by setMode().
             'mode' => 'off',
             'mode_log' => [],
+            // (19 Dec) Orders booked straight in Quiqdash: complete the website order once Quiqup says delivered,
+            // matched by order number, else by phone on a Shipped order (DeliveredMatcher). On: the owner asked for it.
+            'match_auto' => true,
+            'match_last' => [],
             // Written only by setTestingEnv().
             'testing_env' => 'sandbox',
         ];
@@ -567,6 +571,19 @@ final class QuiqupSettings
         }
 
         return false;
+    }
+
+    /** Save one top-level option (the matcher's switch and its last run). */
+    public function setOption(string $key, mixed $value): void
+    {
+        if (! in_array($key, ['match_auto', 'match_last'], true)) {
+            throw new \InvalidArgumentException('Unknown option.');
+        }
+        $o = $this->options();
+        $o[$key] = $value;
+        $row = $this->row(self::OPTIONS_ROW);
+        $row->options = $o;
+        $row->save();
     }
 
     /** Flag or unflag one order as a test order (cap 200). */
