@@ -140,6 +140,11 @@ if ($ownerAppPath !== null) {
                 Route::post('/orders/{id}/mark-paid', [OrdersController::class, 'markPaid'])->whereNumber('id')->name('order.paid');
                 // (Lane OL) "Send order link": the admin's own OrderPayLinkController::share(), orders.paylink.
                 Route::post('/orders/{id}/pay-link', [OrdersController::class, 'payLink'])->whereNumber('id')->middleware('throttle:30,1,oa-paylink')->name('order.paylink');
+                // (19 Dec) Schedule with Quiqup from the app: the admin's own QuiqupShipController, quiqup.view / quiqup.ship.
+                Route::get('/orders/{id}/quiqup', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'card'])->whereNumber('id')->name('order.quiqup');
+                Route::post('/orders/{id}/quiqup/preview', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'preview'])->whereNumber('id')->name('order.quiqup.preview');
+                Route::post('/orders/{id}/quiqup/schedule', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'schedule'])->whereNumber('id')->middleware('throttle:20,1,oa-quiqup')->name('order.quiqup.schedule');
+                Route::post('/orders/{id}/quiqup/step', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'step'])->whereNumber('id')->middleware('throttle:30,1,oa-quiqup-step')->name('order.quiqup.step');
 
                 Route::get('/products', [ProductsController::class, 'index'])->name('products');
                 Route::get('/categories', [ProductsController::class, 'categories'])->name('categories');

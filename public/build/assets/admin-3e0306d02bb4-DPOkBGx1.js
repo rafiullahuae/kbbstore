@@ -1093,7 +1093,10 @@
     if(o.qq !== true && o.qq !== false) return '';
     var on = o.qq === true, say = on ? 'Scheduled with Quiqup' : 'Not scheduled with Quiqup yet';
     return '<span class="olqq ' + (on ? 'on' : 'off') + '" title="' + say + '" role="img" aria-label="' + say + '">' +
-      '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v11H1zM14 8h4l3 3v4h-7z"/><circle cx="5.5" cy="17.5" r="2" fill="#fff"/><circle cx="17.5" cy="17.5" r="2" fill="#fff"/></svg></span>';
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v11H1zM14 8h4l3 3v4h-7z"/><circle cx="5.5" cy="17.5" r="2" fill="#fff"/><circle cx="17.5" cy="17.5" r="2" fill="#fff"/></svg></span>' +
+      /* (19 Dec) "once complete, there should be green tick icon beside the truck": Quiqup reported it delivered. */
+      (on && o.qq_done === true ? '<span class="olqq on olqd" style="margin-inline-start:4px" title="Delivered by Quiqup" role="img" aria-label="Delivered by Quiqup">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : '');
   }
 
   function olTable(d, cols){

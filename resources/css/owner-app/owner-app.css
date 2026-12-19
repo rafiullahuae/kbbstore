@@ -925,6 +925,14 @@ details summary::-webkit-details-marker { display: none; }
 .pz-sh { margin: 0; font: 600 13px/1 var(--font); color: var(--ink3); }
 .pz-seg { margin: 0; padding: 0; }
 
+/* (19 Dec) Quiqup on the order list and the Delivery card: grey truck not booked, green truck booked, + green tick delivered. */
+.qqi { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 6px; vertical-align: -2px; line-height: 1; }
+.qqi svg { flex: none; }
+.qqi.on { color: #15a85a; }
+.qqi.off { color: #b3bac7; }
+.qqc .ok { color: #15a85a; font-weight: 600; }
+.qqc .btn svg { vertical-align: -3px; margin-inline-end: 4px; }
+
 /* ---------------------------------------------- Customise app (Lane OA4)
  * Users & Roles → Owner app → Customise app. Every rule below hangs off a
  * class the app puts on <html> (core.js applyUi) — or, for the font, the
@@ -1006,3 +1014,4 @@ html.oa-nosync .ib.sync { display: none; }
 html.oa-nocontact .cu-act { display: none; }
 html.oa-nobulk :is([data-act="selall"], [data-act="selmode"], .bulk) { display: none; }
 html.oa-nobulk .sel { pointer-events: none; }
+

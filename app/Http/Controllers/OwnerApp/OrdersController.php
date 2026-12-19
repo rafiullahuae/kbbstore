@@ -135,7 +135,9 @@ final class OrdersController extends Controller
                 // (3 Dec) the customer corrected the phone / address: the row is highlighted.
                 'o.phone_updated_at', 'o.address_updated_at',
                 DB::raw('(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) as items_n'),
-            ], $byEmirate ? ['o.ship_emirate'] : []));
+            ], $byEmirate ? ['o.ship_emirate'] : [],
+                // (19 Dec) the Quiqup truck and tick, only while Quiqup is on: 0 not booked, 1 booked, 2 delivered.
+                QuiqupController::on() ? [DB::raw(self::QQ_ST)] : []));
 
         $more = $rows->count() > self::PER_PAGE;
         $rows = $rows->take(self::PER_PAGE);
@@ -296,6 +298,9 @@ final class OrdersController extends Controller
         });
     }
 
+    /** One correlated read per page row (the page is 30 rows): 2 delivered, 1 booked, 0 not booked. */
+    private const QQ_ST = "COALESCE((SELECT MAX(CASE WHEN qs.state = 'delivery_complete' THEN 2 ELSE 1 END) FROM shipments qs WHERE qs.order_id = o.id AND qs.active_key IS NOT NULL), 0) as qq_st";
+
     /** @return array<string,mixed> */
     public static function row(object $o): array
     {
@@ -338,6 +343,9 @@ final class OrdersController extends Controller
             'locale' => property_exists($o, 'locale') ? OrdersApiController::orderLocale($o->locale) : null,
             // (3 Dec) the customer corrected the phone / the delivery address after ordering; false where the row
             // carried no column (history, dashboard).
+            // (19 Dec) Quiqup: 'none' grey truck, 'on' green truck, 'done' green truck + tick; null while Quiqup
+            // is off or the row carried no column (history, dashboard), so nothing is shown there.
+            'qq' => property_exists($o, 'qq_st') ? (['none', 'on', 'done'][(int) $o->qq_st] ?? 'none') : null,
             'phone_updated' => ($o->phone_updated_at ?? null) !== null,
             'address_updated' => ($o->address_updated_at ?? null) !== null,
         ];
@@ -512,6 +520,9 @@ final class OrdersController extends Controller
                 // (Lane OL) "Send order link". Allowlisted by OrderPayLink::panel(): eligibility and
                 // the last send, never the link; the ability rides here because `can` is pinned whole.
                 'pay_link' => \App\Services\Orders\OrderPayLink::panel($order) + ['can' => $this->may($request, 'orders.paylink')],
+                // (19 Dec) the Delivery card and "Schedule with Quiqup": null while Quiqup is off or the member's role has no quiqup.view.
+                'quiqup' => $this->may($request, 'quiqup.view') && QuiqupController::on()
+                    ? (app(QuiqupController::class)->card($request, (int) $order->id)->getData(true)['quiqup'] ?? null) : null,
                 'paid_methods' => $mayPay ? app(\App\Services\Orders\ManualPayment::class)->methodsFor($order) : [],
                 'settable' => self::SETTABLE,
             ],

@@ -112,6 +112,9 @@ class OrdersApiController extends Controller
 
     private const QQ_BOOKED = 'EXISTS (SELECT 1 FROM shipments qs WHERE qs.order_id = orders.id AND qs.active_key IS NOT NULL)';
 
+    /** (19 Dec) Quiqup says it was delivered: the row's truck gets a green tick beside it. */
+    private const QQ_DONE = "EXISTS (SELECT 1 FROM shipments qd WHERE qd.order_id = orders.id AND qd.active_key IS NOT NULL AND qd.state = 'delivery_complete')";
+
     private const QQ_SUMS = ', SUM(CASE WHEN ' . self::QQ_BOOKED . " THEN 1 ELSE 0 END) as qon, SUM(CASE WHEN orders.status = 'processing' AND NOT " . self::QQ_BOOKED . ' THEN 1 ELSE 0 END) as qoff';
 
     private ?bool $qqOn = null;
@@ -250,13 +253,15 @@ class OrdersApiController extends Controller
         if ($this->qqOn()) {
             // The row's delivery icon: one correlated EXISTS on the page's own rows, no query of its own.
             $page_q->addSelect(DB::raw('(CASE WHEN ' . self::QQ_BOOKED . ' THEN 1 ELSE 0 END) as qq_booked'));
+            $page_q->addSelect(DB::raw('(CASE WHEN ' . self::QQ_DONE . ' THEN 1 ELSE 0 END) as qq_done'));
         }
 
         $rows = $this->applySort($page_q, $sort)
             ->forPage($page, $perPage)
             ->get()
             // 'qq' (booked with Quiqup, true/false) only while Quiqup is in use: Off, the row is what it was.
-            ->map(fn ($o) => $this->rowToApi($o) + (isset($o->qq_booked) ? ['qq' => (bool) $o->qq_booked] : []))
+            // 'qq_done': Quiqup reported it delivered (owner, 19 Dec: "once complete, there should be green tick icon beside the truck").
+            ->map(fn ($o) => $this->rowToApi($o) + (isset($o->qq_booked) ? ['qq' => (bool) $o->qq_booked, 'qq_done' => (bool) ($o->qq_done ?? false)] : []))
             ->values();
 
         /*

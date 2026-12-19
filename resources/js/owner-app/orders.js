@@ -328,12 +328,18 @@ const payTag = (t) => PAY_TAG[t] ? '<span class="pt pt-' + t + '">' + PAY_TAG[t]
 const lang = (l) => (l === 'ar' || l === 'en') ? '<span class="lg' + (l === 'ar' ? ' ar' : '') + '" title="Placed in ' + (l === 'ar' ? 'Arabic' : 'English') + '">' + l.toUpperCase() + '</span>' : '';
 
 /* (3 Dec) the customer corrected the phone / the address after ordering: the row is tinted and says which. Fixed words. */
+/* (19 Dec) Quiqup on the row, the same signs as Store -> Orders: grey truck not booked yet, green truck booked,
+   green truck + green tick delivered. Absent while Quiqup is off. Constant markup, no text from the server. */
+const QQ_TRUCK = (on) => '<svg width="16" height="16" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v11H1zM14 8h4l3 3v4h-7z"/><circle cx="5.5" cy="17.5" r="2" fill="#fff"/><circle cx="17.5" cy="17.5" r="2" fill="#fff"/></svg>';
+const QQ_TICK = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const QQ_SAY = { none: 'Not scheduled with Quiqup yet', on: 'Scheduled with Quiqup', done: 'Delivered by Quiqup' };
+export const qqIcons = (st) => QQ_SAY[st] ? '<span class="qqi ' + (st === 'none' ? 'off' : 'on') + '" role="img" title="' + QQ_SAY[st] + '" aria-label="' + QQ_SAY[st] + '">' + QQ_TRUCK(st !== 'none') + (st === 'done' ? QQ_TICK : '') + '</span>' : '';
 const upd = (o) => (o.phone_updated ? '<span class="up">Phone updated</span>' : '') + (o.address_updated ? '<span class="up">Address updated</span>' : '');
 
 export function row(o) {
   const ec = fn('emirates') ? o.emirate_code : '';
   return '<div class="row ord' + (L.sel.has(o.id) ? ' on' : '') + (o.id === L.cur ? ' cur' : '') + (o.phone_updated || o.address_updated ? ' upd' : '') + '" data-o="' + o.id + '"><button type="button" class="sel" data-act="sel" aria-label="Select order ' + esc(o.number) + '">' + av(o.name) + ic('check') + '</button>'
-    + '<a class="rm" href="#/orders/' + o.id + '"><b>#' + esc(o.number) + ' <span>' + esc(o.name) + '</span></b><small>' + (ec ? '<span class="em">' + esc(ec) + '</span> ' : '') + (o.locale ? lang(o.locale) + ' ' : (ec ? '· ' : '')) + esc(day(o.created_at)) + ' · ' + esc(time(o.created_at))
+    + '<a class="rm" href="#/orders/' + o.id + '"><b>#' + esc(o.number) + qqIcons(o.qq) + ' <span>' + esc(o.name) + '</span></b><small>' + (ec ? '<span class="em">' + esc(ec) + '</span> ' : '') + (o.locale ? lang(o.locale) + ' ' : (ec ? '· ' : '')) + esc(day(o.created_at)) + ' · ' + esc(time(o.created_at))
     + (o.items !== null && o.items !== undefined ? ' · ' + o.items + ' item' + (o.items === 1 ? '' : 's') : '') + '</small>'
     + (o.source ? '<small class="src">' + esc(o.source) + '</small>' : '') + (o.landing ? '<small class="lnd" title="Landed on ' + esc(o.landing.path) + '">' + esc(o.landing.label) + '</small>' : '')
     + (o.phone_updated || o.address_updated ? '<small class="ups">' + upd(o) + '</small>' : '') + '</a>'
@@ -480,6 +486,7 @@ function paintDetail(host) {
     + '<div class="kv tot"><span>Order total</span><span>' + esc(t.total) + '</span></div>'
     + (t.refunded ? '<div class="kv"><span>Refunded</span><span class="danger">−' + esc(t.refunded) + '</span></div>' : '') + payBlock(o) + '</section>'
     + journeyCard(o)
+    + qqCard(o)
     + '<section class="card"><h4 class="sh">Shipping' + (o.emirate_code ? ' <span class="tag" title="' + esc(o.emirate) + '">' + esc(o.emirate_code) + '</span>' : '') + '</h4>' + addr(o.shipping || o.billing) + (o.shipping_method ? '<div class="kv"><span>Method</span><span>' + esc(o.shipping_method) + '</span></div>' : '')
     + '<details><summary class="lnk">' + ic('down', 's') + 'Show billing</summary>' + addr(o.billing) + '</details></section>'
     + '<section class="card"><h4 class="sh">Customer</h4><' + (o.customer.id ? 'a href="#/customers/' + o.customer.id + '"' : 'div') + ' class="row">' + av(o.customer.name || o.email) + '<div class="rm"><b>' + esc(o.customer.name || o.email) + '</b><small>' + o.customer.orders + ' order' + (o.customer.orders === 1 ? '' : 's') + ' · ' + esc(o.customer.spent_display) + ' lifetime</small></div>' + (o.customer.id ? ic('chev', 'chev s') : '') + '</' + (o.customer.id ? 'a' : 'div') + '>'
@@ -535,6 +542,7 @@ export async function ordersClick(e, view) {
   if (act === 'note') { noteSheet(host); return true; }
   if (act === 'paid') { paidSheet(host); return true; }
   if (act === 'paylink') { await busy(b, () => payLinkSheet(host)); return true; }
+  if (act === 'qq') { await busy(b, () => qqSheet()); return true; }
   return false;
 }
 
@@ -798,6 +806,69 @@ async function payLinkSheet(host) {
     });
   }, 'pl');
   return sent;
+}
+
+/* (19 Dec) "Schedule with Quiqup" in the app: the Delivery card on the order and the booking sheet. Every call
+   runs the admin's own Quiqup code for this one order (QuiqupController); quiqup.ship to book. */
+function qqCard(o) {
+  const q = o.quiqup;
+  if (!q) return '';
+  const s = q.shipment && q.shipment.live ? q.shipment : null;
+  const st = s ? (s.done ? 'done' : 'on') : 'none';
+  const book = !s && q.can_ship && ['processing', 'onhold', 'pending'].indexOf(o.status) !== -1;
+  return '<section class="card qqc"><h4 class="sh">Delivery · Quiqup ' + qqIcons(st) + (q.mode === 'testing' || (s && s.test) ? ' <span class="tag">Test</span>' : '') + '</h4>'
+    + (s ? '<div class="kv"><span>Status</span><span' + (s.done ? ' class="ok"' : '') + '>' + esc(s.state_label || (s.job === 'created' ? 'Booked' : 'Booking…')) + '</span></div>'
+      + (s.qq_id ? '<div class="kv"><span>Quiqup #</span><span>' + esc(s.qq_id) + '</span></div>' : '')
+      + (s.service ? '<div class="kv"><span>Service</span><span>' + esc(s.service) + '</span></div>' : '')
+      + (s.payment ? '<div class="kv"><span>Payment</span><span>' + esc(s.payment) + '</span></div>' : '')
+      + (s.error ? '<p class="alert">' + esc(s.error) + '</p>' : '')
+      + (s.tracking_url ? '<a class="lnk" href="' + esc(s.tracking_url) + '" target="_blank" rel="noopener noreferrer">' + ic('chev', 's') + 'Track the delivery</a>' : '')
+      : '<p class="muted">Not scheduled with Quiqup yet.</p>')
+    + (book ? '<div class="btns"><button type="button" class="btn pri wide" data-act="qq">' + QQ_TRUCK(true) + ' Schedule with Quiqup</button></div>' : '')
+    + '</section>';
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function qqSheet() {
+  const id = O.id;
+  const r = await api('POST', 'orders/' + id + '/quiqup/preview', {});
+  if (!r.ok) { toast(r.data.message || 'Could not open Quiqup.', true); return; }
+  const j = r.data, w = j.row;
+  const opt = (v, label, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(label) + '</option>';
+  const svc = Object.keys(j.services).map((k) => opt(k, j.services[k], k === (w.service || j.default_service))).join('');
+  const ems = j.emirates.map((e) => opt(e, e, e === w.emirate)).join('');
+  sheet('Schedule with Quiqup', '<p class="hint">Order #' + esc(w.number) + ' · ' + esc(w.customer) + (w.cod_aed ? ' · Cash on delivery AED ' + esc(w.cod_aed) : ' · Prepaid') + (j.mode === 'testing' ? ' · Test mode' : '') + '</p>'
+    + (w.blocks.length ? '<p class="alert" data-blocks>' + w.blocks.map(esc).join('<br>') + '</p>' : '')
+    + (w.warns.length ? '<p class="muted">' + w.warns.map(esc).join('<br>') + '</p>' : '')
+    + '<label class="fld"><span>Phone</span><span class="inp"><input name="phone" maxlength="40" inputmode="tel" value="' + esc(w.phone) + '"></span></label>'
+    + '<label class="fld"><span>Address</span><span class="inp"><input name="address1" maxlength="300" value="' + esc(w.address1) + '"></span></label>'
+    + (w.export ? '' : '<label class="fld"><span>Emirate</span><span class="inp"><select name="emirate">' + (w.emirate ? '' : opt('', 'Choose…', true)) + ems + '</select></span></label>')
+    + '<label class="fld"><span>Service</span><span class="inp"><select name="service">' + svc + '</select></span></label>'
+    + '<label class="fld"><span>Parcels</span><span class="inp"><input name="parcels" type="number" min="1" max="10" value="' + (w.parcels || 1) + '"></span></label>'
+    + '<label class="fld"><span>Note for the driver</span><span class="inp"><input name="note" maxlength="250" value="' + esc(w.note) + '"></span></label>'
+    + '<p class="alert" data-err hidden></p><button class="btn pri wide" type="button" data-book>Book with Quiqup</button>', (panel, close) => {
+    const err = $('[data-err]', panel);
+    const say = (t) => { err.hidden = false; err.textContent = t; };
+    $('[data-book]', panel).addEventListener('click', (e) => busy(e.currentTarget, async () => {
+      const v = (n) => { const el = panel.querySelector('[name=' + n + ']'); return el ? el.value.trim() : undefined; };
+      const body = { phone: v('phone'), address1: v('address1'), service: v('service'), parcels: +v('parcels') || 1, note: v('note') };
+      if (!w.export) body.emirate = v('emirate');
+      const res = await api('POST', 'orders/' + id + '/quiqup/schedule', body);
+      if (!res.ok) { say(res.data.message || 'That did not go through.'); return; }
+      if (res.data.blocks.length) { say(res.data.blocks.join(' · ')); return; }
+      if (!res.data.queued) { say(res.data.skipped || 'Not booked.'); return; }
+      // Send it now, a few calls at most; whatever is still queued the minute cron sends.
+      for (let i = 0; i < 4; i++) {
+        const st = await api('POST', 'orders/' + id + '/quiqup/step', {});
+        if (!st.ok || st.data.remaining === 0 || st.data.waiting > 0) break;
+        await sleep(1500);
+      }
+      close();
+      toast('Scheduled with Quiqup');
+      if (O && O.id === id) await fetchOrder(id, false, true);
+    }));
+  }, 'qq');
 }
 
 /** Refresh the list quietly (the live poll found changes). */
