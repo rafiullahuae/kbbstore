@@ -17,7 +17,12 @@
 {!! wordwrap(__('email.order_status.onhold_reply'), 72) !!}
 
 @endif
-@if ($trackable)
+@if ($status === 'shipped' && ($quiqup ?? null) !== null)
+{!! __('email.order_status.quiqup_shipped') !!}
+{!! __('email.order_status.quiqup_order', ['id' => $quiqup['id']]) !!}
+{!! __('email.order_status.quiqup_where') !!} {!! $quiqup['url'] !!}
+
+@elseif ($trackable)
 {!! __('email.order_status.tracking_number', ['number' => $order['number']]) !!}
 {!! wordwrap(__('email.order_status.tracking_where'), 72) !!}
 
@@ -27,6 +32,6 @@
 {!! mb_strtoupper($ctaLabel) !!}
 {!! $ctaUrl !!}
 
-{!! wordwrap($status === 'failed' ? __('email.reminder.button_note') : __('email.order_status.track_note'), 72) !!}
+{!! wordwrap($status === 'failed' ? __('email.reminder.button_note') : ($status === 'shipped' && ($quiqup ?? null) !== null ? __('email.order_status.quiqup_note', ['id' => $quiqup['id'], 'number' => $order['number']]) : __('email.order_status.track_note')), 72) !!}
 
 @include('emails.partials.support-text')

@@ -103,7 +103,7 @@ final class DeliveryTimeline
             ->orderBy('e.state_at')
             ->orderBy('e.id')
             ->select([
-                's.state as s_state', 's.tracking_url', 's.delivery_before', 's.attempts as s_attempts',
+                's.state as s_state', 's.qq_id', 's.tracking_url', 's.delivery_before', 's.attempts as s_attempts',
                 'e.state', 'e.state_at', 'e.attempts',
             ])
             ->selectRaw("(select json_extract(options, {$path}) from quiqup_config where id = 'sandbox') as wording")
@@ -234,6 +234,7 @@ final class DeliveryTimeline
             'ended' => $ended,
             'moving' => ! $ended,
             'track_url' => $url,
+            'qq_id' => is_numeric($first->qq_id ?? null) ? (int) $first->qq_id : null,
             'version' => self::version($order),
         ];
     }

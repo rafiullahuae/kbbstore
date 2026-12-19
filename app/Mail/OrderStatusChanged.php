@@ -347,6 +347,16 @@ class OrderStatusChanged extends OrderMail
 
     public string $ctaLabel = '';
 
+    /**
+     * (19 Dec 2026) The Quiqup parcel behind a shipped order: ['id' => Quiqup's own order number, 'url' =>
+     * its track-parcel.quiqup.com page], or null. The owner: "Shipped with Quiqup with their tracking url and
+     * the order id from quiqup itself ... Track Order should lead to the quiqup website". Only a tracking link
+     * Quiqup itself issued (ShipmentSync::trackingUrl re-checks the host) is ever printed.
+     *
+     * @var array{id: int, url: string}|null
+     */
+    public ?array $quiqup = null;
+
     /** 'card' | 'tabby' | 'tamara' | null — App\Support\PaymentMethodWords. */
     private ?string $payMethod = null;
 
@@ -388,6 +398,29 @@ class OrderStatusChanged extends OrderMail
             $this->ctaUrl = (string) ($this->order['trackUrl'] ?? '');
             $this->ctaLabel = __('email.order_status.view_order');
         }
+
+        if ($status === 'shipped') {
+            $this->quiqup = self::quiqupParcel((int) $order->getKey());
+            if ($this->quiqup !== null) {
+                $this->ctaUrl = $this->quiqup['url'];
+                $this->ctaLabel = __('email.order_status.quiqup_button');
+            }
+        }
+    }
+
+    /** @return array{id: int, url: string}|null  The order's live Quiqup booking with a Quiqup tracking link. One query. */
+    public static function quiqupParcel(int $orderId): ?array
+    {
+        try {
+            $s = \Illuminate\Support\Facades\DB::table('shipments')->where('order_id', $orderId)->whereNotNull('active_key')
+                ->whereNotNull('qq_id')->where(fn ($q) => $q->whereNull('state')->orWhere('state', '!=', 'cancelled'))
+                ->orderByDesc('id')->first(['qq_id', 'tracking_url']);
+        } catch (\Throwable) {
+            return null;   // never cost the customer the email
+        }
+        $url = $s === null ? null : \App\Services\Quiqup\ShipmentSync::trackingUrl($s->tracking_url);
+
+        return $url === null ? null : ['id' => (int) $s->qq_id, 'url' => $url];
     }
 
     /**
@@ -654,6 +687,7 @@ class OrderStatusChanged extends OrderMail
                 'ctaUrl' => $this->ctaUrl,
                 'ctaLabel' => $this->ctaLabel,
                 'trackable' => in_array($this->status, self::TRACKABLE, true),
+                'quiqup' => $this->quiqup,
             ],
         );
     }

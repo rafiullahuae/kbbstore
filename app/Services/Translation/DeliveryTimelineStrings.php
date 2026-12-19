@@ -40,6 +40,9 @@ final class DeliveryTimelineStrings
         'delivery.live_view' => ['Courier\'s live view', 'تتبّع المندوب مباشرة'],
         'delivery.live_note' => ['This page updates by itself while your parcel is on its way.', 'تتحدّث هذه الصفحة تلقائياً أثناء توصيل طلبكِ.'],
         'delivery.updated' => ['Up to date', 'تم التحديث'],
+        'delivery.by_quiqup' => ['Shipped by Quiqup', 'تم الشحن عبر Quiqup'],
+        'delivery.qq_order' => ['Quiqup order :id', 'طلب Quiqup رقم :id'],
+        'delivery.track_now' => ['Track now', 'تتبّعي الآن'],
         // Web Push (opt-in: only phones that allowed notifications).
         'push.delivery_title' => ['Order :order · :step', 'الطلب :order · :step'],
         'push.delivery_out_for_delivery_body' => ['Your parcel is out for delivery today. Tap to follow it.', 'طلبكِ خرج للتوصيل اليوم. اضغطي لمتابعته.'],

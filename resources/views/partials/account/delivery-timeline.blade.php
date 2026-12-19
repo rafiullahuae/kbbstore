@@ -48,12 +48,18 @@
 .kdt-t small{font-size:12px;font-weight:700;color:#1F7D52}
 .kdt-live{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 12px;padding:0 16px;border-radius:12px;border:1px solid var(--line-2);background:#fff;color:var(--ink);font-size:13px;font-weight:700;text-decoration:none}
 .kdt-live:hover{border-color:var(--pink);color:var(--pink-deep)}
+.kdt-qq{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#F3FAF6;border:1px solid #CBE8D8}
+.kdt-qq-t{display:grid;gap:2px;min-width:0;font-size:13px;color:var(--muted)}
+.kdt-qq-t b{font-size:14.5px;font-weight:800;color:var(--ink)}
+.kdt-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;background:#1F7D52;color:#fff;font-size:14px;font-weight:800;text-decoration:none}
+.kdt-go:hover{background:#17663F;color:#fff}
 .kdt-note{margin:0 0 12px;font-size:11.5px;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.kdt-s.now:not(.warn):not(.bad) .kdt-dot{animation:kdtp 2.4s ease-in-out infinite}@keyframes kdtp{50%{box-shadow:0 0 0 8px #E3F4EB}}}
 </style>
 @endpush
 @endonce
 <section class="kdt" data-kbb-tl data-v="{{ $tl['version'] }}"@if ($live) data-live="{{ $live }}" data-ok="{{ __('store.delivery.updated') }}"@endif>
+    @if (! empty($tl['qq_id']))<div class="kdt-qq"><span class="kdt-qq-t"><b>{{ __('store.delivery.by_quiqup') }}</b><span>{{ __('store.delivery.qq_order', ['id' => $tl['qq_id']]) }}</span></span>@if ($tl['track_url'])<a class="kdt-go" href="{{ $tl['track_url'] }}" target="_blank" rel="noopener noreferrer">{!! \App\Support\AccountIcons::svg('pin', 16) !!}{{ __('store.delivery.track_now') }}</a>@endif</div>@endif
     <div class="kdt-hd"><span class="kdt-now" data-kdt-now>{{ $tl['label'] }}</span><span class="kdt-st" role="status" aria-live="polite" data-kdt-st></span></div>
     <div data-kdt-body>@include('partials.account.delivery-timeline-list', ['tl' => $tl])</div>
     @if ($live)<p class="kdt-note">{{ __('store.delivery.live_note') }}</p>@endif

@@ -27,6 +27,10 @@
     // (Lane FGE) A successful order's updates say the gifts were added to it; on hold, cancelled, failed and refunded do not.
     $kitGiftsAdded = in_array($status, ['processing', 'shipped', 'completed'], true);
     $kitTrack = [__('email.order_status.track_button'), $ctaUrl, __('email.order_status.track_note')];
+    $quiqup ??= null;
+    if ($status === 'shipped' && $quiqup !== null) {
+        $kitTrack = [$ctaLabel, $ctaUrl, __('email.order_status.quiqup_note', ['id' => $quiqup['id'], 'number' => $order['number']])];
+    }
 
     $kitShape = [
         'processing' => ['box', 'pink', __('email.kit.eyebrow_processing'), [1, null], true, true, $kitTrack],
@@ -69,6 +73,7 @@
     // <br> and the kit's own <span>.
     $kitNotice = match (true) {
         $status === 'onhold' => ['amber', new \Illuminate\Support\HtmlString(($note !== '' ? '<b>' . e(__('email.order_status.onhold_need')) . '</b> ' . nl2br(e($note)) . ' ' : '') . e(__('email.order_status.onhold_reply')))],
+        $status === 'shipped' && $quiqup !== null => ['pink', new \Illuminate\Support\HtmlString('<b>' . e(__('email.order_status.quiqup_shipped')) . '</b><br>' . e(__('email.order_status.quiqup_order', ['id' => $quiqup['id']])) . '<br><span style="font-size:13px;color:#5E545A;">' . e(__('email.order_status.quiqup_where')) . ' <a href="' . e($quiqup['url']) . '" style="color:#B8325F;font-weight:700;word-break:break-all;">' . e(preg_replace('#^https://#', '', $quiqup['url'])) . '</a></span>')],
         $trackable && in_array($status, ['shipped', 'completed'], true) => ['pink', new \Illuminate\Support\HtmlString('<b>' . e(__('email.order_status.tracking_number', ['number' => $order['number']])) . '</b><br><span style="font-size:13px;color:#5E545A;">' . e(__('email.order_status.tracking_where')) . '</span>')],
         $status === 'cancelled' && $refundSentence !== '' => ['red', $refundSentence],
         default => null,
