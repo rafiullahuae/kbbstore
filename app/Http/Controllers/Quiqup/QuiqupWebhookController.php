@@ -130,7 +130,17 @@ final class QuiqupWebhookController extends Controller
         }
 
         if ($shipment === null) {
-            // An order made by hand in Quiqdash, or one this shop never booked.
+            // (19 Dec) An order booked straight in Quiqdash: link it to its website order now (order number, or the
+            // phone of the one order marked Shipped), so this update and every later one move it. One read of orders.
+            try {
+                $shipment = app(\App\Services\Quiqup\DeliveredMatcher::class)->linkFromWebhook($env, $payload);
+            } catch (\Throwable $e) {
+                Log::warning('quiqup: webhook link failed, the sweep will retry', ['env' => $env, 'error' => mb_substr($e->getMessage(), 0, 200)]);
+            }
+        }
+
+        if ($shipment === null) {
+            // An order made by hand in Quiqdash that matches no website order, or one this shop never booked.
             Cache::increment('quiqup:webhook-unknown:' . now()->format('Ymd'));
 
             return $this->answer('ignored');

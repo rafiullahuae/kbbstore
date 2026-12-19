@@ -1,5 +1,5 @@
-/* 2.60.727: Store -> Quiqup -> Activity -> "Delivered in Quiqdash -> complete here": Check, then Complete.
-   sh tools/qq-preview.sh, seed storage/framework/testing/lane-qq-preview/seed-match.php, then
+/* 2.60.729: Store -> Quiqup -> Activity -> "Booked in Quiqdash -> follow here": Check, then Link.
+   sh tools/qq-preview.sh, seed tools/qq-seed-link.php (artisan tinker --execute="require ..."), then
    BASE=http://127.0.0.1:<port> node tools/qq-match-shots.cjs */
 const fs = require('node:fs'), path = require('node:path');
 const { chromium } = require('playwright');
@@ -27,7 +27,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.waitForSelector('[data-qq-matchcard] .qq-list', { timeout: 20000 });
     if (step === 'apply') {
       await page.click('[data-qq-match="1"]');
-      await page.waitForFunction(() => /Last completed/.test(document.querySelector('[data-qq-matchcard]')?.textContent || ''), null, { timeout: 20000 });
+      await page.waitForFunction(() => /Last linked/.test(document.querySelector('[data-qq-matchcard]')?.textContent || ''), null, { timeout: 20000 });
       await page.click('[data-qq-match="0"]');
       await page.waitForSelector('[data-qq-matchcard] .qq-list', { timeout: 20000 });
     }
@@ -36,7 +36,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.locator('[data-qq-matchcard]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     const card = page.locator('[data-qq-matchcard]');
-    await card.screenshot({ path: `${OUT}/match-${step}-${w}.png` });
+    await card.screenshot({ path: `${OUT}/link-${step}-${w}.png` });
     report.push({ w, step, text: (await card.innerText()).slice(0, 900), scrollW: await page.evaluate(() => document.documentElement.scrollWidth), errors });
     await ctx.close();
   }

@@ -66,7 +66,7 @@ it('completes by order number, or by phone on the one Shipped order, and links e
         ->and(Order::query()->find($byPhone->id)->status)->toBe('completed')
         ->and(Order::query()->find($stillProcessing->id)->status)->toBe('processing');
     $s = Shipment::query()->where('order_id', $byNumber->id)->first();
-    expect($s->qq_id)->toBe(9001)->and($s->state)->toBe('delivery_complete')->and($s->active_key)->toBe($byNumber->id)->and($s->next_poll_at)->toBeNull();
+    expect($s->qq_id)->toBe(9001)->and($s->state)->toBe('delivery_complete')->and($s->active_key)->toBe($byNumber->id);
     expect(\App\Models\OrderNote::query()->where('order_id', $byPhone->id)->where('content', 'like', '%matched by phone%')->exists())->toBeTrue();
 
     // A second run finds them linked and does nothing.
@@ -99,10 +99,11 @@ it('only reads Quiqup orders made since Live, and skips orders the website booke
     expect($r['read'])->toBe(1)->and($r['linked'])->toBe(1)->and($r['done'])->toBe([])
         ->and(Order::query()->find($old->id)->status)->toBe('shipped');
     $call = collect($this->fake->calls)->firstWhere(0, 'listOrders');
-    expect($call[2]['state'])->toBe('delivery_complete')->and($call[1])->toBe('live');
+    // Since Live every state is read (a parcel still on its way is linked too), not only delivered ones.
+    expect($call[2])->not->toHaveKey('state')->and($call[1])->toBe('live');
 });
 
-it('runs once an hour from the minute cron while Live with the switch on, and not with it off', function () {
+it('runs every 15 minutes from the minute cron while Live with the switch on, and not with it off', function () {
     $o = QuiqupKit::order(['order_number' => '57400', 'status' => 'shipped']);
     qmDelivered($this->fake, 9030, '57400', null);
 
@@ -111,13 +112,13 @@ it('runs once an hour from the minute cron while Live with the switch on, and no
     expect(Order::query()->find($o->id)->status)->toBe('shipped');
 
     app(QuiqupSettings::class)->setOption('match_auto', true);
-    Cache::flush();                                            // the next hour
+    Cache::flush();                                            // the next quarter hour
     Artisan::call('kbb:quiqup-sync');
     expect(Order::query()->find($o->id)->status)->toBe('completed');
 
     $reads = $this->fake->count('listOrders');
     Artisan::call('kbb:quiqup-sync');
-    expect($this->fake->count('listOrders'))->toBe($reads);   // the same hour: no second read
+    expect($this->fake->count('listOrders'))->toBe($reads);   // the same quarter hour: no second read
     expect(app(QuiqupSettings::class)->options()['match_last']['numbers'])->toBe(['57400']);
 });
 
@@ -189,4 +190,59 @@ it('refuses a start date on or after Live for previous orders', function () {
     $this->actingAs(QuiqupKit::admin('owner'), 'admin');
     $this->postJson('/admin-api/quiqup-match', ['previous_from' => now('Asia/Dubai')->format('Y-m-d')])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'before Quiqup went Live'));
     $this->postJson('/admin-api/quiqup-match', ['previous_from' => 'yesterday'])->assertStatus(422);
+});
+
+/*
+ * Owner, 19 Dec 2026: "The system is not detecting, for example 57170 i made the shipped myself. so when quiqup
+ * received this order, the quiqup must see that in the website already shipped, so the quiqup will update the
+ * statuses further like completion etc." The webhook dropped every Quiqup id it had no shipment for, and the
+ * check read only delivered orders, so a Quiqdash booking was never followed while it was on its way.
+ */
+it('links a Quiqdash order on its way, keeps it Shipped, then completes it when Quiqup delivers', function () {
+    $o = QuiqupKit::order(['order_number' => '57170', 'status' => 'shipped']);
+    qmDelivered($this->fake, 9300, '57170', null);
+    $this->fake->move(9300, 'out_for_delivery');
+
+    $r = app(DeliveredMatcher::class)->run(true);
+    $s = Shipment::query()->where('order_id', $o->id)->first();
+    expect($r['done'])->toHaveCount(1)
+        ->and($s->qq_id)->toBe(9300)->and($s->state)->toBe('out_for_delivery')->and($s->active_key)->toBe($o->id)
+        ->and(Order::query()->find($o->id)->status)->toBe('shipped')
+        ->and(\App\Models\OrderNote::query()->where('order_id', $o->id)->where('content', 'like', '%booked in Quiqdash%')->exists())->toBeTrue();
+
+    // Quiqup delivers: the ordinary poll now follows it, as for an order the website booked.
+    $this->fake->move(9300, 'delivery_complete');
+    Shipment::query()->whereKey($s->id)->update(['next_poll_at' => now()->subMinute()]);
+    Artisan::call('kbb:quiqup-sync');
+    expect(Order::query()->find($o->id)->status)->toBe('completed');
+    // MUTATION: put the "state === delivery_complete" filter back on the live window and 57170 is never linked -- red.
+});
+
+it('links an unknown Quiqup id from its webhook by order number, and moves the order at once', function () {
+    $o = QuiqupKit::order(['order_number' => '57170', 'status' => 'shipped']);
+    $body = QuiqupKit::json('webhook-ready-for-collection.json');
+    $body['payload'] = array_merge($body['payload'], ['id' => 9400, 'client_order_id' => 9400, 'uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'state' => 'delivery_complete', 'state_updated_at' => now()->utc()->format('Y-m-d\TH:i:s.u\Z'), 'partner_order_id' => '#57170']);
+    $raw = json_encode($body);
+
+    $this->call('POST', '/api/shipping/quiqup/webhook/' . QuiqupKit::URL_SECRET, [], [], [], QuiqupKit::signed($raw), $raw)
+        ->assertOk()->assertExactJson(['result' => 'ok']);
+
+    $s = Shipment::query()->where('order_id', $o->id)->first();
+    expect($s?->qq_id)->toBe(9400)->and($s->state)->toBe('delivery_complete')
+        ->and(Order::query()->find($o->id)->status)->toBe('completed');
+    // MUTATION: drop the linkFromWebhook() call in QuiqupWebhookController and the answer is "ignored" -- red.
+});
+
+it('still ignores a webhook it cannot match, and never links one to an order already finished', function () {
+    $done = QuiqupKit::order(['order_number' => '57171', 'status' => 'completed']);
+    foreach ([['9401', '57999'], ['9402', '57171']] as [$id, $ref]) {
+        $body = QuiqupKit::json('webhook-ready-for-collection.json');
+        $body['payload'] = array_merge($body['payload'], ['id' => (int) $id, 'partner_order_id' => $ref, 'destination' => ['contact_phone' => '0507777777'],
+            'state' => 'out_for_delivery', 'state_updated_at' => now()->utc()->format('Y-m-d\TH:i:s.u\Z')]);
+        $raw = json_encode($body);
+        $this->call('POST', '/api/shipping/quiqup/webhook/' . QuiqupKit::URL_SECRET, [], [], [], QuiqupKit::signed($raw), $raw)
+            ->assertOk()->assertExactJson(['result' => 'ignored']);
+    }
+    expect(Shipment::query()->count())->toBe(0)->and(Order::query()->find($done->id)->status)->toBe('completed');
 });

@@ -74,14 +74,15 @@ final class QuiqupSync extends Command
     }
 
     /**
-     * Once an hour while Live, with the switch on (Store -> Quiqup -> Activity):
-     * complete the website orders Quiqup delivered that were booked in Quiqdash
-     * (DeliveredMatcher). One or two reads of the hourly 30.
+     * Every 15 minutes while Live, with the switch on (Store -> Quiqup -> Activity):
+     * link the orders booked in Quiqdash to their website orders and apply Quiqup's
+     * state (DeliveredMatcher). The webhook links most of them at once; this
+     * catches the rest. One or two reads of the hourly 30.
      */
     protected function matchDelivered(): void
     {
-        // The hour's mark FIRST: the other 59 minutes cost no read at all (the cron's one-query budget).
-        if ($this->option('dry') || ! \Illuminate\Support\Facades\Cache::add('quiqup:match:' . now()->format('YmdH'), 1, 3700)) {
+        // The quarter-hour's mark FIRST: the other minutes cost no read at all (the cron's one-query budget).
+        if ($this->option('dry') || ! \Illuminate\Support\Facades\Cache::add(self::matchKey(), 1, 960)) {
             return;
         }
 
@@ -94,10 +95,16 @@ final class QuiqupSync extends Command
         $r = app(\App\Services\Quiqup\DeliveredMatcher::class)->run(true, 2);
 
         if ($r['ok'] && $r['done'] !== []) {
-            $settings->setOption('match_last', ['at' => now()->toIso8601String(), 'by' => 'hourly check',
+            $settings->setOption('match_last', ['at' => now()->toIso8601String(), 'by' => 'automatic check',
                 'done' => count($r['done']), 'numbers' => array_slice(array_column($r['done'], 'number'), 0, 50)]);
-            $this->line('quiqup: completed ' . count($r['done']) . ' delivered order(s) booked in Quiqdash');
+            $this->line('quiqup: linked ' . count($r['done']) . ' order(s) booked in Quiqdash');
         }
+    }
+
+    /** One key per quarter hour: the Quiqdash link sweep runs at most every 15 minutes (2 reads, of the hourly 30). */
+    public static function matchKey(): string
+    {
+        return 'quiqup:match:' . now()->format('YmdH') . intdiv((int) now()->format('i'), 15);
     }
 
     /** Step 2: finish what a closed tab left queued, 5 a tick. */

@@ -114,13 +114,18 @@ final class DeliveredMatcher
                 break;
             }
             $out['calls']++;
-            $r = $this->client->listOrders('live', ['page' => $page, 'per_page' => 100, 'from' => $from, 'to' => $to, 'state' => 'delivery_complete']);
+            // Since Live: EVERY state Quiqup lists (owner, 19 Dec: "57170 i made the shipped myself ... quiqup must see
+            // that in the website already shipped, so the quiqup will update the statuses further"), so an order booked
+            // in Quiqdash is linked while on the road, not only once delivered. Previous orders: delivered ones only.
+            $r = $this->client->listOrders('live', ['page' => $page, 'per_page' => 100, 'from' => $from, 'to' => $to] + ($previous ? ['state' => 'delivery_complete'] : []));
             if (! $r->ok()) {
                 return ['message' => 'Quiqup did not answer: ' . $r->error] + $out;
             }
             $results = is_array($r->json['results'] ?? null) ? $r->json['results'] : [];
             foreach ($results as $item) {
-                if (is_array($item) && ($item['state'] ?? null) === 'delivery_complete' && is_numeric($item['id'] ?? null)) {
+                $st = is_array($item) ? ($item['state'] ?? null) : null;
+                if (is_array($item) && is_numeric($item['id'] ?? null) && QuiqupStates::wellFormed($st) && $st !== 'cancelled'
+                    && ($st === 'delivery_complete' || ! $previous)) {
                     $created = ShipmentSync::time($item['created_at'] ?? null);
                     if ($created === null ? ! $previous : ($created->gte($since) && (! $previous || $created->lt($live)))) {
                         $items[(int) $item['id']] = $item;
@@ -142,13 +147,66 @@ final class DeliveredMatcher
         $out['linked'] = count($linked);
         $items = array_diff_key($items, array_flip($linked));
 
-        // 3. The website's orders since a fortnight before Live (a parcel can leave days after its order), in one read.
+        $this->match($items, $since, $previous, $live, $out);
+
+        if ($apply) {
+            foreach ($out['matched'] as $m) {
+                if ($onlyIds !== null && ! in_array($m['order_id'], $onlyIds, true)) {
+                    continue;
+                }
+                if ($previous ? $this->complete($m, true) : $this->linkAndApply($m)) {
+                    $out['done'][] = $m;
+                }
+            }
+        }
+
+        $strip = fn (array $rows) => array_map(fn ($m) => array_diff_key($m, ['_item' => 1]), $rows);
+        $out['matched'] = $strip($out['matched']);
+        $out['done'] = $strip($out['done']);
+        $out['ok'] = true;
+
+        return $out;
+    }
+
+    /**
+     * A webhook for a Quiqup order the shop never booked (made in Quiqdash): link it to its website order now, so
+     * this update and every later one moves the order. Null when it matches nothing (the sweep tries again later).
+     */
+    public function linkFromWebhook(string $env, array $payload): ?Shipment
+    {
+        $since = $this->liveSince();
+        if ($env !== 'live' || $since === null || ! is_numeric($payload['id'] ?? null) || ($payload['state'] ?? null) === 'cancelled') {
+            return null;
+        }
+        $out = ['matched' => [], 'check' => [], 'unmatched' => [], 'already' => 0];
+        $this->match([(int) $payload['id'] => $payload], $since, false, $since, $out);
+        $m = $out['matched'][0] ?? null;
+
+        return $m === null ? null : $this->link($m);
+    }
+
+    /**
+     * Match Quiqup orders to website orders, filling $out's matched / check / unmatched / already.
+     *
+     * @param  array<int, array<string,mixed>>  $items
+     */
+    private function match(array $items, CarbonImmutable $since, bool $previous, CarbonImmutable $live, array &$out): void
+    {
+        // The website's orders since a fortnight before the window (a parcel can leave days after its order), in one read.
         $orders = Order::query()
             ->where('created_at', '>=', $since->subDays(14))
             ->when($previous, fn ($q) => $q->where('created_at', '<', $live))
             ->whereIn('status', [...self::OPEN, 'completed'])
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('shipments')->whereColumn('shipments.order_id', 'orders.id')->whereNotNull('shipments.active_key'))
             ->get(['id', 'order_number', 'status', 'phone', 'shipping_address', 'billing_address', 'created_at', 'total']);
+
+        if ($orders->isEmpty()) {
+            foreach ($items as $id => $item) {
+                $out['unmatched'][] = ['qq_id' => $id, 'partner' => is_scalar($item['partner_order_id'] ?? null) ? mb_substr((string) $item['partner_order_id'], 0, 40) : '', 'phone' => self::mask(self::itemPhone($item))];
+            }
+
+            return;
+        }
 
         $byNumber = [];
         $byPhone = [];
@@ -207,29 +265,62 @@ final class DeliveredMatcher
             $out['matched'][] = $row + ['order_id' => (int) $order->id, 'number' => (string) $order->order_number, 'status' => (string) $order->status, 'by' => $by,
                 'name' => mb_substr(trim(($billing['first_name'] ?? '') . ' ' . ($billing['last_name'] ?? '')), 0, 60),
                 'placed' => $order->created_at?->toIso8601String(), 'total' => \App\Support\Money::plain((int) $order->total),
-                'delivered' => ShipmentSync::time($item['state_updated_at'] ?? null)?->toIso8601String(), '_item' => $item];
+                'qq_state' => QuiqupStates::adminLabel((string) ($item['state'] ?? '')),
+                'delivered' => ($item['state'] ?? null) === 'delivery_complete' ? ShipmentSync::time($item['state_updated_at'] ?? null)?->toIso8601String() : null, '_item' => $item];
         }
-
-        if ($apply) {
-            foreach ($out['matched'] as $m) {
-                if ($onlyIds !== null && ! in_array($m['order_id'], $onlyIds, true)) {
-                    continue;
-                }
-                if ($this->complete($m, $previous)) {
-                    $out['done'][] = $m;
-                }
-            }
-        }
-
-        $strip = fn (array $rows) => array_map(fn ($m) => array_diff_key($m, ['_item' => 1]), $rows);
-        $out['matched'] = $strip($out['matched']);
-        $out['done'] = $strip($out['done']);
-        $out['ok'] = true;
-
-        return $out;
     }
 
-    /** Link the Quiqup order to the website order, then complete it. */
+    /** Since Live: link, then let ShipmentSync apply Quiqup's state the way it does for every booking. */
+    private function linkAndApply(array $m): bool
+    {
+        $s = $this->link($m);
+        if ($s === null) {
+            return false;
+        }
+        $obs = ShipmentSync::observe($m['_item']);
+        if ($obs !== null) {
+            app(ShipmentSync::class)->observeAndApply($s, $obs, 'poll');
+        }
+
+        return true;
+    }
+
+    /**
+     * The shipment row for a Quiqdash order: no state yet (the event that follows sets it, writes the note and moves
+     * the order forward), polled from now on like any booking, so later states arrive by webhook or poll.
+     */
+    private function link(array $m): ?Shipment
+    {
+        $item = $m['_item'];
+        $obs = ShipmentSync::observe($item) ?? [];
+
+        return DB::transaction(function () use ($m, $item, $obs) {
+            $order = Order::query()->whereKey($m['order_id'])->lockForUpdate()->first(['id', 'status']);
+            if ($order === null || ! in_array($order->status, self::OPEN, true)
+                || Shipment::query()->where('active_key', $order->id)->exists()
+                || Shipment::query()->where('env', 'live')->where('qq_id', $m['qq_id'])->exists()) {
+                return null;
+            }
+            $kind = is_string($item['kind'] ?? null) ? $item['kind'] : (is_string($item['service_kind'] ?? null) ? $item['service_kind'] : 'partner_next_day');
+            $s = Shipment::create([
+                'order_id' => $order->id, 'env' => 'live', 'generation' => 0, 'test' => false,
+                'request_uuid' => (string) Str::uuid(), 'active_key' => $order->id,
+                'qq_id' => $m['qq_id'], 'qq_uuid' => $obs['uuid'] ?? null, 'tracking_url' => $obs['tracking_url'] ?? null,
+                'service_kind' => mb_substr($kind, 0, 24),
+                'payment_mode' => ($item['payment_mode'] ?? '') === 'paid_on_delivery' ? 'paid_on_delivery' : 'pre_paid',
+                'parcels' => 1, 'job' => 'created', 'next_poll_at' => now()->addMinutes(30)->format('Y-m-d H:i:s.u'),
+                'created_by' => 'Quiqup match',
+            ]);
+            OrderNote::create([
+                'order_id' => $order->id, 'author' => 'Quiqup', 'is_customer_note' => false,
+                'content' => 'Linked to Quiqup #' . $m['qq_id'] . ' (booked in Quiqdash), matched by ' . $m['by'] . '. Quiqup\'s updates now move this order.',
+            ]);
+
+            return $s;
+        });
+    }
+
+    /** Previous orders: link the delivered Quiqup order and complete the website order silently. */
     private function complete(array $m, bool $silent = false): bool
     {
         $item = $m['_item'];
