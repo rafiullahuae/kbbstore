@@ -272,6 +272,10 @@
     "file": "assets/admin-63014ca9b022-acpNC1Dp.js",
     "src": "admin-console/63014ca9b02297092166336d77fada0fab2ae4f5.js"
   },
+  "admin-console/6569dd41e01b6e2bbf72009ec0685e5b62af03c5.js": {
+    "file": "assets/admin-6569dd41e01b-B3081SdJ.js",
+    "src": "admin-console/6569dd41e01b6e2bbf72009ec0685e5b62af03c5.js"
+  },
   "admin-console/65a0a1e9b23afe2e5548ff7ee2fdc1ba0376771a.js": {
     "file": "assets/admin-65a0a1e9b23a-C8Ee_vdL.js",
     "src": "admin-console/65a0a1e9b23afe2e5548ff7ee2fdc1ba0376771a.js"
@@ -359,10 +363,6 @@
   "admin-console/8a06f9ebfb7481e2c09015f721b5d68d87236932.js": {
     "file": "assets/admin-8a06f9ebfb74-B5Eu_Rzv.js",
     "src": "admin-console/8a06f9ebfb7481e2c09015f721b5d68d87236932.js"
-  },
-  "admin-console/8ce76f638577640d9745ec5ac3e768290d9cc975.js": {
-    "file": "assets/admin-8ce76f638577-CV5KSHlh.js",
-    "src": "admin-console/8ce76f638577640d9745ec5ac3e768290d9cc975.js"
   },
   "admin-console/90e8b05134778697ed96c8b88ee0bb1893dc8d2e.js": {
     "file": "assets/admin-90e8b0513477-B9TO4b1V.js",

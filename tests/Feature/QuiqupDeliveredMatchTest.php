@@ -10,6 +10,7 @@ use App\Services\Quiqup\QuiqupSettings;
 use App\Support\AdminCapabilities;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeQuiqupClient;
 use Tests\Support\QuiqupKit;
 use Tests\Support\QuiqupRoutes;
@@ -126,4 +127,66 @@ it('puts both endpoints behind their own capability and fails closed', function 
     $this->actingAs(QuiqupKit::admin('support'), 'admin')->postJson('/admin-api/quiqup-match', ['apply' => true])->assertStatus(403);
     $this->actingAs(QuiqupKit::admin('manager'), 'admin')->postJson('/admin-api/quiqup-match-auto', ['on' => false])->assertStatus(403);
     expect(app(QuiqupSettings::class)->options()['match_auto'])->toBeTrue();
+});
+
+/*
+ * Owner, 19 Dec 2026: "i also need to complete previous orders. but silently, no emails should go out to customer
+ * ... in the user account, the orders must show completed ... give me the proper list so i can confirm and then
+ * the system can complete those orders."
+ */
+it('lists previous orders for confirmation, and completes only the ticked ones, silently', function () {
+    \Illuminate\Support\Facades\Mail::fake();
+    $placed = now()->subDays(20);
+    $a = QuiqupKit::order(['order_number' => '55001', 'status' => 'processing', 'created_at' => $placed]);
+    $b = QuiqupKit::order(['order_number' => '55002', 'status' => 'shipped', 'phone' => '0508880001', 'created_at' => $placed]);
+    $c = QuiqupKit::order(['order_number' => '55003', 'status' => 'shipped', 'created_at' => $placed]);
+    $before = now()->subDays(15)->utc()->format('Y-m-d\TH:i:s\Z');
+    qmDelivered($this->fake, 9101, '55001', null, $before);
+    qmDelivered($this->fake, 9102, null, '+971508880001', $before);
+    qmDelivered($this->fake, 9103, '55003', null, $before);
+    qmDelivered($this->fake, 9104, '55009', null);                  // after Live: not a previous order
+
+    $this->actingAs(QuiqupKit::admin('owner'), 'admin');
+    $from = now('Asia/Dubai')->subDays(30)->format('Y-m-d');
+
+    $list = $this->postJson('/admin-api/quiqup-match', ['previous_from' => $from, 'apply' => false])->assertOk();
+    expect(collect($list->json('matched'))->pluck('number')->sort()->values()->all())->toBe(['55001', '55002', '55003'])
+        ->and($list->json('matched.0'))->toHaveKeys(['name', 'placed', 'delivered', 'total'])
+        ->and(Order::query()->whereIn('id', [$a->id, $b->id, $c->id])->pluck('status')->sort()->values()->all())->toBe(['processing', 'shipped', 'shipped']);
+
+    // Nothing ticked: refused, nothing moves.
+    $this->postJson('/admin-api/quiqup-match', ['previous_from' => $from, 'apply' => true, 'ids' => []])->assertStatus(422);
+
+    // He confirms two of the three.
+    $done = $this->postJson('/admin-api/quiqup-match', ['previous_from' => $from, 'apply' => true, 'ids' => [$a->id, $b->id]])->assertOk();
+    expect($done->json('done'))->toHaveCount(2)
+        ->and(Order::query()->find($a->id)->status)->toBe('completed')
+        ->and(Order::query()->find($b->id)->status)->toBe('completed')
+        ->and(Order::query()->find($c->id)->status)->toBe('shipped');    // not ticked: untouched
+    // MUTATION: drop the $onlyIds check in run() and 55003 is completed too -- red.
+
+    // Silent: no email of any kind, no review request scheduled; the record note says so.
+    \Illuminate\Support\Facades\Mail::assertNothingSent();
+    \Illuminate\Support\Facades\Mail::assertNothingQueued();
+    expect(DB::table('review_requests')->whereIn('order_id', [$a->id, $b->id])->count())->toBe(0)
+        ->and(\App\Models\OrderNote::query()->where('order_id', $a->id)->where('content', 'like', '%Completed silently%')->exists())->toBeTrue();
+    // MUTATION: call $move() without whileSuppressed() in complete() and the completed email goes -- red.
+});
+
+it('still writes to the customer for orders since Live (only previous orders are silent)', function () {
+    \Illuminate\Support\Facades\Mail::fake();
+    $o = QuiqupKit::order(['order_number' => '57500', 'status' => 'shipped']);
+    qmDelivered($this->fake, 9200, '57500', null);
+
+    app(DeliveredMatcher::class)->run(true);
+
+    expect(Order::query()->find($o->id)->status)->toBe('completed')
+        ->and(DB::table('review_requests')->where('order_id', $o->id)->count())->toBe(1);
+    // MUTATION: pass $silent = true for the since-Live run and this order gets no review request -- red.
+});
+
+it('refuses a start date on or after Live for previous orders', function () {
+    $this->actingAs(QuiqupKit::admin('owner'), 'admin');
+    $this->postJson('/admin-api/quiqup-match', ['previous_from' => now('Asia/Dubai')->format('Y-m-d')])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'before Quiqup went Live'));
+    $this->postJson('/admin-api/quiqup-match', ['previous_from' => 'yesterday'])->assertStatus(422);
 });

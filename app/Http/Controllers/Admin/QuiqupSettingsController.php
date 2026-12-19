@@ -10,6 +10,7 @@ use App\Services\Quiqup\QuiqupClient;
 use App\Services\Quiqup\QuiqupSettings;
 use App\Services\Quiqup\QuiqupStates;
 use App\Services\SecurityModule;
+use App\Services\Quiqup\DeliveredMatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -174,9 +175,25 @@ final class QuiqupSettingsController extends Controller
      * (19 Dec) Delivered in Quiqdash, still open here: compare with Quiqup and,
      * with apply=true, complete the matches (DeliveredMatcher). quiqup.ship.
      */
-    public function match(Request $request, \App\Services\Quiqup\DeliveredMatcher $matcher): JsonResponse
+    public function match(Request $request, DeliveredMatcher $matcher): JsonResponse
     {
         $apply = $request->boolean('apply');
+
+        // (19 Dec) Previous orders: from a chosen day up to Live, completed silently, and ONLY the rows he ticked.
+        $day = (string) $request->input('previous_from', '');
+        if ($day !== '') {
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) !== 1 || ($before = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $day, 'Asia/Dubai')) === false) {
+                return response()->json(['ok' => false, 'message' => 'Choose a start date.'], 422);
+            }
+            $ids = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('ids', [])), fn ($i) => $i > 0)));
+            if ($apply && $ids === []) {
+                return response()->json(['ok' => false, 'message' => 'Tick the orders to complete first.'], 422);
+            }
+            $r = $matcher->run($apply, DeliveredMatcher::MAX_PAGES_PREVIOUS, $before, $apply ? array_slice($ids, 0, 1000) : null);
+
+            return response()->json($r + ['previous' => true], $r['ok'] ? 200 : 422);
+        }
+
         $r = $matcher->run($apply);
 
         if ($apply && $r['ok']) {

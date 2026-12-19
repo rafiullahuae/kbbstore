@@ -482,7 +482,60 @@
           (detail ? '<span class="qq-sub">' + esc(detail) + '</span>' : '') + '</div>';
       }).join('') + '</div>';
     }
-    return h + '</section>' + matchCard(a);
+    return h + '</section>' + matchCard(a) + prevCard(a);
+  }
+
+  /* (19 Dec) "complete previous orders. but silently, no emails ... give me the proper list so i can confirm and
+     then the system can complete those orders." Find lists Quiqup's delivered orders from the chosen day up to Live
+     and their website orders; nothing changes until he ticks rows and confirms. */
+  function day(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dubai' }); }
+  function prevCard(a) {
+    var m = a.match || {}, r = S.prev;
+    if (!m.since) return '';
+    if (!S.prevFrom) { var d0 = new Date(m.since); d0.setDate(d0.getDate() - 90); S.prevFrom = d0.toISOString().slice(0, 10); }
+    var h = '<section class="qq-card" data-qq-prevcard><h3>Previous orders (before Live) → complete silently</h3>' +
+      '<p>Quiqup\'s delivered orders from the day you choose up to Live (' + esc(day(m.since)) + '), matched to this shop\'s orders by order number, or by phone when exactly one open order has it. ' +
+      '<b>No email, app notification or review request goes to the customer.</b> The order shows Completed in their account and gets a note for your record. Nothing changes until you tick and confirm.</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="qq-f" style="margin:0"><label for="qq_prev_from">From</label><input type="date" id="qq_prev_from" value="' + esc(S.prevFrom) + '" max="' + esc(String(m.since).slice(0, 10)) + '"></div>' +
+      '<button type="button" class="qq-btn" data-qq-prev="find">' + spin(S.busy === 'prevfind', 'Find previous orders') + '</button></div>';
+    if (r && r.error) h += '<div class="qq-banner warn" style="margin-top:10px">' + esc(r.error) + '</div>';
+    if (r && !r.error) {
+      var rows = r.applied ? r.done : r.matched, sel = S.prevSel || {}, n = rows.filter(function (x) { return sel[x.order_id]; }).length;
+      h += '<p class="qq-sub" style="margin-top:10px">Read ' + esc(r.read) + ' delivered at Quiqup · ' + esc(r.linked) + ' already linked · ' + esc(r.already) + ' already completed here' + (r.message ? ' · ' + esc(r.message) : '') + '</p>';
+      if (r.applied) h += '<div class="qq-banner" style="margin-top:8px">Completed silently: ' + esc(rows.length) + ' order' + (rows.length === 1 ? '' : 's') + '. No customer was written to.</div>';
+      if (!r.applied && rows.length) h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button type="button" class="qq-btn" data-qq-prev="all">Tick all</button><button type="button" class="qq-btn" data-qq-prev="none">Untick all</button>' +
+        '<button type="button" class="qq-btn" data-qq-prev="copy">Copy list</button><button type="button" class="qq-btn go" data-qq-prev="apply"' + (n ? '' : ' disabled') + '>' + spin(S.busy === 'prevapply', 'Complete ' + n + ' selected silently') + '</button></div>';
+      h += '<div class="qq-list">' + (rows.length ? rows.map(function (x) {
+        return '<label class="qq-item" style="cursor:' + (r.applied ? 'default' : 'pointer') + '">' + (r.applied ? '<span class="qq-chip live">Completed</span>' : '<input type="checkbox" data-qq-prevrow="' + esc(x.order_id) + '"' + (sel[x.order_id] ? ' checked' : '') + ' aria-label="Complete order ' + esc(x.number) + '">') +
+          '<b>#' + esc(x.number) + (x.name ? ' · ' + esc(x.name) : '') + '</b><span>' + esc(x.total) + '</span>' +
+          '<span class="qq-sub">' + esc(x.status) + ' · placed ' + esc(day(x.placed)) + ' · delivered ' + esc(day(x.delivered)) + ' · Quiqup ' + esc(x.qq_id) + ' · matched by ' + esc(x.by) + (x.partner ? ' (' + esc(x.partner) + ')' : '') + (x.phone ? ' · ' + esc(x.phone) : '') + '</span></label>';
+      }).join('') : '<div class="qq-empty">No previous order to complete in this range.</div>') +
+        (r.check || []).map(function (x) { return '<div class="qq-item"><span class="qq-chip bad">Check by hand</span><b>Quiqup ' + esc(x.qq_id) + '</b><span>' + esc(x.partner) + '</span><span class="qq-sub">' + esc(x.reason) + '</span></div>'; }).join('') +
+        (r.unmatched || []).map(function (x) { return '<div class="qq-item"><span class="qq-chip off">No match</span><b>Quiqup ' + esc(x.qq_id) + '</b><span>' + esc(x.partner) + '</span><span class="qq-sub">' + (x.phone ? esc(x.phone) + ' · ' : '') + 'no open order with this number or phone.</span></div>'; }).join('') + '</div>';
+    }
+    return h + '</section>';
+  }
+
+  async function runPrev(apply) {
+    if (S.busy) return;
+    var ids = [];
+    if (apply) {
+      ids = (S.prev.matched || []).filter(function (x) { return S.prevSel[x.order_id]; }).map(function (x) { return x.order_id; });
+      if (!ids.length) return;
+      var go = await dialog('<h3>Complete ' + ids.length + ' order' + (ids.length === 1 ? '' : 's') + ' silently?</h3><p>Each moves to Completed with a note. No email, app notification or review request goes to the customer.</p>',
+        [{ label: 'Cancel', value: false }, { label: 'Complete silently', value: true, cls: 'go' }]);
+      if (!go) return;
+    }
+    S.busy = apply ? 'prevapply' : 'prevfind'; render();
+    var r = await call('quiqup-match', { apply: !!apply, previous_from: S.prevFrom, ids: ids });
+    S.busy = '';
+    if (!ours() || S.tab !== 'act') return;
+    if (r.status === 200 && r.body.ok) {
+      S.prev = Object.assign(r.body, { applied: !!apply });
+      if (!apply) { S.prevSel = {}; (r.body.matched || []).forEach(function (x) { S.prevSel[x.order_id] = true; }); }
+      else toast('ok', 'Completed ' + r.body.done.length + ' order' + (r.body.done.length === 1 ? '' : 's') + ' silently', 'No customer was written to.');
+    } else S.prev = { error: fail(r.status, r.body, 'compare with Quiqup') };
+    render();
   }
 
   /* (19 Dec) "when i put the status manually as shipped, and it's completed in quiqup, then it should also
@@ -727,6 +780,21 @@
     if ((b = t.closest('[data-qq-untag]'))) { var p = b.getAttribute('data-qq-untag').split(':'); S.data.options.test[p[0]].splice(+p[1], 1); render(); return; }
     if ((b = t.closest('[data-qq-copy]'))) { copyText(b.getAttribute('data-qq-copy'), b); return; }
     if ((b = t.closest('[data-qq-match]'))) { runMatch(b.getAttribute('data-qq-match') === '1'); return; }
+    if ((b = t.closest('[data-qq-prev]'))) {
+      var k = b.getAttribute('data-qq-prev'), f = document.getElementById('qq_prev_from');
+      if (f && f.value) S.prevFrom = f.value;
+      if (k === 'find') { runPrev(false); return; }
+      if (k === 'apply') { runPrev(true); return; }
+      if (k === 'all' || k === 'none') { (S.prev.matched || []).forEach(function (x) { S.prevSel[x.order_id] = k === 'all'; }); render(); return; }
+      if (k === 'copy') {
+        var txt = (S.prev.matched || []).filter(function (x) { return S.prevSel[x.order_id]; }).map(function (x) { return '#' + x.number + '\t' + (x.name || '') + '\t' + x.total + '\t' + x.status + '\tplaced ' + day(x.placed) + '\tdelivered ' + day(x.delivered) + '\tQuiqup ' + x.qq_id + '\t' + x.by; }).join('\n');
+        var ok = function () { toast('ok', 'List copied', 'Paste it into a sheet or a message to check it.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { toast('warn', 'Copy it by hand', txt); });
+        else toast('warn', 'Copy it by hand', txt);
+      }
+      return;
+    }
+    if ((b = t.closest('[data-qq-prevrow]'))) { S.prevSel[b.getAttribute('data-qq-prevrow')] = b.checked; render(); return; }
     if (t.id === 'qq_match_auto') {
       call('quiqup-match-auto', { on: t.checked }).then(function (r) {
         if (r.status !== 200) { t.checked = !t.checked; toast('bad', 'Not saved', fail(r.status, r.body, 'change this')); }

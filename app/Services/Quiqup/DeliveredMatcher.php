@@ -45,6 +45,9 @@ final class DeliveredMatcher
 {
     public const MAX_PAGES = 5;
 
+    /** Previous orders: a longer history, still inside QuiqupPoller's hourly 30. */
+    public const MAX_PAGES_PREVIOUS = 20;
+
     /** Statuses a delivered parcel may complete (ShipmentSync::forward to 'completed'). */
     private const OPEN = ['processing', 'onhold', 'shipped'];
 
@@ -72,7 +75,14 @@ final class DeliveredMatcher
      *   matched: list<array<string,mixed>>, done: list<array<string,mixed>>, already: int, linked: int,
      *   check: list<array<string,mixed>>, unmatched: list<array<string,mixed>>}
      */
-    public function run(bool $apply, int $maxPages = self::MAX_PAGES): array
+    /**
+     * @param  CarbonImmutable|null  $before  null: Quiqup orders since Live, completed the normal way.
+     *     A date: the PREVIOUS orders, Quiqup orders from that date up to Live (owner, 19 Dec: "complete previous
+     *     orders. but silently, no emails ... give me the proper list so i can confirm"). Those complete with every
+     *     customer message held back, and a phone match may be any open order, because he confirms each row.
+     * @param  list<int>|null  $onlyIds  apply only to these website orders: the rows the owner ticked on the list.
+     */
+    public function run(bool $apply, int $maxPages = self::MAX_PAGES, ?CarbonImmutable $before = null, ?array $onlyIds = null): array
     {
         $out = ['ok' => false, 'message' => '', 'since' => null, 'read' => 0, 'calls' => 0, 'matched' => [], 'done' => [], 'already' => 0, 'linked' => 0, 'check' => [], 'unmatched' => []];
         $since = $this->liveSince();
@@ -83,13 +93,22 @@ final class DeliveredMatcher
         if (! $this->settings->configured('live')) {
             return ['message' => 'Add the live API key under Store → Quiqup → Connection first.'] + $out;
         }
+        $live = $since;
+        $previous = $before !== null;
+        if ($previous) {
+            if ($before->gte($live)) {
+                return ['message' => 'Choose a date before Quiqup went Live (' . $live->setTimezone('Asia/Dubai')->format('j M Y') . ').'] + $out;
+            }
+            $since = $before;
+        }
         $out['since'] = $since->toIso8601String();
+        $out['until'] = $previous ? $live->toIso8601String() : null;
 
-        // 1. Quiqup's delivered orders since Live.
+        // 1. Quiqup's delivered orders in the window: since Live, or from the chosen date up to Live.
         $items = [];
         $from = $since->setTimezone('Asia/Dubai')->format('Y-m-d');
-        $to = now('Asia/Dubai')->format('Y-m-d');
-        for ($page = 1; $page <= max(1, min(self::MAX_PAGES, $maxPages)); $page++) {
+        $to = ($previous ? $live : now())->setTimezone('Asia/Dubai')->format('Y-m-d');
+        for ($page = 1; $page <= max(1, min($previous ? self::MAX_PAGES_PREVIOUS : self::MAX_PAGES, $maxPages)); $page++) {
             if (! $this->poller->spend()) {
                 $out['message'] = 'The hourly limit of ' . QuiqupPoller::HOURLY_CEILING . ' Quiqup reads is used up; the rest is read next hour.';
                 break;
@@ -103,7 +122,7 @@ final class DeliveredMatcher
             foreach ($results as $item) {
                 if (is_array($item) && ($item['state'] ?? null) === 'delivery_complete' && is_numeric($item['id'] ?? null)) {
                     $created = ShipmentSync::time($item['created_at'] ?? null);
-                    if ($created === null || $created->gte($since)) {
+                    if ($created === null ? ! $previous : ($created->gte($since) && (! $previous || $created->lt($live)))) {
                         $items[(int) $item['id']] = $item;
                     }
                 }
@@ -126,9 +145,10 @@ final class DeliveredMatcher
         // 3. The website's orders since a fortnight before Live (a parcel can leave days after its order), in one read.
         $orders = Order::query()
             ->where('created_at', '>=', $since->subDays(14))
+            ->when($previous, fn ($q) => $q->where('created_at', '<', $live))
             ->whereIn('status', [...self::OPEN, 'completed'])
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('shipments')->whereColumn('shipments.order_id', 'orders.id')->whereNotNull('shipments.active_key'))
-            ->get(['id', 'order_number', 'status', 'phone', 'shipping_address', 'billing_address']);
+            ->get(['id', 'order_number', 'status', 'phone', 'shipping_address', 'billing_address', 'created_at', 'total']);
 
         $byNumber = [];
         $byPhone = [];
@@ -155,12 +175,13 @@ final class DeliveredMatcher
                 $order = $byNumber[$n];
                 $by = 'order number';
             } elseif ($phone !== null && isset($byPhone[$phone])) {
-                $shipped = array_values(array_filter($byPhone[$phone], fn (Order $o) => $o->status === 'shipped' && ! isset($claimed[$o->id])));
+                // Automatic: only an order he marked Shipped. Previous orders: any open one, since he confirms each row.
+                $shipped = array_values(array_filter($byPhone[$phone], fn (Order $o) => ($previous ? $o->status !== 'completed' : $o->status === 'shipped') && ! isset($claimed[$o->id])));
                 if (count($shipped) === 1) {
                     $order = $shipped[0];
                     $by = 'phone';
                 } elseif (count($shipped) > 1) {
-                    $out['check'][] = $row + ['reason' => count($shipped) . ' shipped orders have this phone: #' . implode(', #', array_map(fn ($o) => $o->order_number, $shipped))];
+                    $out['check'][] = $row + ['reason' => count($shipped) . ($previous ? ' open' : ' shipped') . ' orders have this phone: #' . implode(', #', array_map(fn ($o) => $o->order_number, $shipped))];
 
                     continue;
                 }
@@ -182,12 +203,19 @@ final class DeliveredMatcher
                 continue;
             }
             $claimed[$order->id] = $id;
-            $out['matched'][] = $row + ['order_id' => (int) $order->id, 'number' => (string) $order->order_number, 'status' => (string) $order->status, 'by' => $by, '_item' => $item];
+            $billing = is_array($order->billing_address) ? $order->billing_address : [];
+            $out['matched'][] = $row + ['order_id' => (int) $order->id, 'number' => (string) $order->order_number, 'status' => (string) $order->status, 'by' => $by,
+                'name' => mb_substr(trim(($billing['first_name'] ?? '') . ' ' . ($billing['last_name'] ?? '')), 0, 60),
+                'placed' => $order->created_at?->toIso8601String(), 'total' => \App\Support\Money::plain((int) $order->total),
+                'delivered' => ShipmentSync::time($item['state_updated_at'] ?? null)?->toIso8601String(), '_item' => $item];
         }
 
         if ($apply) {
             foreach ($out['matched'] as $m) {
-                if ($this->complete($m)) {
+                if ($onlyIds !== null && ! in_array($m['order_id'], $onlyIds, true)) {
+                    continue;
+                }
+                if ($this->complete($m, $previous)) {
                     $out['done'][] = $m;
                 }
             }
@@ -202,13 +230,13 @@ final class DeliveredMatcher
     }
 
     /** Link the Quiqup order to the website order, then complete it. */
-    private function complete(array $m): bool
+    private function complete(array $m, bool $silent = false): bool
     {
         $item = $m['_item'];
         $obs = ShipmentSync::observe($item);
         $at = $obs['state_at'] ?? CarbonImmutable::now();
 
-        $made = DB::transaction(function () use ($m, $item, $obs, $at) {
+        $made = DB::transaction(function () use ($m, $item, $obs, $at, $silent) {
             $order = Order::query()->whereKey($m['order_id'])->lockForUpdate()->first(['id', 'status']);
             if ($order === null || ! in_array($order->status, self::OPEN, true)
                 || Shipment::query()->where('active_key', $order->id)->exists()
@@ -242,7 +270,8 @@ final class DeliveredMatcher
                 'order_id' => $order->id,
                 'author' => 'Quiqup',
                 'is_customer_note' => false,
-                'content' => 'Quiqup: Delivered (' . $at->setTimezone('Asia/Dubai')->format('j M, H:i') . ') · Quiqup #' . $m['qq_id'] . ', booked in Quiqdash, matched by ' . $m['by'] . '.',
+                'content' => 'Quiqup: Delivered (' . $at->setTimezone('Asia/Dubai')->format('j M, H:i') . ') · Quiqup #' . $m['qq_id'] . ', booked in Quiqdash, matched by ' . $m['by'] . '.'
+                    . ($silent ? ' Completed silently for the record: no email, app notification or review request to the customer.' : ''),
             ]);
 
             return true;
@@ -252,7 +281,22 @@ final class DeliveredMatcher
             return false;
         }
 
-        app(OrderStatus::class)->moveTo((int) $m['order_id'], 'completed', 'Quiqup', 'Quiqup: Delivered · matched by ' . $m['by']);
+        $move = fn () => app(OrderStatus::class)->moveTo((int) $m['order_id'], 'completed', 'Quiqup', 'Quiqup: Delivered · matched by ' . $m['by']);
+
+        if (! $silent) {
+            $move();
+
+            return true;
+        }
+
+        // Silent: the order email and the shop-app push share this gate (OrderMailer); the review request is
+        // scheduled by its own listener after commit, so the row it just wrote is removed before anything sends it.
+        app(\App\Services\Mail\OrderStatusMailPolicy::class)->whileSuppressed('Quiqup: previous orders completed for the record', $move);
+        try {
+            DB::table(\App\Services\Reviews\ReviewRequests::TABLE)->where('order_id', $m['order_id'])->where('status', 'scheduled')->delete();
+        } catch (\Throwable) {
+            // No review_requests table on this server: nothing was scheduled.
+        }
 
         return true;
     }
