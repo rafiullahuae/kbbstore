@@ -57,6 +57,81 @@ final class DeliveredMatcher
         private QuiqupPoller $poller,
     ) {}
 
+    /** How long one read of Quiqup's recent orders answers every order marked Shipped (a bulk change reads once). */
+    public const RECENT_TTL = 120;
+
+    /**
+     * (20 Dec 2026) An order marked Shipped by hand: look it up in Quiqup BEFORE its shipped email is written, and
+     * link it when found. The owner: "if it's shipped manually, then the system should find the order id in quiqup
+     * before sending shipped email against that order. and if order id not found in quiqup, then it should not
+     * include any quiqup stuff in the email". Same rules as every other link: order number, or the phone of the one
+     * Shipped order. Null when not found, not Live, or the hourly read ceiling is spent -- and the email then goes
+     * exactly as before. At most one Quiqup read per RECENT_TTL seconds, however many orders are marked at once.
+     */
+    public function findFor(Order $order): ?Shipment
+    {
+        $id = (int) $order->getKey();
+        if ($id <= 0 || Shipment::query()->where('order_id', $id)->whereNotNull('active_key')->exists()) {
+            return null;   // booked from the website, or already linked: nothing to find
+        }
+        $since = $this->liveSince();
+        if ($since === null || $this->settings->mode() !== 'live' || ! $this->settings->configured('live')) {
+            return null;
+        }
+
+        $items = $this->recent($since);
+        if ($items === []) {
+            return null;
+        }
+        $linked = Shipment::query()->where('env', 'live')->whereIn('qq_id', array_keys($items))->pluck('qq_id')->map(fn ($v) => (int) $v)->all();
+        $items = array_diff_key($items, array_flip($linked));
+
+        $out = ['matched' => [], 'check' => [], 'unmatched' => [], 'already' => 0];
+        $this->match($items, $since, false, $since, $out);
+        foreach ($out['matched'] as $m) {
+            if ((int) $m['order_id'] === $id) {
+                return $this->link($m);
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<int, array<string,mixed>>  Quiqup's orders of the last fortnight since Live, not cancelled. Cached briefly. */
+    private function recent(CarbonImmutable $since): array
+    {
+        $key = 'quiqup:recent:' . $since->getTimestamp();
+        $hit = \Illuminate\Support\Facades\Cache::get($key);
+        if (is_array($hit)) {
+            return $hit;
+        }
+        $from = $since->max(now()->subDays(14)->toImmutable())->setTimezone('Asia/Dubai')->format('Y-m-d');
+        $to = now()->setTimezone('Asia/Dubai')->format('Y-m-d');
+        $items = [];
+        for ($page = 1; $page <= 2; $page++) {
+            if (! $this->poller->spend()) {
+                return $items;   // not cached: the next order tries again once the hour turns
+            }
+            $r = $this->client->listOrders('live', ['page' => $page, 'per_page' => 100, 'from' => $from, 'to' => $to]);
+            if (! $r->ok()) {
+                return $items;
+            }
+            $results = is_array($r->json['results'] ?? null) ? $r->json['results'] : [];
+            foreach ($results as $item) {
+                $st = is_array($item) ? ($item['state'] ?? null) : null;
+                if (is_array($item) && is_numeric($item['id'] ?? null) && QuiqupStates::wellFormed($st) && $st !== 'cancelled') {
+                    $items[(int) $item['id']] = $item;
+                }
+            }
+            if (count($results) < 100) {
+                break;
+            }
+        }
+        \Illuminate\Support\Facades\Cache::put($key, $items, self::RECENT_TTL);
+
+        return $items;
+    }
+
     /** When Store -> Quiqup was last switched to Live, from its own mode log. */
     public function liveSince(): ?CarbonImmutable
     {

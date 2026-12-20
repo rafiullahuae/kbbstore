@@ -41,7 +41,22 @@
 .kbbtr-msg{margin-top:18px;border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.55}
 .kbbtr-msg.is-miss{background:#FDECEF;border:1px solid #F6C9D2;color:#B3243F}
 .kbbtr-msg.is-slow{background:#FFF4E5;border:1px solid #F3DCB8;color:#B26A00}
-</style>
+@if ($order)/* (20 Dec 2026) Desktop, once an order is shown: wide, the form and the order on the left, the delivery road map on
+   the right. The owner: "i want the wide design in desktop, in mobile it's fine". Under 1024px nothing here applies,
+   and a page with no order on it is byte-identical to before. */
+@media (min-width:1024px){
+.auth .auth-grid.kbbtr-w{max-width:1080px}
+.kbbtr-w .kbbtr-cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 44px;align-items:start}
+.kbbtr-w .kbbtr-r>:first-child,.kbbtr-w .kbbtr-map>:first-child{margin-top:0}
+.kbbtr-w .kbbtr-map{margin-top:18px}
+.kbbtr-w .kbbtr-tl .kbbtr-r{display:contents}
+.kbbtr-w .kbbtr-tl .kbbtr-l{grid-column:1;grid-row:1}
+.kbbtr-w .kbbtr-tl .kbbtr-card{grid-column:1;grid-row:2;margin-top:24px}
+.kbbtr-w .kbbtr-tl .kbbtr-map{grid-column:2;grid-row:1/span 3;margin-top:0}
+.kbbtr-w .kbbtr-tl .acw-fine{grid-column:1;grid-row:3}
+.kbbtr-w .kbbtr-tl .kbbtr-r>.kbbtr-msg{grid-column:1}
+}
+@endif</style>
 @endpush
 
 @section('content')
@@ -51,9 +66,9 @@
 <div class="acw wide kac kac-trk">@include('partials.account.chrome', ['kacTitle' => __('store.account.nav_track'), 'kacBack' => '/my-account/', 'kacBackLabel' => __('store.account.to_dashboard'), 'kacActive' => 'track', 'kacTag' => 'p'])</div>
 @endauth
 <div class="auth {{ $ap->formClass() }}" style="{{ $ap->cssVariables() }}">
-    <div class="auth-grid">
+    <div class="auth-grid{{ $order ? ' kbbtr-w' : '' }}">
         <div class="authcard">
-            <h1>{{ __('store.track.heading') }}</h1>
+            @if ($order)<div class="kbbtr-cols{{ ! empty($timeline) ? ' kbbtr-tl' : '' }}"><div class="kbbtr-l">@endif<h1>{{ __('store.track.heading') }}</h1>
             <p class="lede">{{ __('store.track.lead') }}</p>
 
             <form method="get" action="{{ Url::to('/track-my-order/') }}">
@@ -88,6 +103,7 @@
                         default => '',
                     };
                 @endphp
+                </div><div class="kbbtr-r">
                 @if (($payNotice ?? null) === 'paid')
                     <div class="kbbtr-msg" role="status" style="background:#EEF8F1;border:1px solid #BFE0CD;color:#1F7D52">{{ __('store.order_pay.already_paid') }}</div>
                 @elseif (($payNotice ?? null) === 'closed')
@@ -113,8 +129,8 @@
                         <div class="kbbtr-row"><span>{{ __('email.refunded.row_order_total') }}</span><span>{!! Money::format((int) $order->total, \App\Services\Mail\OrderEmailPresenter::ledgerWidth($order)) !!}</span></div>
                     </div>
                 </div>
-@if (! empty($timeline))@include('partials.account.delivery-timeline', ['tl' => $timeline, 'live' => $tlLive ?? null])@endif
-                <p class="acw-fine">{!! __('store.track.signed_up', ['link' => '<a href="' . e(Url::to('/my-account/orders/')) . '">' . e(__('store.track.signed_up_link')) . '</a>']) !!}</p>
+@if (! empty($timeline))<div class="kbbtr-map">@include('partials.account.delivery-timeline', ['tl' => $timeline, 'live' => $tlLive ?? null])</div>@endif
+                <p class="acw-fine">{!! __('store.track.signed_up', ['link' => '<a href="' . e(Url::to('/my-account/orders/')) . '">' . e(__('store.track.signed_up_link')) . '</a>']) !!}</p></div></div>
             @endif
         </div>
     </div>

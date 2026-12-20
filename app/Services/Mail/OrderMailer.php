@@ -896,6 +896,18 @@ class OrderMailer
             }
         }
 
+        /*
+         * (20 Dec 2026) Marked Shipped by hand: find the order in Quiqup first, so the email can say "Shipped with
+         * Quiqup" with Quiqup's own number and link. Not found (or Quiqup not Live, or not answering): the email goes
+         * exactly as before, with nothing about Quiqup in it. Never stops the email.
+         */
+        if ($status === 'shipped') {
+            try {
+                app(\App\Services\Quiqup\DeliveredMatcher::class)->findFor($order);
+            } catch (\Throwable) {
+            }
+        }
+
         $order->loadMissing('items');
 
         $sent = $this->send(

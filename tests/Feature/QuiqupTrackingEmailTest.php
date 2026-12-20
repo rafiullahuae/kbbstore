@@ -86,3 +86,101 @@ it('publishes the Arabic for the email box and the tracking strip, and leaves th
         ->and(DB::table('translations')->where('locale', 'ar')->whereIn('field', array_keys($m::rows()))->where('status', 'published')->count())->toBe(8)
         ->and(DB::table('translations')->where('field', 'store.delivery.track_now')->value('value'))->toBe('كلمات المالك');
 });
+
+/*
+ * Owner, 20 Dec 2026: "if it's shipped manually, then the system should find the order id in quiqup before sending
+ * shipped email against that order. and if order id not found in quiqup, then it should not include any quiqup
+ * stuff in the email". Before this, an order marked Shipped by hand before Quiqup's first update reached the shop
+ * got the plain email even though Quiqup already had it.
+ */
+function qqtLive(): Tests\Support\FakeQuiqupClient
+{
+    $fake = Tests\Support\FakeQuiqupClient::install(app());
+    QuiqupKit::configure('live');
+    $o = app(App\Services\Quiqup\QuiqupSettings::class)->options();
+    $o['mode_log'] = [['at' => now()->subDays(3)->toIso8601String(), 'by' => 'Rafi', 'from' => 'testing', 'to' => 'live']];
+    App\Models\QuiqupConfig::query()->where('id', App\Services\Quiqup\QuiqupSettings::OPTIONS_ROW)->update(['options' => $o]);
+    Illuminate\Support\Facades\Cache::flush();
+
+    return $fake;
+}
+
+function qqtBooked(Tests\Support\FakeQuiqupClient $fake, int $id, string $ref, string $phone = '0509999999'): void
+{
+    $fake->orders[$id] = ['id' => $id, 'uuid' => (string) Illuminate\Support\Str::uuid(), 'state' => 'ready_for_collection',
+        'state_updated_at' => now()->utc()->format('Y-m-d\TH:i:s.u\Z'), 'created_at' => now()->subHour()->utc()->format('Y-m-d\TH:i:s\Z'),
+        'partner_order_id' => $ref, 'kind' => 'partner_next_day', 'payment_mode' => 'paid_on_delivery',
+        'tracking_url' => 'https://track-parcel.quiqup.com/aaaabbbbccccdddd' . $id, 'destination' => ['contact_phone' => $phone]];
+}
+
+it('finds an order marked Shipped by hand in Quiqup before the email goes, and the email says Shipped with Quiqup', function () {
+    Illuminate\Support\Facades\Mail::fake();
+    $fake = qqtLive();
+    qqtBooked($fake, 10005101, '57170');
+    $o = QuiqupKit::order(['order_number' => '57170', 'status' => 'processing']);
+
+    app(App\Services\Orders\OrderStatus::class)->moveTo($o, 'shipped', 'Rafi', 'by hand');
+
+    $s = App\Models\Shipment::query()->where('order_id', $o->id)->first();
+    expect($s?->qq_id)->toBe(10005101);
+    Illuminate\Support\Facades\Mail::assertSent(OrderStatusChanged::class, fn ($m) => $m->status === 'shipped'
+        && $m->quiqup === ['id' => 10005101, 'url' => 'https://track-parcel.quiqup.com/aaaabbbbccccdddd10005101']
+        && $m->ctaUrl === 'https://track-parcel.quiqup.com/aaaabbbbccccdddd10005101');
+    // MUTATION: drop the findFor() call in OrderMailer::statusChanged and the email has no Quiqup box -- red.
+});
+
+it('sends the plain shipped email, nothing about Quiqup, when Quiqup has no such order', function () {
+    Illuminate\Support\Facades\Mail::fake();
+    $fake = qqtLive();
+    qqtBooked($fake, 10005102, '57999');                 // a different order
+    $o = QuiqupKit::order(['order_number' => '57171', 'status' => 'processing']);
+
+    app(App\Services\Orders\OrderStatus::class)->moveTo($o, 'shipped', 'Rafi', 'by hand');
+
+    expect(App\Models\Shipment::query()->where('order_id', $o->id)->exists())->toBeFalse();
+    Illuminate\Support\Facades\Mail::assertSent(OrderStatusChanged::class, fn ($m) => $m->quiqup === null && str_contains($m->ctaUrl, '/track-my-order'));
+});
+
+it('reads Quiqup once for a bulk change, and never while Quiqup is not Live', function () {
+    Illuminate\Support\Facades\Mail::fake();
+    $fake = qqtLive();
+    qqtBooked($fake, 10005103, '57180');
+    qqtBooked($fake, 10005104, '57181');
+    $a = QuiqupKit::order(['order_number' => '57180', 'status' => 'processing']);
+    $b = QuiqupKit::order(['order_number' => '57181', 'status' => 'processing']);
+
+    app(App\Services\Orders\OrderStatus::class)->moveTo($a, 'shipped', 'Rafi', 'bulk');
+    app(App\Services\Orders\OrderStatus::class)->moveTo($b, 'shipped', 'Rafi', 'bulk');
+    expect($fake->count('listOrders'))->toBe(1)
+        ->and(App\Models\Shipment::query()->whereIn('order_id', [$a->id, $b->id])->count())->toBe(2);
+    // MUTATION: drop the Cache::put in DeliveredMatcher::recent() and this reads twice -- red.
+
+    $opts = app(App\Services\Quiqup\QuiqupSettings::class)->options();
+    $opts['mode'] = 'off';
+    App\Models\QuiqupConfig::query()->where('id', App\Services\Quiqup\QuiqupSettings::OPTIONS_ROW)->update(['options' => $opts]);
+    Illuminate\Support\Facades\Cache::flush();
+    $c = QuiqupKit::order(['order_number' => '57182', 'status' => 'processing']);
+    app(App\Services\Orders\OrderStatus::class)->moveTo($c, 'shipped', 'Rafi', 'by hand');
+    expect($fake->count('listOrders'))->toBe(1)
+        ->and(App\Models\Shipment::query()->where('order_id', $c->id)->exists())->toBeFalse();
+});
+
+/*
+ * Owner, 20 Dec 2026: "i want the wide design in desktop, in mobile it's fine." Track my order was a 400px column
+ * on a 1280px screen. Desktop (>=1024px) now lays the form and the order on the left and the road map on the right;
+ * the rules sit in a min-width:1024px block, so phones are unchanged, and a page with no order on it is
+ * byte-identical (StorefrontEnglishUnchangedTest pins that half).
+ */
+it('lays a found order out wide on desktop only, and leaves the empty form as it was', function () {
+    qqtShipped();
+    $found = $this->get('/track-my-order?order=57170&email=mariam@example.test')->assertOk()->getContent();
+    expect(substr_count($found, 'class="auth-grid kbbtr-w"'))->toBe(1)
+        ->and(substr_count($found, '<div class="kbbtr-cols kbbtr-tl"><div class="kbbtr-l">'))->toBe(1)
+        ->and(substr_count($found, '<div class="kbbtr-map">'))->toBe(1)
+        ->and($found)->toContain('@media (min-width:1024px){' . "\n" . '.auth .auth-grid.kbbtr-w{max-width:1080px}');
+
+    $empty = $this->get('/track-my-order')->assertOk()->getContent();
+    expect($empty)->not->toContain('kbbtr-w')->not->toContain('kbbtr-cols')->not->toContain('min-width:1024px){' . "\n" . '.auth');
+    // MUTATION: print the @media block without @if ($order) and the empty form page changes -- red here and in
+    // StorefrontEnglishUnchangedTest.
+});
