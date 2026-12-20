@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Translation\DeliveryTimelineStrings;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -24,19 +23,27 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
-    /** @return array<string, array{0: string, 1: string}> field => [English, Arabic] */
+    /**
+     * field => [English, Arabic]. WRITTEN OUT HERE, NOT READ FROM DeliveryTimelineStrings / InterfaceStrings /
+     * ArabicInterfaceDrafts: Core Updates runs this migration in the same PHP process that already loaded those
+     * classes in their OLD form, so reading a key added by this same package failed with "Undefined array key
+     * delivery.by_quiqup" and rolled 2.60.730 back on the live shop (20 Dec 2026). QuiqupTrackingEmailTest holds
+     * these words equal to the classes.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
     public static function rows(): array
     {
-        $rows = [];
-        foreach (['delivery.by_quiqup', 'delivery.qq_order', 'delivery.track_now'] as $k) {
-            $rows['store.' . $k] = DeliveryTimelineStrings::ROWS[$k];
-        }
-        $ar = \App\Services\Translation\ArabicInterfaceDrafts::all();
-        foreach (['quiqup_shipped', 'quiqup_order', 'quiqup_where', 'quiqup_button', 'quiqup_note'] as $k) {
-            $rows['email.order_status.' . $k] = [(string) \App\Services\Translation\InterfaceStrings::english('email.order_status.' . $k), (string) ($ar['email.order_status.' . $k] ?? '')];
-        }
-
-        return array_filter($rows, fn ($r) => $r[0] !== '' && $r[1] !== '');
+        return [
+            'store.delivery.by_quiqup' => ['Shipped by Quiqup', 'تم الشحن عبر Quiqup'],
+            'store.delivery.qq_order' => ['Quiqup order :id', 'طلب Quiqup رقم :id'],
+            'store.delivery.track_now' => ['Track now', 'تتبّعي الآن'],
+            'email.order_status.quiqup_shipped' => ['Shipped with Quiqup', 'تم الشحن مع Quiqup'],
+            'email.order_status.quiqup_order' => ['Quiqup order number: :id', 'رقم طلب Quiqup: :id'],
+            'email.order_status.quiqup_where' => ['Follow your parcel live on Quiqup:', 'تابعي شحنتكِ مباشرة على Quiqup:'],
+            'email.order_status.quiqup_button' => ['Track with Quiqup', 'تتبّعي مع Quiqup'],
+            'email.order_status.quiqup_note' => ['Opens Quiqup\'s live tracking for parcel :id — no sign-in needed. Your order number with us is :number.', 'يفتح صفحة التتبع المباشر من Quiqup للشحنة :id — دون تسجيل دخول. رقم طلبكِ لدينا :number.'],
+        ];
     }
 
     public function up(): void

@@ -82,6 +82,13 @@ it('publishes the Arabic for the email box and the tracking strip, and leaves th
 
     $m->up();
 
+    // The migration's own copy of the words equals the classes the shop reads (it cannot read them: see rows()).
+    foreach ($m::rows() as $field => [$en, $ar]) {
+        $key = str_starts_with($field, 'store.') ? substr($field, 6) : null;
+        expect($key !== null ? \App\Services\Translation\DeliveryTimelineStrings::ROWS[$key] : [\App\Services\Translation\InterfaceStrings::english($field), \App\Services\Translation\ArabicInterfaceDrafts::all()[$field] ?? null])->toBe([$en, $ar], $field);
+    }
+    expect((string) file_get_contents(base_path('database/migrations/2028_03_19_140000_quiqup_tracking_arabic.php')))->not->toContain('Strings::')->not->toContain('Drafts::');
+    // MUTATION: read DeliveryTimelineStrings::ROWS in rows() again (the 2.60.730 rollback) -- red on the line above.
     expect($m::rows())->toHaveCount(8)
         ->and(DB::table('translations')->where('locale', 'ar')->whereIn('field', array_keys($m::rows()))->where('status', 'published')->count())->toBe(8)
         ->and(DB::table('translations')->where('field', 'store.delivery.track_now')->value('value'))->toBe('كلمات المالك');
