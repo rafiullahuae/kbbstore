@@ -125,8 +125,61 @@ it('writes one admin-only order note per applied state and none for a late event
     qqApply($s, 'out_for_delivery', '2026-09-04T08:55:00Z');
     qqApply($s, 'at_depot', '2026-09-03T08:55:00Z');
 
-    $notes = DB::table('order_notes')->where('order_id', $order->id)->where('author', 'Quiqup')->get();
+    // (23 Dec 2026) Out for delivery now also moves the order to Shipped, which writes its own
+    // "Status changed ..." note; this counts the state notes ("Quiqup: <state>") only.
+    $notes = DB::table('order_notes')->where('order_id', $order->id)->where('author', 'Quiqup')->where('content', 'like', 'Quiqup:%')->get();
     expect($notes)->toHaveCount(1)
         ->and((bool) $notes[0]->is_customer_note)->toBeFalse()
         ->and($notes[0]->content)->toContain('Out for delivery')->toContain('SANDBOX');
+});
+
+it('moves the order to Shipped the moment Quiqup has the parcel, whatever state it reports first', function () {
+    // The defect (owner, 23 Dec 2026): "upon receiving the orders by quiqup, the
+    // statuses are not changing to shipped of any order. and once it delivered,
+    // then status changes directly to completed." Only "collected" meant Shipped,
+    // and his parcels never report it: booked -> at the hub -> out for delivery.
+    foreach (['received_at_depot', 'at_depot', 'in_transit', 'scheduled', 'out_for_delivery', 'delivery_failed', 'collected'] as $i => $state) {
+        $order = QuiqupKit::order();
+        $s = QuiqupKit::shipment($order, ['state_at' => '2026-01-01 00:00:00']);
+        qqApply($s, $state, '2026-09-0' . ($i + 1) . 'T08:55:00Z');
+        expect(Order::find($order->id)->status)->toBe('shipped', $state);
+    }
+
+    // Booked but not yet with Quiqup: still Processing.
+    $order = QuiqupKit::order();
+    $s = QuiqupKit::shipment($order, ['state_at' => '2026-01-01 00:00:00']);
+    qqApply($s, 'ready_for_collection', '2026-09-03T08:00:00Z');
+    expect(Order::find($order->id)->status)->toBe('processing');
+
+    // Then the real journey: hub, out for delivery, delivered.
+    qqApply($s, 'at_depot', '2026-09-03T12:00:00Z');
+    expect(Order::find($order->id)->status)->toBe('shipped');
+    qqApply($s, 'out_for_delivery', '2026-09-04T08:00:00Z');
+    qqApply($s, 'delivery_complete', '2026-09-04T11:00:00Z');
+    expect(Order::find($order->id)->status)->toBe('completed')
+        ->and(DB::table('order_notes')->where('order_id', $order->id)->where('content', 'like', 'Status changed from processing to shipped%')->count())->toBe(1)
+        ->and(DB::table('order_notes')->where('order_id', $order->id)->where('content', 'like', 'Status changed from shipped to completed%')->count())->toBe(1);
+});
+
+it('writes Shipped into the SAVED Statuses tab, keeping any status the owner picked himself', function () {
+    $o = app(QuiqupSettings::class)->options();
+    foreach (['at_depot', 'in_transit', 'out_for_delivery', 'collected'] as $st) {
+        $o['statuses'][$st]['status'] = '';
+    }
+    $o['statuses']['delivery_failed']['status'] = 'onhold'; // his own choice
+    QuiqupConfig::query()->whereKey(QuiqupSettings::OPTIONS_ROW)->update(['options' => $o]);
+
+    (require database_path('migrations/2028_03_20_120000_quiqup_shipped_once_quiqup_has_it.php'))->up();
+
+    $after = app(QuiqupSettings::class)->options()['statuses'];
+    expect($after['at_depot']['status'])->toBe('shipped')
+        ->and($after['in_transit']['status'])->toBe('shipped')
+        ->and($after['out_for_delivery']['status'])->toBe('shipped')
+        ->and($after['collected']['status'])->toBe('shipped')
+        ->and($after['delivery_failed']['status'])->toBe('onhold')
+        ->and($after['ready_for_collection']['status'])->toBe('')
+        ->and($after['delivery_complete']['status'])->toBe('completed');
+
+    // A migration may not read a class the same package changes (2.60.730).
+    expect((string) file_get_contents(database_path('migrations/2028_03_20_120000_quiqup_shipped_once_quiqup_has_it.php')))->not->toContain('QuiqupStates::');
 });

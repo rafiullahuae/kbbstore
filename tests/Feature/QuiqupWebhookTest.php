@@ -114,7 +114,9 @@ it('dedupes a redelivered event on (order, state, state_updated_at)', function (
     qqHook($raw, QuiqupKit::signed($raw))->assertOk();
 
     expect(ShipmentEvent::where('shipment_id', $s->id)->count())->toBe(1)
-        ->and(DB::table('order_notes')->where('order_id', $order->id)->where('author', 'Quiqup')->count())->toBe(1);
+        ->and(DB::table('order_notes')->where('order_id', $order->id)->where('author', 'Quiqup')->where('content', 'like', 'Quiqup:%')->count())->toBe(1)
+        // and the one status change it caused (out for delivery -> Shipped, 23 Dec 2026) happened once
+        ->and(DB::table('order_notes')->where('order_id', $order->id)->where('content', 'like', 'Status changed%')->count())->toBe(1);
 });
 
 it('stores an older out-of-order event for the history but never regresses the state', function () {

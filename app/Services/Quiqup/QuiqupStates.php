@@ -48,6 +48,14 @@ final class QuiqupStates
     ];
 
     /**
+     * (23 Dec 2026) EVERY state after Quiqup has the parcel moves the order to
+     * Shipped, not only "collected". The owner: "upon receiving the orders by
+     * quiqup, the statuses are not changing to shipped of any order. and once it
+     * delivered, then status changes directly to completed." His parcels reach
+     * Quiqup without ever reporting "collected" (straight to the hub / in
+     * transit / out for delivery), so Processing jumped to Completed. The order
+     * still only moves forward, so a Shipped or Completed order is untouched.
+     *
      * §6.2, shipped as the defaults. collected -> shipped and
      * delivery_complete -> completed are ON (the owner's open question Q2,
      * shipped at the plan's stated default); returned_to_origin changes nothing
@@ -61,12 +69,12 @@ final class QuiqupStates
         'out_for_collection' => ['status' => '', 'en' => 'Courier on the way to collect', 'ar' => 'المندوب في طريقه لاستلام الطلب', 'email' => false, 'push' => false],
         'collection_failed' => ['status' => '', 'en' => '', 'ar' => '', 'email' => false, 'push' => false],
         'collected' => ['status' => 'shipped', 'en' => 'Picked up by courier', 'ar' => 'تم الاستلام من المندوب', 'email' => false, 'push' => false],
-        'received_at_depot' => ['status' => '', 'en' => 'At the delivery hub', 'ar' => 'في مركز التوزيع', 'email' => false, 'push' => false],
-        'at_depot' => ['status' => '', 'en' => 'At the delivery hub', 'ar' => 'في مركز التوزيع', 'email' => false, 'push' => false],
-        'in_transit' => ['status' => '', 'en' => 'On the way to your emirate', 'ar' => 'في الطريق إلى إمارتك', 'email' => false, 'push' => false],
-        'scheduled' => ['status' => '', 'en' => 'Delivery scheduled', 'ar' => 'تم تحديد موعد التوصيل', 'email' => false, 'push' => false],
-        'out_for_delivery' => ['status' => '', 'en' => 'Out for delivery', 'ar' => 'خرج للتوصيل', 'email' => false, 'push' => true],
-        'delivery_failed' => ['status' => '', 'en' => 'Delivery attempt {n} missed, we will try again', 'ar' => 'تعذّر التوصيل (المحاولة {n})، سنحاول مجدداً', 'email' => false, 'push' => true],
+        'received_at_depot' => ['status' => 'shipped', 'en' => 'At the delivery hub', 'ar' => 'في مركز التوزيع', 'email' => false, 'push' => false],
+        'at_depot' => ['status' => 'shipped', 'en' => 'At the delivery hub', 'ar' => 'في مركز التوزيع', 'email' => false, 'push' => false],
+        'in_transit' => ['status' => 'shipped', 'en' => 'On the way to your emirate', 'ar' => 'في الطريق إلى إمارتك', 'email' => false, 'push' => false],
+        'scheduled' => ['status' => 'shipped', 'en' => 'Delivery scheduled', 'ar' => 'تم تحديد موعد التوصيل', 'email' => false, 'push' => false],
+        'out_for_delivery' => ['status' => 'shipped', 'en' => 'Out for delivery', 'ar' => 'خرج للتوصيل', 'email' => false, 'push' => true],
+        'delivery_failed' => ['status' => 'shipped', 'en' => 'Delivery attempt {n} missed, we will try again', 'ar' => 'تعذّر التوصيل (المحاولة {n})، سنحاول مجدداً', 'email' => false, 'push' => true],
         'on_hold' => ['status' => '', 'en' => 'Delayed', 'ar' => 'متأخر', 'email' => false, 'push' => false],
         'delivery_complete' => ['status' => 'completed', 'en' => 'Delivered', 'ar' => 'تم التوصيل', 'email' => false, 'push' => false],
         'return_to_origin' => ['status' => '', 'en' => 'Returning to us', 'ar' => 'قيد الإرجاع إلينا', 'email' => false, 'push' => false],
