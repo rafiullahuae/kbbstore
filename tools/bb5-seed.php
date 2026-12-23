@@ -11,6 +11,7 @@ foreach ($names as $slug => [$bn, $bs]) {
 }
 DB::table('brand_banners')->update(['active' => false]);
 (require base_path('database/migrations/2028_03_20_100000_brand_banners_five_popular.php'))->up();
+(require base_path('database/migrations/2028_03_20_110000_brand_banners_ingredient_pictures.php'))->up();
 app(\App\Services\SettingsService::class)->set(\App\Services\BrandBanners::SWITCH, '1');
 \Illuminate\Support\Facades\Cache::flush();
 echo DB::table('brand_banners')->where('active', true)->count(), " live\n";

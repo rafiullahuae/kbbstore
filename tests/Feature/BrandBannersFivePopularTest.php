@@ -84,3 +84,43 @@ it('ships every product picture it names, at the size it declares, with a see-th
     // A migration may not read a class the same package changes (2.60.730).
     expect($src)->not->toContain('seed.json')->not->toContain('BrandBanners::');
 });
+
+it('gives each new banner pictures of its own ingredients, and leaves an edited banner alone', function () {
+    // The owner, 23 Dec 2026: "i need the element different, did u make research
+    // on the products?" 2.60.733 borrowed older banners' pictures: lilies and lotus
+    // beside a snail essence, peony and daisy beside a rice sunscreen.
+    BrandBanner::query()->delete();
+    $slugs = [
+        'cosrx-advanced-snail-96-mucin-power-essence-100ml' => 'cosrx',
+        'beauty-of-joseon-relief-sun-rice-probiotics-spf50-pa-50ml' => 'beauty-of-joseon',
+        'laneige-lip-sleeping-mask-20g' => 'laneige',
+        'dr-althea-345-relief-cream' => 'dr-althea',
+        'axis-y-dark-spot-correcting-glow-serum' => 'axis-y',
+    ];
+    $ids = [];
+    foreach ($slugs as $slug => $brand) {
+        $ids[$slug] = bb5Product($slug, $brand);
+    }
+    bb5Migration()->up();
+
+    // The owner changes Dr. Althea's pictures himself before the update arrives.
+    $mine = json_encode([['src' => 'uploads/brand-banners/peony.webp', 'iw' => 400, 'ih' => 317, 'x' => 30, 'y' => 60, 's' => 16, 'r' => 0, 'd' => 9, 'blur' => 0, 'op' => 1]]);
+    DB::table('brand_banners')->where('product_id', $ids['dr-althea-345-relief-cream'])->update(['elements' => $mine]);
+
+    (require database_path('migrations/2028_03_20_110000_brand_banners_ingredient_pictures.php'))->up();
+
+    $pics = fn (string $slug) => array_map(fn ($e) => basename($e['src']),
+        json_decode((string) DB::table('brand_banners')->where('product_id', $ids[$slug])->value('elements'), true));
+
+    expect($pics('cosrx-advanced-snail-96-mucin-power-essence-100ml'))->toBe(['drop-a.webp', 'drop-b.webp', 'drop-a.webp'])
+        ->and($pics('beauty-of-joseon-relief-sun-rice-probiotics-spf50-pa-50ml'))->toContain('rice-stalk.webp')->not->toContain('peony.webp')
+        ->and($pics('laneige-lip-sleeping-mask-20g'))->toContain('strawberry.webp')
+        ->and($pics('axis-y-dark-spot-correcting-glow-serum'))->toContain('rice-stalk.webp')->not->toContain('lime.webp')
+        ->and(DB::table('brand_banners')->where('product_id', $ids['dr-althea-345-relief-cream'])->value('elements'))->toBe($mine)
+        ->and(DB::table('brand_banners')->where('product_id', $ids['axis-y-dark-spot-correcting-glow-serum'])->value('description'))->toContain('sea-buckthorn');
+
+    foreach (['rice-stalk.webp', 'strawberry.webp'] as $f) {
+        $im = imagecreatefromwebp(resource_path('brand-banners/'.$f));
+        expect((imagecolorat($im, 0, 0) >> 24) & 0x7F)->toBe(127, "$f has a clear background");
+    }
+});
