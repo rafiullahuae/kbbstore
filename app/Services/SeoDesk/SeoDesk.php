@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\SeoDesk;
 
 use App\Models\Brand;
+use App\Models\Media;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\Product;
+use App\Support\CoverImage;
 use App\Support\ImageVariants;
 use App\Support\RichText;
 use App\Support\RoutineConcerns;
@@ -60,13 +62,42 @@ use Illuminate\Support\Str;
  */
 final class SeoDesk
 {
-    public const TYPES = ['article', 'link', 'meta', 'report'];
+    public const TYPES = ['article', 'cover', 'link', 'meta', 'report'];
+
+    /**
+     * Article formats (the owner, 29 Dec 2026: "all your blogs in same format. i want different
+     * formats, different lengths etc."). Every article names one; a round may not repeat one, and
+     * an article may not share the format of the desk's last article proposal.
+     */
+    public const FORMATS = ['guide', 'routine', 'comparison', 'myth-vs-fact', 'q-and-a', 'checklist', 'ingredient-explainer', 'quick-read'];
+
+    /** The cover rules (the owner, 29 Dec: "don't give anything for approval without images"). */
+    public const COVER_MAX_BYTES = 2_621_440;
+
+    public const COVER_MAX_PIXELS = 25_000_000;
+
+    public const COVER_MIN_W = 1200;
+
+    public const COVER_MIN_H = 600;
+
+    public const COVER_OUT_W = 1600;
+
+    public const COVER_DIR = 'uploads/seo-desk';
+
+    public const HEADLINE_MAX = 120;
 
     public const MAX_PER_CALL = 30;
 
     public const MAX_PENDING = 120;
 
-    public const MAX_FILE = 2_000_000;
+    /** A round carries its covers as data URLs (≤ 2.5 MB each, ~3.4 MB as base64), so 16 MB. */
+    public const MAX_FILE = 16_000_000;
+
+    /** @var list<string> formats already used by articles in the round being read */
+    private array $roundFormats = [];
+
+    /** sha256 of the last cover read, for "never reuse a cover" */
+    private string $coverSha = '';
 
     public const KEY_HASH = 'seo_desk_key_hash';
 
@@ -131,7 +162,7 @@ final class SeoDesk
     public function notes(): array
     {
         $rows = DB::table('seo_proposals')->orderByDesc('id')->limit(300)
-            ->get(['type', 'status', 'title', 'keyword', 'target_url', 'note', 'batch', 'created_at', 'decided_at']);
+            ->get(['type', 'status', 'title', 'keyword', 'target_url', 'note', 'batch', 'created_at', 'decided_at', 'payload']);
 
         return [
             'waiting' => $rows->where('status', 'pending')->count(),
@@ -140,6 +171,8 @@ final class SeoDesk
                 'type' => $r->type, 'status' => $r->status, 'title' => $r->title, 'keyword' => $r->keyword,
                 'url' => $r->target_url, 'owner_note' => $r->note, 'round' => $r->batch,
                 'sent' => (string) $r->created_at, 'decided' => $r->decided_at ? (string) $r->decided_at : null,
+                // So the next round can rotate formats: the article's format, nothing else of its payload.
+                'format' => $r->type === 'article' ? ((json_decode((string) $r->payload, true) ?: [])['format'] ?? null) : null,
             ])->values()->all(),
         ];
     }
@@ -235,6 +268,7 @@ final class SeoDesk
         }
 
         $pending = DB::table('seo_proposals')->where('status', 'pending')->count();
+        $this->roundFormats = [];
 
         foreach (array_slice($list, 0, self::MAX_PER_CALL) as $i => $raw) {
             if ($pending >= self::MAX_PENDING) {
@@ -298,6 +332,7 @@ final class SeoDesk
 
         return $base + match ($type) {
             'article' => $this->validArticle($in),
+            'cover' => $this->validCover($in),
             'link' => $this->validLink($in),
             'meta' => $this->validMeta($in),
             'report' => ['payload' => json_encode([
@@ -310,7 +345,15 @@ final class SeoDesk
     private function validArticle(array $in): array
     {
         $title = self::need(self::text($in['title'] ?? '', 200), 'title');
-        $slug = Str::slug(self::text($in['slug'] ?? $title, 120));
+        $headline = self::text($in['headline'] ?? '', 1000);
+
+        // The card title is what the OWNER reads ("New article: ..."); the article's own H1 is
+        // `headline`. Before it existed the card title went onto the shop as the post title.
+        if ($headline === '' || mb_strlen($headline) > self::HEADLINE_MAX) {
+            throw new \InvalidArgumentException('headline is required: the article\'s own title as shoppers will read it (its H1, at most '.self::HEADLINE_MAX.' characters, no "New article:" in front).');
+        }
+
+        $slug = Str::slug(self::text($in['slug'] ?? $headline, 120));
 
         if ($slug === '') {
             throw new \InvalidArgumentException('slug is empty.');
@@ -332,6 +375,9 @@ final class SeoDesk
         $this->checkLinks($body, $sources);
 
         $products = $this->liveProducts($in['products'] ?? []);
+        $format = $this->articleFormat($in['format'] ?? null);
+        $cover = $this->storeCover($this->coverImage($in['cover'] ?? null, 'article'), $slug);
+        $this->roundFormats[] = $format;
         $faq = [];
 
         foreach (array_slice(is_array($in['faq'] ?? null) ? $in['faq'] : [], 0, 8) as $f) {
@@ -355,6 +401,10 @@ final class SeoDesk
             'payload' => json_encode([
                 'slug' => $slug,
                 'title' => $title,
+                'headline' => $headline,
+                'format' => $format,
+                'cover' => $cover['path'],
+                'cover_sha' => $cover['sha'],
                 'kind' => in_array($in['kind'] ?? '', ['article', 'routine'], true) ? $in['kind'] : 'article',
                 'concern' => array_key_exists((string) ($in['concern'] ?? ''), RoutineConcerns::LIST) ? (string) $in['concern'] : null,
                 'excerpt' => self::text($in['excerpt'] ?? '', 300),
@@ -368,6 +418,181 @@ final class SeoDesk
                 'sources' => $sources,
             ], JSON_UNESCAPED_UNICODE),
         ];
+    }
+
+    /** A new cover for an article the shop already has: {type: cover, title, why, url: /blog/<slug>/, cover}. */
+    private function validCover(array $in): array
+    {
+        $found = $this->resolve((string) ($in['url'] ?? ''));
+        $post = $found && $found[0] === 'post' ? $found[1] : null;
+
+        if (! $post) {
+            throw new \InvalidArgumentException('url must be the address of an article on the shop (/blog/...): a cover is for an article that exists.');
+        }
+
+        if (DB::table('seo_proposals')->where('type', 'cover')->where('status', 'pending')->where('target_id', $post->id)->exists()) {
+            throw new \InvalidArgumentException('You already have a new cover for this article waiting on the desk.');
+        }
+
+        $cover = $this->storeCover($this->coverImage($in['cover'] ?? null, 'cover'), (string) $post->slug);
+
+        return [
+            'target_type' => 'post',
+            'target_id' => (int) $post->id,
+            'target_url' => url(Url::to(UrlScheme::article((string) $post->slug))),
+            'payload' => json_encode(['cover' => $cover['path'], 'cover_sha' => $cover['sha'], 'current_cover' => CoverImage::src((string) $post->cover)], JSON_UNESCAPED_UNICODE),
+        ];
+    }
+
+    private function articleFormat(mixed $given): string
+    {
+        $format = is_string($given) ? strtolower(trim($given)) : '';
+
+        if (! in_array($format, self::FORMATS, true)) {
+            throw new \InvalidArgumentException('format is required, one of: '.implode(', ', self::FORMATS).'. Rotate them so no two articles look alike.');
+        }
+
+        if (in_array($format, $this->roundFormats, true)) {
+            throw new \InvalidArgumentException('This round already has a "'.$format.'" article. Every article in a round needs a different format, so readers get variety.');
+        }
+
+        $last = json_decode((string) DB::table('seo_proposals')->where('type', 'article')->orderByDesc('id')->value('payload'), true);
+
+        if (is_array($last) && ($last['format'] ?? null) === $format) {
+            throw new \InvalidArgumentException('The last article sent to the desk was a "'.$format.'" too. Use a different format (and length) from the previous article.');
+        }
+
+        return $format;
+    }
+
+    /**
+     * The cover, checked fail-closed: a data URL of real PNG, JPEG or WebP pixels (the declared
+     * type is not trusted; GD decides), at most 2.5 MB and 25 megapixels (read from the header
+     * BEFORE decoding), at least 1200x600, and about 2:1 because the article page draws covers
+     * 16:8. What comes back is a fresh GD image at most 1600 wide: nothing but pixels survives.
+     */
+    private function coverImage(mixed $given, string $for): \GdImage
+    {
+        $fail = function (string $detail) use ($for): never {
+            throw new \InvalidArgumentException(($for === 'article' ? 'Every article needs a cover designed for its content' : 'The cover is not usable')
+                .': cover = a data URL (data:image/webp, jpeg or png;base64,...), 1600x800 made with tools/seo-desk/poster.cjs (at least '
+                .self::COVER_MIN_W.'x'.self::COVER_MIN_H.', width/height 1.7 to 2.3, at most 2.5 MB). '.$detail);
+        };
+
+        $data = is_string($given) ? trim($given) : '';
+
+        if ($data === '') {
+            $fail('This one has none.');
+        }
+
+        if (! preg_match('#^data:image/(?:webp|jpeg|jpg|png);base64,#i', $data, $m)) {
+            $fail('This is not a PNG, JPEG or WebP data URL.');
+        }
+
+        $b64 = preg_replace('/\s+/', '', substr($data, strlen($m[0]))) ?? '';
+
+        if (strlen($b64) > intdiv(self::COVER_MAX_BYTES + 2, 3) * 4) {
+            $fail('This one is larger than 2.5 MB.');
+        }
+
+        $bytes = base64_decode($b64, true);
+
+        if ($bytes === false || $bytes === '' || strlen($bytes) > self::COVER_MAX_BYTES) {
+            $fail('Its base64 does not decode, or it is larger than 2.5 MB.');
+        }
+
+        $info = @getimagesizefromstring($bytes);
+
+        if (! is_array($info) || ! in_array($info[2] ?? 0, [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) {
+            $fail('Its bytes are not a PNG, JPEG or WebP picture.');
+        }
+
+        [$w, $h] = [(int) $info[0], (int) $info[1]];
+
+        if ($w < 1 || $h < 1 || $w * $h > self::COVER_MAX_PIXELS) {
+            $fail('It is over 25 megapixels.');
+        }
+
+        if ($w < self::COVER_MIN_W || $h < self::COVER_MIN_H) {
+            $fail('It is '.$w.'x'.$h.', too small.');
+        }
+
+        $ratio = $w / $h;
+
+        if ($ratio < 1.7 || $ratio > 2.3) {
+            $fail('It is '.$w.'x'.$h.', the wrong shape.');
+        }
+
+        try {
+            $img = @imagecreatefromstring($bytes);
+        } catch (\Throwable) {
+            $img = false;
+        }
+
+        if (! $img instanceof \GdImage) {
+            $fail('Its pixels do not decode.');
+        }
+
+        imagepalettetotruecolor($img);
+        $outW = min($w, self::COVER_OUT_W);
+        $outH = (int) round($h * $outW / $w);
+        $out = imagecreatetruecolor($outW, $outH);
+        imagefill($out, 0, 0, (int) imagecolorallocate($out, 255, 255, 255));
+        imagecopyresampled($out, $img, 0, 0, 0, 0, $outW, $outH, $w, $h);
+        imagedestroy($img);
+
+        $this->coverSha = hash('sha256', $bytes);
+
+        if (DB::table('seo_proposals')->whereIn('type', ['article', 'cover'])->where('payload', 'like', '%"cover_sha":"'.$this->coverSha.'"%')->exists()) {
+            imagedestroy($out);
+            throw new \InvalidArgumentException('This picture was already sent to the desk. Never reuse a cover: design a new one for this article.');
+        }
+
+        return $out;
+    }
+
+    /** @return array{path: string, sha: string} the stored WebP, relative to the web root */
+    private function storeCover(\GdImage $img, string $slug): array
+    {
+        $dir = public_path(self::COVER_DIR);
+
+        if (! is_dir($dir) && ! @mkdir($dir, 0755, true) && ! is_dir($dir)) {
+            imagedestroy($img);
+            throw new \InvalidArgumentException('The shop could not save the cover (its uploads folder is not writable). Nothing was added.');
+        }
+
+        $rel = self::COVER_DIR.'/'.(Str::slug(mb_substr($slug, 0, 80)) ?: 'cover').'-'.bin2hex(random_bytes(4)).'.webp';
+        $ok = imagewebp($img, public_path($rel), 82);
+        imagedestroy($img);
+
+        if (! $ok) {
+            @unlink(public_path($rel));
+            throw new \InvalidArgumentException('The shop could not save the cover. Nothing was added.');
+        }
+
+        return ['path' => $rel, 'sha' => $this->coverSha];
+    }
+
+    /** The desk's own cover file for a card, deleted when the card is turned down; never anything else. */
+    private function dropCover(array $p): void
+    {
+        $rel = (string) ($p['cover'] ?? '');
+
+        if (preg_match('#^'.preg_quote(self::COVER_DIR, '#').'/[a-z0-9-]+-[0-9a-f]{8}\.webp$#', $rel) && is_file(public_path($rel))) {
+            @unlink(public_path($rel));
+        }
+    }
+
+    /** The shop's H1 for an article: its headline; older cards had only the card title, so its label goes. */
+    public static function headlineOf(array $p, string $slug = ''): string
+    {
+        $h = trim((string) ($p['headline'] ?? ''));
+
+        if ($h === '') {
+            $h = trim((string) preg_replace('/^\s*(?:new\s+article|article|routine\s+guide|routine)\s*[:\-\x{2013}\x{2014}]\s*/iu', '', (string) ($p['title'] ?? '')));
+        }
+
+        return $h !== '' ? $h : Str::headline($slug);
     }
 
     private function validLink(array $in): array
@@ -452,12 +677,14 @@ final class SeoDesk
         try {
             $message = match ($row->type) {
                 'article' => $this->applyArticle($p, (bool) ($opts['publish'] ?? false)),
+                'cover' => $this->applyCover((int) $row->target_id, $p),
                 'link' => $this->applyLink((int) $row->target_id, $p),
                 'meta' => $this->applyMeta((string) $row->target_type, (int) $row->target_id, $p, $opts),
                 'report' => 'Marked as read.',
             };
         } catch (\InvalidArgumentException $e) {
             $this->decide($id, 'failed', $e->getMessage(), $by, null);
+            $this->dropCover($p);
 
             return ['ok' => false, 'message' => $e->getMessage()];
         }
@@ -476,6 +703,7 @@ final class SeoDesk
         }
 
         $this->decide($id, 'rejected', null, $by, self::text($note, 1000));
+        $this->dropCover(json_decode((string) $row->payload, true) ?: []);
 
         return true;
     }
@@ -516,11 +744,13 @@ final class SeoDesk
             }
         }
 
+        $cover = $this->coverUrl($p);
+
         $seo = array_filter(['title' => (string) ($p['meta_title'] ?? ''), 'desc' => (string) ($p['meta_description'] ?? '')], fn ($v) => $v !== '');
 
         $post = new Post;
         $post->slug = $slug;
-        $post->title = (string) ($p['title'] ?? '') ?: Str::headline($slug);
+        $post->title = self::headlineOf($p, $slug);
         $post->excerpt = (string) ($p['excerpt'] ?? '') ?: null;
         $post->body = $body;
         $post->tag = (string) ($p['tag'] ?? '') ?: null;
@@ -528,9 +758,41 @@ final class SeoDesk
         $post->status = $publish ? 'published' : 'draft';
         $post->published_at = $publish ? now() : null;
         $post->seo = $seo === [] ? null : $seo;
+
+        if ($cover !== null) {
+            $post->cover = $cover;
+        }
+
         $post->save();
 
         return ($publish ? 'Published at ' : 'Saved as a draft at ').'/blog/'.$slug.'/ (Content -> Articles to edit).';
+    }
+
+    private function applyCover(int $postId, array $p): string
+    {
+        $post = Post::query()->find($postId);
+
+        if (! $post) {
+            throw new \InvalidArgumentException('The article no longer exists.');
+        }
+
+        $cover = $this->coverUrl($p) ?? throw new \InvalidArgumentException('The cover file is no longer on the shop.');
+        $post->cover = $cover;
+        $post->save();
+
+        return 'New cover on "'.$post->title.'".';
+    }
+
+    /** The public URL of the card's stored cover, or null when it has none (an older card) or the file is gone. */
+    private function coverUrl(array $p): ?string
+    {
+        $rel = (string) ($p['cover'] ?? '');
+
+        if (! preg_match('#^'.preg_quote(self::COVER_DIR, '#').'/[a-z0-9-]+-[0-9a-f]{8}\.webp$#', $rel) || ! is_file(public_path($rel))) {
+            return null;
+        }
+
+        return Media::urlFor($rel);
     }
 
     private function applyLink(int $postId, array $p): string
@@ -863,6 +1125,12 @@ final class SeoDesk
             'status' => $status,
             'proposals' => $rows->map(function ($r) use ($cards) {
                 $p = json_decode((string) $r->payload, true) ?: [];
+
+                if (in_array($r->type, ['article', 'cover'], true)) {
+                    $rel = (string) ($p['cover'] ?? '');
+                    $p['cover_url'] = preg_match('#^'.preg_quote(self::COVER_DIR, '#').'/[a-z0-9-]+-[0-9a-f]{8}\.webp$#', $rel) ? asset($rel) : null;
+                    unset($p['cover_sha']);
+                }
 
                 if ($r->type === 'article') {
                     $p['products'] = array_values(array_filter(array_map(fn ($id) => isset($cards[$id]) ? ['id' => (int) $id] + $cards[$id] : null, (array) ($p['products'] ?? []))));

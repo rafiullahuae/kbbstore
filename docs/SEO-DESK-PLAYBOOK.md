@@ -37,6 +37,13 @@ turned off): send the file to the owner with SendUserFile instead and say in
 one line that he can connect Claude on Store → SEO Desk. Any other failure:
 same fallback, with the error in one line.
 
+A round with covers is several MB. The desk accepts up to 16 MB, but the
+server's own PHP limit (`post_max_size`, a Cloudways server setting, not
+something a round or a package changes) comes first: if `send` answers **413**,
+send the articles in two calls of fewer articles each, and tell the owner in one
+line that Cloudways → Application → Application Settings → PHP `post_max_size`
+should be at least 32M.
+
 The desk refuses what is unsafe (outside links, products that are hidden or
 sold out, pages that do not exist, an idea the owner already rejected or still
 has waiting), so a mistake costs a line in the "left out" list, never a change
@@ -158,6 +165,14 @@ competitor gap, the weak title) and the expected result, in plain English
 **article**: a new article, or a routine guide (`"kind": "routine"` with
 `"concern"` one of: hydration, dark-spots, acne, ageing, sensitivity, pores,
 dullness, sun).
+`title` is the CARD title, for the owner ("New article: sunscreens for oily
+skin"); it never reaches the shop. `headline` (required, ≤ 120 characters) is
+the article's own title, its H1 as shoppers read it ("The best Korean
+sunscreens for oily skin in UAE heat"), with no "New article:" or "Routine
+guide:" in front; the slug is made from it when `slug` is absent.
+`format` (required): one of `guide`, `routine`, `comparison`, `myth-vs-fact`,
+`q-and-a`, `checklist`, `ingredient-explainer`, `quick-read` (see "Formats and
+lengths"). `cover` (required): the poster, as a data URL (see "Covers").
 `slug`, `excerpt`, `meta_title` (≤ 60 characters), `meta_description`
 (≤ 155), `tag`, `body_html` (h2/h3/p/ul/ol/table/strong/em/a only; no h1, no
 images; 600+ characters of text), `products` (3–8 product page addresses),
@@ -170,6 +185,11 @@ A routine guide: AM and PM steps in order (cleanse, tone, treat, moisturise,
 sunscreen in the morning), one product per step with why it suits that
 concern, how long before results, what not to combine, and a simpler 3-step
 version for beginners.
+
+**cover**: a new cover for an article the shop ALREADY has (for example one
+still showing the plain placeholder). `title` (card title), `why`, `url`
+(`/blog/<slug>/`, must exist), `cover` (data URL, same rules as an article's).
+Approving it replaces that article's cover. One waiting per article.
 
 **link**: an internal link inside an existing article. `source_url` (the
 article's address), `sentence` (copied exactly from the article, 20+
@@ -203,6 +223,73 @@ At most 30 rows. `url` is OUR page (or empty when we have none), `leaders` are
 bare domains of the shops above us. The desk shows the movement since last
 week's report by itself.
 
+### Covers (mandatory)
+
+The owner, 29 Dec 2026: "don't give anything for approval without images
+design according to the content. all the products images u have from our
+website". The desk LEAVES OUT any article without a valid cover.
+
+- Make every cover with `tools/seo-desk/poster.cjs` from the article's own
+  products and topic:
+
+  ```sh
+  cat > /tmp/poster-spec.json <<'EOF'
+  {"title": "<the article's headline>", "kicker": "Eye care", "subtitle": "optional, one line",
+   "layout": "shelf", "palette": "mint",
+   "products": ["https://kbeautybliss.com/product/<slug>/", "<slug>"]}
+  EOF
+  node tools/seo-desk/poster.cjs /tmp/poster-spec.json --out /tmp/poster-1 --png
+  ```
+
+  It prints `{"ok": true, ...}` and writes `poster.webp`, `poster.png` (look at
+  it with Read before sending) and `poster.datauri.txt`: put that file's text
+  into the proposal's `cover`. `"ok": false` names what is wrong (a headline
+  over 3 lines, text over a product): fix the spec and run again. Write posters
+  to a scratch folder, never into the repository.
+- Layouts: `shelf` (products in a row on a pastel shelf), `hero` (one big
+  product on a disc), `split` (text left, products on a panel right), `grid`
+  (four tiles, one product each), `ingredient` (a big ingredient word behind
+  the products; set `"ingredient": "Centella"`), `ribbon` (products along a
+  diagonal band). Palettes: `blush`, `peach`, `mint`, `lilac`, `sky`, `butter`,
+  `sand`, or two hex colours `["#FDEFF3", "#F6D3DE"]`. Samples:
+  `docs/lane-desk-posters/`.
+- Use a DIFFERENT layout and palette from the previous article (check
+  `desk.sh notes` and your last round), and products that the article really
+  recommends (1–6; 3–4 looks best).
+- Never reuse a cover: the desk refuses a picture it has already been sent.
+  Never a stock photo of a person, never a picture from another site. The
+  poster tool fetches only the shop's own product photos, one request a
+  second; do not run it in a tight loop.
+- The rules the desk checks: a data URL `data:image/webp|jpeg|png;base64,…`,
+  real pixels (an SVG or anything else is refused whatever it claims to be),
+  at most 2.5 MB and 25 megapixels, at least 1200×600, width/height between
+  1.7 and 2.3 (the article page draws covers 16:8). 1600×800 is right. The
+  desk re-encodes it as WebP and shows it to the owner on the card.
+
+### Formats and lengths
+
+The owner: "all your blogs in same format. i want different formats,
+different lengths etc. so the users can take more interests in reading." Every
+article names its `format`, and the desk refuses two articles with the same
+format in one round, and an article with the same format as the last article
+it was sent (whatever the owner did with it).
+
+- `guide`: a full explanation of a topic, sections building on each other.
+- `routine`: numbered AM/PM steps, one product per step (use `kind: routine`).
+- `comparison`: two to four products or ingredients side by side, with a table.
+- `myth-vs-fact`: myth/fact pairs, each answered in a short paragraph.
+- `q-and-a`: real questions as headings, a direct answer under each.
+- `checklist`: a scannable list of things to do or check, with a line of why.
+- `ingredient-explainer`: one ingredient: what it is, who it suits, how to
+  use it, what to pair it with and avoid.
+- `quick-read`: one question answered fast, for mobile readers.
+
+Vary the length on purpose and state the target at the top of `why`
+("Target: quick read, 650 words"): **quick-read 500–800 words**, **standard
+900–1,400**, **deep guide 1,600–2,400**. Vary the structure with the format
+(tables for comparisons, numbered steps for routines, myth/fact pairs, Q&A
+headings, checklists) so no two consecutive articles look alike.
+
 ---
 
 ## 5. The round, step by step
@@ -213,7 +300,9 @@ week's report by itself.
 3. Write. Read every article back as the shopper. Cut filler. Check every
    product address is in the sitemap and in stock, every sentence for a link
    is copied exactly, every source opens.
-4. Validate the JSON (`python3 -m json.tool file.json`).
+4. Make each article's cover (§4, "Covers") and look at every poster.png.
+   Validate the JSON (`python3 -m json.tool file.json`). With covers inside, a
+   round is a few MB: that is expected (the desk takes up to 16 MB).
 5. Send it with `desk.sh send` (§0). Finish with a three-line summary in the
    session. Change nothing in the repository: no commits, no pushes, no PRs.
 

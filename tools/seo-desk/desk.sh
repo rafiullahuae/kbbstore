@@ -13,7 +13,8 @@ case "${1:-}" in
     ;;
   send)
     FILE=${2:?round file}
-    curl -sS --fail-with-body -H 'Accept: application/json' -H 'Content-Type: application/json' --data-binary "@$FILE" "$SITE/seo-desk/v1/round"
+    # --data-binary @file streams the round as it is (covers make it a few MB); no Expect: 100-continue.
+    curl -sS --fail-with-body --max-time 300 -H 'Expect:' -H 'Accept: application/json' -H 'Content-Type: application/json' --data-binary "@$FILE" "$SITE/seo-desk/v1/round"
     ;;
   *)
     echo "usage: desk.sh notes | desk.sh send <round.json>" >&2; exit 2
