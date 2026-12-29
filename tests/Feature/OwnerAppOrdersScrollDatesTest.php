@@ -176,7 +176,9 @@ it('draws Today, Yesterday, Last 7 days and Custom, which set the list\'s own fr
     expect($js)->toContain("[L.from, L.to] = on === k ? ['', ''] : dateRange(k, todayKey());")
         ->toContain("if (k === 'custom') { customSheet(view); return true; }")
         ->toContain("const todayKey = () => (isDay(L.today) ? L.today : ymd(new Date()));");
-    expect(substr_count($js, "api('GET'"))->toBe(3);   // the list, Show more, the order: nothing new
+    // the list, Show more, the order -- and (29 Dec, 2.60.736) the Edit address sheet's own GET when it is opened: nothing else
+    expect(substr_count($js, "api('GET'"))->toBe(4);
+    expect(substr_count($js, "api('GET', 'orders/' + id + '/address')"))->toBe(1);
 
     // The CSP refuses inline styles: none in the new markup.
     expect(osdFn('customSheet') . osdFn('dateChips'))->not->toContain('style=');

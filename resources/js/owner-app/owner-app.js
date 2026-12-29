@@ -356,6 +356,10 @@ function catchUp(initial, passive) {
       else if (route.name === 'orders') await refreshOrdersList();
       else if (route.name === 'products' && !route.id) await refreshProductsList();
       else if (route.name === 'notifications') await fetchNotifications(true);
+      // (29 Dec) The order that is open, when the feed names it (an address edited, a status moved on another
+      // device): redrawn in place from its own one request, the list beside it (tablet) by the line above.
+      const oid = route.name === 'orders' ? +route.id || 0 : 0;
+      if (oid && ev.some((x) => x.ref === oid && String(x.type).indexOf('order.') === 0)) await fetchOrder(oid, true, true);
     }
     return true;
   });

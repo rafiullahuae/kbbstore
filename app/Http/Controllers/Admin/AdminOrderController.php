@@ -704,6 +704,10 @@ class AdminOrderController extends Controller
             'is_customer_note' => false,
         ]);
 
+        // (29 Dec) the owner app's change feed: every open device redraws this
+        // order (and its list row) in place. One INSERT; it cannot throw.
+        \App\Services\OwnerApp\OwnerAppEvents::orderEdited($order, $data['type'], $changes);
+
         return response()->json([
             'ok' => true,
             'changed' => count($changes),

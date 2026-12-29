@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\Log;
  */
 final class OwnerAppEvents
 {
-    public const TYPES = ['order.new', 'order.status', 'order.failed', 'order.refunded', 'stock.low', 'stock.out'];
+    public const TYPES = ['order.new', 'order.status', 'order.failed', 'order.refunded', 'order.edited', 'stock.low', 'stock.out'];
 
     /** What a member can switch on and off, and which events each switch covers. */
     public const GROUPS = [
@@ -117,6 +117,26 @@ final class OwnerAppEvents
         }
     }
 
+    /**
+     * (29 Dec) An order's shipping or billing details were edited (Store ->
+     * Orders or the owner app). In the feed so every open app redraws the
+     * order in place; in no notification group, so it is never pushed. The
+     * body names the FIELDS that moved, never their values.
+     *
+     * @param  list<string>  $changes  "City: Dubai → Sharjah" lines
+     */
+    public static function orderEdited(Order $order, string $type, array $changes): void
+    {
+        if ((string) $order->origin === 'sample' || $changes === []) {
+            return;
+        }
+
+        $fields = array_values(array_unique(array_map(static fn (string $c) => strstr($c, ':', true) ?: $c, $changes)));
+        $what = $type === 'billing' ? 'Billing details' : 'Shipping address';
+
+        self::record('order.edited', (int) $order->id, '#'.self::number($order).' · '.$what.' edited', implode(', ', $fields));
+    }
+
     /** A product's own stock column moved (an edit in the admin or the app). */
     public static function stockChanged(int $productId, string $name, ?int $before, ?int $after, bool $managed, ?int $ownLevel = null, bool $backorders = false): void
     {
@@ -158,6 +178,12 @@ final class OwnerAppEvents
                 DB::table('owner_app_logins')->where('created_at', '<', now()->subDays(90))->delete();
             }
         } catch (\Throwable) {
+            return;
+        }
+
+        // A type in no notification group (order.edited) is for the feed only:
+        // nothing to push, so nothing is buffered and no send is armed.
+        if (self::groupOf($type) === null) {
             return;
         }
 

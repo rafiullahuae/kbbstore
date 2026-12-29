@@ -51,6 +51,12 @@ declare(strict_types=1);
 |     POST /{app}/api/orders/{id}/notes                   orders.manage
 |     POST /{app}/api/orders/{id}/mark-paid               orders.payment
 |     POST /{app}/api/orders/{id}/pay-link                orders.paylink (Lane OL)
+|     GET  /{app}/api/orders/{id}/quiqup                  quiqup.view (19 Dec)
+|     POST /{app}/api/orders/{id}/quiqup/preview|schedule|step|cancel|rebook  quiqup.ship
+|     POST /{app}/api/orders/{id}/quiqup/refresh          quiqup.view (29 Dec)
+|     GET  /{app}/api/orders/{id}/quiqup/label            quiqup.ship (29 Dec, the PDF)
+|     GET  /{app}/api/orders/{id}/address                 orders.edit (29 Dec)
+|     POST /{app}/api/orders/{id}/address                 orders.edit (29 Dec)
 |     GET  /{app}/api/products                            catalog.view
 |     GET  /{app}/api/products/{id}                       catalog.view
 |     POST /{app}/api/products/{id}                       catalog.manage
@@ -145,6 +151,14 @@ if ($ownerAppPath !== null) {
                 Route::post('/orders/{id}/quiqup/preview', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'preview'])->whereNumber('id')->name('order.quiqup.preview');
                 Route::post('/orders/{id}/quiqup/schedule', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'schedule'])->whereNumber('id')->middleware('throttle:20,1,oa-quiqup')->name('order.quiqup.schedule');
                 Route::post('/orders/{id}/quiqup/step', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'step'])->whereNumber('id')->middleware('throttle:30,1,oa-quiqup-step')->name('order.quiqup.step');
+                // (29 Dec) the rest of the admin's Delivery card: cancel, re-book, refresh from Quiqup, the label PDF.
+                Route::post('/orders/{id}/quiqup/cancel', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'cancel'])->whereNumber('id')->middleware('throttle:20,1,oa-quiqup')->name('order.quiqup.cancel');
+                Route::post('/orders/{id}/quiqup/rebook', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'rebook'])->whereNumber('id')->middleware('throttle:20,1,oa-quiqup')->name('order.quiqup.rebook');
+                Route::post('/orders/{id}/quiqup/refresh', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'refresh'])->whereNumber('id')->middleware('throttle:30,1,oa-quiqup-step')->name('order.quiqup.refresh');
+                Route::get('/orders/{id}/quiqup/label', [\App\Http\Controllers\OwnerApp\QuiqupController::class, 'label'])->whereNumber('id')->middleware('throttle:20,1,oa-quiqup-label')->name('order.quiqup.label');
+                // (29 Dec) Edit address on any order: the admin's own AdminOrderController::updateAddress(), orders.edit.
+                Route::get('/orders/{id}/address', [OrdersController::class, 'addressForm'])->whereNumber('id')->name('order.address.form');
+                Route::post('/orders/{id}/address', [OrdersController::class, 'saveAddress'])->whereNumber('id')->middleware('throttle:30,1,oa-address')->name('order.address');
 
                 Route::get('/products', [ProductsController::class, 'index'])->name('products');
                 Route::get('/categories', [ProductsController::class, 'categories'])->name('categories');

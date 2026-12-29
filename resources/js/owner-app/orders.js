@@ -487,8 +487,7 @@ function paintDetail(host) {
     + (t.refunded ? '<div class="kv"><span>Refunded</span><span class="danger">−' + esc(t.refunded) + '</span></div>' : '') + payBlock(o) + '</section>'
     + journeyCard(o)
     + qqCard(o)
-    + '<section class="card"><h4 class="sh">Shipping' + (o.emirate_code ? ' <span class="tag" title="' + esc(o.emirate) + '">' + esc(o.emirate_code) + '</span>' : '') + '</h4>' + addr(o.shipping || o.billing) + (o.shipping_method ? '<div class="kv"><span>Method</span><span>' + esc(o.shipping_method) + '</span></div>' : '')
-    + '<details><summary class="lnk">' + ic('down', 's') + 'Show billing</summary>' + addr(o.billing) + '</details></section>'
+    + shipCard(o)
     + '<section class="card"><h4 class="sh">Customer</h4><' + (o.customer.id ? 'a href="#/customers/' + o.customer.id + '"' : 'div') + ' class="row">' + av(o.customer.name || o.email) + '<div class="rm"><b>' + esc(o.customer.name || o.email) + '</b><small>' + o.customer.orders + ' order' + (o.customer.orders === 1 ? '' : 's') + ' · ' + esc(o.customer.spent_display) + ' lifetime</small></div>' + (o.customer.id ? ic('chev', 'chev s') : '') + '</' + (o.customer.id ? 'a' : 'div') + '>'
     + (phone ? '<div class="kv cu-ph"><span>Phone</span><a href="tel:' + esc(tel) + '">' + esc(phone) + '</a></div>' : '')
     + '<div class="cu-act"><a href="mailto:' + esc(o.email) + '">' + ic('mail') + 'Email</a>'
@@ -499,6 +498,15 @@ function paintDetail(host) {
     + (o.origin ? '<section class="card"><h4 class="sh">Attribution</h4><div class="kv"><span>Origin</span><span>' + esc(o.origin) + '</span></div></section>' : '')
     + '<section class="card"><h4 class="sh">Order notes' + (o.can.note ? ' <button type="button" class="tbtn" data-act="note">+ Add a note</button>' : '') + '</h4><ul class="tl" data-tl>'
     + o.notes.map(noteLi).join('') + '</ul></section>');
+}
+
+/* The Shipping card. (29 Dec) "Edit address" on ANY order (orders.edit): the shipping address, and the
+   billing details under "Show billing". */
+function shipCard(o) {
+  const ed = (v, label) => o.address_edit ? '<button type="button" class="tbtn" data-act="addr" data-v="' + v + '">' + ic('edit', 's') + label + '</button>' : '';
+  return '<section class="card" data-shipcard><h4 class="sh">Shipping' + (o.emirate_code ? ' <span class="tag" title="' + esc(o.emirate) + '">' + esc(o.emirate_code) + '</span>' : '') + ed('shipping', 'Edit address') + '</h4>'
+    + addr(o.shipping || o.billing) + (o.shipping_method ? '<div class="kv"><span>Method</span><span>' + esc(o.shipping_method) + '</span></div>' : '')
+    + '<details><summary class="lnk">' + ic('down', 's') + 'Show billing</summary>' + addr(o.billing) + (o.address_edit ? '<div class="btns">' + ed('billing', 'Edit billing details') + '</div>' : '') + '</details></section>';
 }
 
 const noteLi = (n, fresh) => '<li class="' + (n.customer ? 'c ' : '') + esc(n.tone || '') + (fresh ? ' new' : '') + '">' + esc(n.content) + '<small>' + esc(when(n.at)) + (n.author ? ' · ' + esc(n.author) : '') + '</small></li>';
@@ -543,6 +551,8 @@ export async function ordersClick(e, view) {
   if (act === 'paid') { paidSheet(host); return true; }
   if (act === 'paylink') { await busy(b, () => payLinkSheet(host)); return true; }
   if (act === 'qq') { await busy(b, () => qqSheet()); return true; }
+  if (act === 'qqc') { await qqAction(host, b, b.getAttribute('data-v')); return true; }
+  if (act === 'addr') { await busy(b, () => addressSheet(host, b.getAttribute('data-v'))); return true; }
   return false;
 }
 
@@ -808,31 +818,163 @@ async function payLinkSheet(host) {
   return sent;
 }
 
+/* (29 Dec) EDIT ADDRESS: the admin's own billing / shipping editor (AdminOrderController::updateAddress, the
+   same ten fields, checks and order note), one GET to open it and one POST to save. The order and its list row
+   redraw from the save's answer; other open devices hear of it through the change feed. */
+let COUNTRIES = null;
+async function addressSheet(host, type) {
+  const id = O.id;
+  const r = await api('GET', 'orders/' + id + '/address');
+  if (!r.ok) { toast(r.data.message || 'Could not open the address.', true); return; }
+  const j = r.data, a = (type === 'billing' ? j.billing : j.shipping) || {};
+  if (!COUNTRIES) COUNTRIES = Object.keys(j.countries).sort((x, y) => String(j.countries[x]).localeCompare(String(j.countries[y]))).map((k) => [k, j.countries[k]]);
+  const cur = String(a.country || '').toUpperCase();
+  const known = COUNTRIES.some((c) => c[0] === cur);
+  const fld = (k, label, extra) => '<label class="fld"><span>' + label + '</span><span class="inp"><input name="' + k + '" value="' + esc(a[k] || '') + '"' + (extra || '') + '></span><small class="ferr" data-ferr="address.' + k + '" hidden></small></label>';
+  const two = (x, y) => '<div class="f2">' + x + y + '</div>';
+  sheet(type === 'billing' ? 'Edit billing details' : 'Edit shipping address', '<p class="hint">Order #' + esc(j.number) + '. Every change is written to the order notes.</p>'
+    + two(fld('first_name', 'First name', ' maxlength="100" autocomplete="off"'), fld('last_name', 'Last name', ' maxlength="100" autocomplete="off"'))
+    + fld('company', 'Company', ' maxlength="150"')
+    + fld('line1', 'Address line 1', ' maxlength="200"')
+    + fld('line2', 'Address line 2', ' maxlength="200"')
+    + two(fld('city', 'City', ' maxlength="100"'), fld('state', 'State / Emirate', ' maxlength="100" list="oaEmirates"'))
+    + '<datalist id="oaEmirates">' + j.emirates.map((e) => '<option value="' + esc(e) + '">').join('') + '</datalist>'
+    + two(fld('postcode', 'Postcode', ' maxlength="20"'),
+      '<label class="fld"><span>Country</span><span class="inp"><select name="country"><option value="">—</option>' + (cur && !known ? '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>' : '')
+      + COUNTRIES.map((c) => '<option value="' + esc(c[0]) + '"' + (c[0] === cur ? ' selected' : '') + '>' + esc(c[1]) + '</option>').join('') + '</select></span><small class="ferr" data-ferr="address.country" hidden></small></label>')
+    + fld('phone', 'Phone', ' type="tel" inputmode="tel" maxlength="40"')
+    + (type === 'billing' ? '<label class="fld"><span>Email address</span><span class="inp"><input name="email" type="email" maxlength="191" value="' + esc(j.email) + '"></span><small class="ferr" data-ferr="email" hidden></small></label>' : '')
+    + '<p class="alert" data-err hidden></p><button class="btn pri wide" type="button" data-save>Save</button>', (panel, close) => {
+    const err = $('[data-err]', panel);
+    $('[data-save]', panel).addEventListener('click', (e) => busy(e.currentTarget, async () => {
+      const address = {};
+      $$('input[name],select[name]', panel).forEach((f) => { if (f.name !== 'email') address[f.name] = f.value; });
+      const body = { type, address };
+      const em = panel.querySelector('[name=email]');
+      if (em) body.email = em.value.trim();
+      $$('[data-ferr]', panel).forEach((x) => { x.hidden = true; x.textContent = ''; });
+      err.hidden = true;
+      const res = await api('POST', 'orders/' + id + '/address', body);
+      if (!res.ok) {
+        let placed = false;
+        Object.keys(res.data.errors || {}).forEach((k) => {
+          const slot = panel.querySelector('[data-ferr="' + k.replace(/[^\w.]/g, '') + '"]');
+          if (slot) { slot.hidden = false; slot.textContent = res.data.errors[k][0]; placed = true; }
+        });
+        if (!placed) { err.hidden = false; err.textContent = res.data.message || 'Not saved.'; }
+        return;
+      }
+      close();
+      toast(res.data.changed ? res.data.message : 'Nothing changed');
+      if (!res.data.changed) return;
+      const d = res.data;
+      const lr = L.rows.find((x) => x.id === id);
+      if (lr) { lr.name = d.name; lr.emirate_code = d.emirate_code; repaintRow(lr); }
+      if (!O || O.id !== id) return;
+      Object.assign(O, { billing: d.billing, shipping: d.shipping, emirate: d.emirate, emirate_code: d.emirate_code, email: d.email, phone: d.phone });
+      if (d.note) O.notes.unshift(d.note);
+      const sc = $('[data-shipcard]', host);
+      if (sc) sc.outerHTML = shipCard(O);
+      const tl = $('[data-tl]', host);
+      if (tl && d.note) tl.insertAdjacentHTML('afterbegin', noteLi(d.note, true));
+    }));
+  }, 'addr');
+}
+
 /* (19 Dec) "Schedule with Quiqup" in the app: the Delivery card on the order and the booking sheet. Every call
    runs the admin's own Quiqup code for this one order (QuiqupController); quiqup.ship to book. */
 function qqCard(o) {
   const q = o.quiqup;
   if (!q) return '';
-  const s = q.shipment && q.shipment.live ? q.shipment : null;
-  const st = s ? (s.done ? 'done' : 'on') : 'none';
-  const book = !s && q.can_ship && ['processing', 'onhold', 'pending'].indexOf(o.status) !== -1;
+  const s = q.shipment, live = !!(s && s.live);
+  const st = live ? (s.done ? 'done' : 'on') : 'none';
+  const ship = q.can_ship, created = !!(s && s.job === 'created' && s.qq_id);
+  // (29 Dec) The admin card's rule: book whenever there is no live booking (never booked, refused or cancelled);
+  // pending/failed/cancelled orders are refused by the draft anyway, so the button is not offered on them.
+  const book = ship && !live && QQ_BOOKABLE.indexOf(o.status) !== -1;
+  const act = (v, label, cls) => '<button type="button" class="btn ' + (cls || 'sec') + '" data-act="qqc" data-v="' + v + '">' + label + '</button>';
+  const acts = (s && s.qq_id ? act('refresh', ic('refresh', 's') + 'Refresh') : '')
+    + (ship && created && live ? act('label', ic('print', 's') + 'Label') : '')
+    + (ship && s && s.cancellable ? act('rebook', 'Re-book…') + act('cancel', 'Cancel delivery…', 'sec danger') : '');
+  const job = s ? (s.job === 'created' || (s.job === 'cancelled' && s.state) ? (s.state_label || s.job) : (QQ_JOB[s.job] || s.job)) : '';
   return '<section class="card qqc"><h4 class="sh">Delivery · Quiqup ' + qqIcons(st) + (q.mode === 'testing' || (s && s.test) ? ' <span class="tag">Test</span>' : '') + '</h4>'
-    + (s ? '<div class="kv"><span>Status</span><span' + (s.done ? ' class="ok"' : '') + '>' + esc(s.state_label || (s.job === 'created' ? 'Booked' : 'Booking…')) + '</span></div>'
+    + (s ? '<div class="kv"><span>Status</span><span' + (s.done ? ' class="ok"' : '') + ' data-qq-st>' + esc(job) + '</span></div>'
       + (s.qq_id ? '<div class="kv"><span>Quiqup #</span><span>' + esc(s.qq_id) + '</span></div>' : '')
-      + (s.service ? '<div class="kv"><span>Service</span><span>' + esc(s.service) + '</span></div>' : '')
+      + (s.service ? '<div class="kv"><span>Service</span><span>' + esc(s.service) + (s.parcels > 1 ? ' · ' + s.parcels + ' parcels' : '') + '</span></div>' : '')
       + (s.payment ? '<div class="kv"><span>Payment</span><span>' + esc(s.payment) + '</span></div>' : '')
-      + (s.error ? '<p class="alert">' + esc(s.error) + '</p>' : '')
-      + (s.tracking_url ? '<a class="lnk" href="' + esc(s.tracking_url) + '" target="_blank" rel="noopener noreferrer">' + ic('chev', 's') + 'Track the delivery</a>' : '')
+      + (s.error && s.job !== 'created' ? '<p class="alert">' + esc(s.error) + '</p>' : '')
+      + (s.tracking_url && live ? '<a class="lnk" href="' + esc(s.tracking_url) + '" target="_blank" rel="noopener noreferrer">' + ic('chev', 's') + 'Track the delivery</a>' : '')
+      + (created && live && !s.cancellable && !s.done && s.dashboard ? '<a class="lnk" href="' + esc(s.dashboard) + '" target="_blank" rel="noopener noreferrer">' + ic('chev', 's') + 'Change in Quiqdash (a courier has it)</a>' : '')
       : '<p class="muted">Not scheduled with Quiqup yet.</p>')
+    + (acts ? '<div class="btns qq-acts">' + acts + '</div>' : '')
     + (book ? '<div class="btns"><button type="button" class="btn pri wide" data-act="qq">' + QQ_TRUCK(true) + ' Schedule with Quiqup</button></div>' : '')
     + '</section>';
+}
+const QQ_BOOKABLE = ['processing', 'onhold', 'shipped', 'completed'];
+const QQ_SHIPPED = ['shipped', 'completed'];
+const QQ_JOB = { failed: 'Booking failed', queued: 'Waiting to send', creating: 'Sending to Quiqup…', cancelled: 'Cancelled' };
+
+/* (29 Dec) The rest of the admin's Delivery card: one request each, the card redrawn from the answer. */
+const QQ_ASK = {
+  cancel: ['Cancel this delivery at Quiqup?', 'The courier booking is cancelled. The order itself is not changed, and nothing is refunded.', 'Cancel delivery'],
+  rebook: ['Re-book this delivery?', 'The current Quiqup booking is cancelled and a new one is made with today\'s pickup and the shop\'s defaults.', 'Re-book'],
+};
+async function qqAction(host, b, what) {
+  const id = O.id;
+  if (what === 'label') { await busy(b, () => qqLabel(id)); return; }
+  if (QQ_ASK[what] && !(await confirmSheet(QQ_ASK[what][0], QQ_ASK[what][1], QQ_ASK[what][2]))) return;
+  await busy(b, async () => {
+    const r = await api('POST', 'orders/' + id + '/quiqup/' + what, {});
+    if (!r.ok) { toast(r.data.message || 'Quiqup refused.', true); return; }
+    toast(r.data.message || 'Done');
+    if (!O || O.id !== id) return;
+    O.quiqup = r.data.quiqup;
+    const card = $('.qqc', host);
+    if (card) card.outerHTML = qqCard(O);
+    const lr = L.rows.find((x) => x.id === id);
+    if (lr && lr.qq !== null && lr.qq !== undefined) {
+      const sh = O.quiqup && O.quiqup.shipment;
+      lr.qq = sh && sh.live ? (sh.done ? 'done' : 'on') : 'none';
+      repaintRow(lr);
+    }
+  });
+}
+
+/* The label PDF: fetched with the app's own headers (the API needs them), handed to the phone as a file. */
+async function qqLabel(id) {
+  let r;
+  try {
+    r = await fetch(S.base + '/api/orders/' + id + '/quiqup/label', { headers: { Accept: 'application/pdf, application/json', 'X-OA': '1', 'X-OA-CSRF': S.csrf }, credentials: 'same-origin', cache: 'no-store' });
+  } catch (e) { toast('No connection. Check the network and try again.', true); return; }
+  if (!r.ok || (r.headers.get('Content-Type') || '').indexOf('application/pdf') !== 0) {
+    let m = '';
+    try { m = (await r.json()).message || ''; } catch (e) { m = ''; }
+    toast(m || 'No label.', true);
+    return;
+  }
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement('a');
+  a.href = url; a.download = 'quiqup-label-' + (O ? O.number : id) + '.pdf';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('Label downloaded');
+}
+
+/* The one list row, redrawn in place from L.rows (no request). */
+function repaintRow(lr) {
+  const el = document.querySelector('.row.ord[data-o="' + lr.id + '"]');
+  if (!el) return;
+  const t = document.createElement('div');
+  paint(t, row(lr));
+  if (t.firstChild) el.replaceWith(t.firstChild);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function qqSheet() {
   const id = O.id;
-  const r = await api('POST', 'orders/' + id + '/quiqup/preview', {});
+  const shipped = QQ_SHIPPED.indexOf(O.status) !== -1;
+  const r = await api('POST', 'orders/' + id + '/quiqup/preview', shipped ? { allow_shipped: true } : {});
   if (!r.ok) { toast(r.data.message || 'Could not open Quiqup.', true); return; }
   const j = r.data, w = j.row;
   const opt = (v, label, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(label) + '</option>';
@@ -847,6 +989,7 @@ async function qqSheet() {
     + '<label class="fld"><span>Service</span><span class="inp"><select name="service">' + svc + '</select></span></label>'
     + '<label class="fld"><span>Parcels</span><span class="inp"><input name="parcels" type="number" min="1" max="10" value="' + (w.parcels || 1) + '"></span></label>'
     + '<label class="fld"><span>Note for the driver</span><span class="inp"><input name="note" maxlength="250" value="' + esc(w.note) + '"></span></label>'
+    + (shipped ? '<label class="chk"><input type="checkbox" name="allow_shipped"> Book it although the order is already ' + esc(stWord(O.status)) + '</label>' : '')
     + '<p class="alert" data-err hidden></p><button class="btn pri wide" type="button" data-book>Book with Quiqup</button>', (panel, close) => {
     const err = $('[data-err]', panel);
     const say = (t) => { err.hidden = false; err.textContent = t; };
@@ -854,6 +997,8 @@ async function qqSheet() {
       const v = (n) => { const el = panel.querySelector('[name=' + n + ']'); return el ? el.value.trim() : undefined; };
       const body = { phone: v('phone'), address1: v('address1'), service: v('service'), parcels: +v('parcels') || 1, note: v('note') };
       if (!w.export) body.emirate = v('emirate');
+      const as = panel.querySelector('[name=allow_shipped]');
+      if (as) body.allow_shipped = as.checked;
       const res = await api('POST', 'orders/' + id + '/quiqup/schedule', body);
       if (!res.ok) { say(res.data.message || 'That did not go through.'); return; }
       if (res.data.blocks.length) { say(res.data.blocks.join(' · ')); return; }

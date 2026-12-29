@@ -279,8 +279,8 @@ export function openInstall() {
 /* -------------------------------------------------------- notifications */
 
 const N = { filter: 'all', rows: [] };
-const KIND = { orders: ['order.new', 'order.status'], stock: ['stock.low', 'stock.out'], payments: ['order.failed', 'order.refunded'] };
-const TONE = { 'order.new': ['acc', 'receipt'], 'order.status': ['info', 'refresh'], 'order.failed': ['bad', 'alert'], 'order.refunded': ['acc', 'undo'], 'stock.low': ['warn', 'stack'], 'stock.out': ['bad', 'box'] };
+const KIND = { orders: ['order.new', 'order.status', 'order.edited'], stock: ['stock.low', 'stock.out'], payments: ['order.failed', 'order.refunded'] };
+const TONE = { 'order.new': ['acc', 'receipt'], 'order.status': ['info', 'refresh'], 'order.failed': ['bad', 'alert'], 'order.refunded': ['acc', 'undo'], 'order.edited': ['info', 'edit'], 'stock.low': ['warn', 'stack'], 'stock.out': ['bad', 'box'] };
 
 export function fetchNotifications(passive) {
   return once('notes', async () => {

@@ -932,6 +932,17 @@ details summary::-webkit-details-marker { display: none; }
 .qqi.off { color: #b3bac7; }
 .qqc .ok { color: #15a85a; font-weight: 600; }
 .qqc .btn svg { vertical-align: -3px; margin-inline-end: 4px; }
+/* (29 Dec) The rest of the Delivery card (Refresh, Label, Re-book, Cancel) and Edit address on any order. */
+.qq-acts { flex-wrap: wrap; margin-top: 12px; }
+.qq-acts .btn { flex: 1 1 40%; }
+.sh [data-act="addr"], .card [data-act="addr"] { display: inline-flex; align-items: center; gap: 4px; }
+.sh [data-act="addr"] { margin: -12px 0 -12px auto; padding: 12px 0 12px 12px; }
+.card details .btns { margin-top: 10px; }
+.f2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+.f2 .inp { overflow: hidden; }
+.f2 .inp select { font-size: 15px; text-overflow: ellipsis; }
+.ferr { display: block; margin-top: 5px; color: var(--bad); font-size: 12.5px; font-weight: 500; }
+.chk { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 14.5px; }
 
 /* ---------------------------------------------- Customise app (Lane OA4)
  * Users & Roles → Owner app → Customise app. Every rule below hangs off a

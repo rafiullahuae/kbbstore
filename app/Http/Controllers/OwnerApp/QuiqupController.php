@@ -51,7 +51,7 @@ class QuiqupController extends Controller
             return $r;
         }
 
-        $res = $this->delegate(fn () => app(QuiqupShipController::class)->preview(self::sub(['ids' => [$id]])));
+        $res = $this->delegate(fn () => app(QuiqupShipController::class)->preview(self::sub(['ids' => [$id], 'defaults' => self::shippedOk($request)])));
 
         return $this->relay($res, function ($d) {
             $row = (array) (($d['rows'] ?? [])[0] ?? []);
@@ -99,7 +99,7 @@ class QuiqupController extends Controller
 
         // The admin controller validates every field (lengths, the emirate and
         // service lists, parcels 1-10); nothing else of the member's input reaches it.
-        $res = $this->delegate(fn () => app(QuiqupShipController::class)->schedule(self::sub(['ids' => [$id], 'defaults' => [], 'rows' => [$id => $row]])));
+        $res = $this->delegate(fn () => app(QuiqupShipController::class)->schedule(self::sub(['ids' => [$id], 'defaults' => self::shippedOk($request), 'rows' => [$id => $row]])));
 
         return $this->relay($res, function ($d) {
             $blocked = (array) (($d['blocked'] ?? [])[0] ?? []);
@@ -128,7 +128,88 @@ class QuiqupController extends Controller
         ]);
     }
 
+    /**
+     * (29 Dec) Cancel the live booking at Quiqup: the admin's own cancel(), which
+     * refuses once a courier is on the way and never touches the order itself.
+     */
+    public function cancel(Request $request, int $id): JsonResponse
+    {
+        if ($r = $this->refuse($request, 'quiqup.ship') ?? $this->off()) {
+            return $r;
+        }
+
+        $res = $this->delegate(fn () => app(QuiqupShipController::class)->cancel(self::sub(['order_id' => $id, 'reason' => mb_substr(trim((string) $request->input('reason', '')), 0, 200)])));
+
+        return $this->relay($res, fn ($d) => $this->after($request, $d));
+    }
+
+    /** (29 Dec) Cancel and book again (generation + 1): the admin's own rebook(). */
+    public function rebook(Request $request, int $id): JsonResponse
+    {
+        if ($r = $this->refuse($request, 'quiqup.ship') ?? $this->off()) {
+            return $r;
+        }
+
+        $res = $this->delegate(fn () => app(QuiqupShipController::class)->rebook(self::sub(['order_id' => $id])));
+
+        return $this->relay($res, fn ($d) => $this->after($request, $d));
+    }
+
+    /** (29 Dec) Read the booking's state from Quiqup now: the admin's own refresh(), quiqup.view as there. */
+    public function refresh(Request $request, int $id): JsonResponse
+    {
+        if ($r = $this->refuse($request, 'quiqup.view') ?? $this->off()) {
+            return $r;
+        }
+
+        $res = $this->delegate(fn () => app()->call([app(QuiqupShipController::class), 'refresh'], ['request' => self::sub(['order_id' => $id])]));
+
+        return $this->relay($res, fn ($d) => $this->after($request, $d));
+    }
+
+    /**
+     * (29 Dec) The parcel label, as the admin's Label button prints it: the
+     * admin's own labels() for this ONE order -- the same zero-byte refusal and
+     * the same order note. The PDF is passed through as it is; a refusal is
+     * the app's JSON shape.
+     */
+    public function label(Request $request, int $id): Response
+    {
+        if ($r = $this->refuse($request, 'quiqup.ship') ?? $this->off()) {
+            return $r;
+        }
+
+        $sub = Request::create('/', 'GET', ['ids' => (string) $id]);
+        $sub->setUserResolver(fn () => auth('admin')->user());
+        $res = $this->delegate(fn () => app()->call([app(QuiqupShipController::class), 'labels'], ['request' => $sub]));
+
+        if ($res->getStatusCode() === 200 && str_starts_with((string) $res->headers->get('Content-Type'), 'application/pdf')) {
+            $res->headers->set('Content-Disposition', 'attachment; filename="quiqup-label-'.$id.'.pdf"');
+
+            return $res;
+        }
+
+        return $this->relay($res, fn () => []);
+    }
+
     /* -------------------------------------------------------------- helpers */
+
+    /** After cancel / rebook / refresh: the admin's message and this order's card, allowlisted. */
+    private function after(Request $request, array $d): array
+    {
+        $card = is_array($d['shipment'] ?? null) ? $d['shipment'] : [];
+
+        return [
+            'message' => (string) ($d['message'] ?? 'Done'),
+            'quiqup' => self::cardOut($card, $this->may($request, 'quiqup.ship')),
+        ];
+    }
+
+    /** "Include an order already marked shipped" -- the admin sheet's own tick, nothing else of defaults. */
+    private static function shippedOk(Request $request): array
+    {
+        return $request->boolean('allow_shipped') ? ['allow_shipped' => true] : [];
+    }
 
     /** @return array<string,mixed> the card, allowlisted */
     private static function cardOut(array $d, bool $canShip): array
@@ -149,7 +230,12 @@ class QuiqupController extends Controller
                 'service' => (string) ($s['service'] ?? ''),
                 'payment' => (string) ($s['payment'] ?? ''),
                 'error' => (string) ($s['error'] ?? ''),
-                'live' => in_array($s['job'] ?? '', ['queued', 'creating', 'created'], true) || ($s['qq_id'] ?? '') !== '',
+                'parcels' => max(1, (int) ($s['parcels'] ?? 1)),
+                // A booking Quiqup still holds. A CANCELLED one keeps its qq_id, and reading that as
+                // live hid "Schedule with Quiqup" on every order whose booking had been cancelled.
+                'live' => in_array($s['job'] ?? '', ['queued', 'creating', 'created'], true),
+                'cancellable' => (bool) ($s['cancellable'] ?? false),
+                'dashboard' => self::https($s['dashboard'] ?? null),
             ],
         ];
     }

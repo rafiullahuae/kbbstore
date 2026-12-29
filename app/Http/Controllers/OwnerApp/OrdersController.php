@@ -523,6 +523,8 @@ final class OrdersController extends Controller
                 // (19 Dec) the Delivery card and "Schedule with Quiqup": null while Quiqup is off or the member's role has no quiqup.view.
                 'quiqup' => $this->may($request, 'quiqup.view') && QuiqupController::on()
                     ? (app(QuiqupController::class)->card($request, (int) $order->id)->getData(true)['quiqup'] ?? null) : null,
+                // (29 Dec) "Edit address" on any order: the admin's own orders.edit, beside `can` because `can` is pinned whole.
+                'address_edit' => $this->may($request, 'orders.edit'),
                 'paid_methods' => $mayPay ? app(\App\Services\Orders\ManualPayment::class)->methodsFor($order) : [],
                 'settable' => self::SETTABLE,
             ],
@@ -651,7 +653,115 @@ final class OrdersController extends Controller
         ]);
     }
 
+    /**
+     * (29 Dec) "address edit in any order feature to the owner app": the sheet's
+     * data. The two snapshots as stored (the ten OrderAddress fields only), the
+     * order's email, and the admin form's own country and emirate lists. One
+     * read of one row; orders.edit, the admin's own capability for the edit.
+     */
+    public function addressForm(Request $request, int $id): JsonResponse
+    {
+        if ($r = $this->refuse($request, 'orders.edit')) {
+            return $r;
+        }
+
+        $order = Order::query()->find($id, ['id', 'order_number', 'email', 'billing_address', 'shipping_address']);
+        if ($order === null) {
+            return response()->json(['ok' => false, 'code' => 'not_found'], 404);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'number' => (string) ($order->order_number ?: $order->id),
+            'email' => (string) $order->email,
+            'billing' => self::rawAddress($order->billing_address),
+            'shipping' => self::rawAddress($order->shipping_address),
+            'countries' => \App\Support\Countries::NAMES,
+            'emirates' => \App\Support\OrderAddress::EMIRATES,
+        ]);
+    }
+
+    /**
+     * Save one snapshot through the ADMIN's own AdminOrderController::
+     * updateAddress() -- the same validation, the same merge, the same
+     * ship_emirate re-read, the same order note naming every field that moved,
+     * and the same change-feed event, so other open devices hear of it. What
+     * comes back is what the order screen and the list row need to redraw at
+     * once, without a second request.
+     */
+    public function saveAddress(Request $request, int $id): JsonResponse
+    {
+        if ($r = $this->refuse($request, 'orders.edit')) {
+            return $r;
+        }
+
+        $type = (string) $request->input('type', '');
+        $in = $request->input('address');
+        $address = [];
+        foreach (array_keys(\App\Support\OrderAddress::FIELDS) as $k) {
+            if (is_array($in) && array_key_exists($k, $in)) {
+                $address[$k] = $in[$k];
+            }
+        }
+        $input = ['type' => $type, 'address' => $address];
+        if ($type === 'billing' && $request->has('email')) {
+            $input['email'] = $request->input('email');
+        }
+
+        $sub = self::subRequest($request, $input, 'PUT');
+        $res = $this->delegate(fn () => app(AdminOrderController::class)->updateAddress($sub, $id));
+
+        if ($res->getStatusCode() === 422 && $res instanceof JsonResponse) {
+            $d = (array) $res->getData(true);
+
+            return response()->json(['ok' => false, 'code' => 'invalid', 'message' => (string) ($d['message'] ?? 'Check the form.'),
+                'errors' => array_map(fn ($m) => array_values(array_map('strval', (array) $m)), (array) ($d['errors'] ?? []))], 422);
+        }
+
+        return $this->relay($res, function ($d) use ($id) {
+            $o = Order::query()->with('customer:id,name')->find($id, array_merge(['id', 'customer_id', 'email', 'phone', 'billing_address', 'shipping_address'], OrderEmirate::ready() ? ['ship_emirate'] : []));
+            $note = (int) ($d['changed'] ?? 0) > 0
+                ? DB::table('order_notes')->where('order_id', $id)->orderByDesc('id')->first(['id', 'author', 'is_customer_note', 'content', 'created_at'])
+                : null;
+            $emirate = is_string($o?->ship_emirate) ? $o->ship_emirate : OrderEmirate::read($o?->shipping_address, $o?->billing_address);
+            $billing = is_array($o?->billing_address) ? $o->billing_address : [];
+            $name = trim((string) ($o?->customer?->name ?? '')) ?: trim(($billing['first_name'] ?? '').' '.($billing['last_name'] ?? ''));
+
+            return [
+                'changed' => (int) ($d['changed'] ?? 0),
+                'message' => (string) ($d['message'] ?? 'Saved'),
+                'email' => (string) ($o?->email ?? ''),
+                'phone' => (string) ($o?->phone ?? ''),
+                'billing' => self::address($o?->billing_address),
+                'shipping' => self::address($o?->shipping_address),
+                'emirate' => $emirate === '' ? null : $emirate,
+                'emirate_code' => OrderEmirate::code($emirate),
+                'name' => $name !== '' ? $name : 'Guest',
+                'note' => $note === null ? null : self::noteRow($note),
+            ];
+        });
+    }
+
     /* -------------------------------------------------------------- helpers */
+
+    /** @return array<string,string> the ten editable fields, as stored (country as its code) */
+    private static function rawAddress(mixed $a): array
+    {
+        $a = is_array($a) ? $a : [];
+        // A legacy single `name` opens split, the way the admin form opens it.
+        if (($a['first_name'] ?? '') === '' && ($a['last_name'] ?? '') === '' && is_string($a['name'] ?? null)) {
+            $parts = preg_split('/\s+/', trim($a['name'])) ?: [];
+            $a['first_name'] = (string) array_shift($parts);
+            $a['last_name'] = implode(' ', $parts);
+        }
+        $out = [];
+        foreach (array_keys(\App\Support\OrderAddress::FIELDS) as $k) {
+            $out[$k] = is_scalar($a[$k] ?? null) ? (string) $a[$k] : '';
+        }
+        $out['country'] = strtoupper($out['country']);
+
+        return $out;
+    }
 
     /**
      * A copy of the request carrying only the fields the admin method reads.
