@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Services\SeoDesk\SeoDesk;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Tests\Support\SeoDeskCovers;
 
 /**
  * Store -> SEO Desk (17 December 2026).
@@ -18,6 +19,15 @@ use Illuminate\Support\Facades\Hash;
  * NOTHING in a round changes the shop: every article, internal link and Google
  * title waits on the owner's tap.
  */
+// Every article now carries a cover (29 Dec 2026), written under public_path(): a throwaway web root per test.
+beforeEach(function () {
+    $this->sdWeb = SeoDeskCovers::useTempWebRoot();
+});
+
+afterEach(function () {
+    SeoDeskCovers::removeTree($this->sdWeb);
+});
+
 function sdOwner(string $role = 'owner'): AdminUser
 {
     $u = AdminUser::create([
@@ -49,7 +59,12 @@ function sdBody(): string
 
 function sdArticle(array $over = []): array
 {
+    // A different format every call: the desk refuses two in a row with the same one.
+    static $f = 0;
+
     return $over + [
+        'format' => SeoDesk::FORMATS[$f++ % count(SeoDesk::FORMATS)], 'headline' => 'Korean hydration routine for the UAE heat',
+        'cover' => SeoDeskCovers::dataUrl(),
         'type' => 'article', 'title' => 'Korean hydration routine for the UAE heat', 'keyword' => 'hydration routine uae',
         'why' => 'Position 14 for "hydration routine uae" with 900 impressions; page one is thin listicles.',
         'slug' => 'hydration-routine-uae', 'meta_title' => 'Hydration routine for UAE heat', 'meta_description' => 'A light layered routine.',
@@ -59,6 +74,16 @@ function sdArticle(array $over = []): array
 }
 
 /** Drop a researcher's file on the desk, as the owner. */
+/** A waiting article card written straight to the table, for tests about the screen rather than the door. */
+function sdRow(string $slug, array $payload = []): int
+{
+    return (int) DB::table('seo_proposals')->insertGetId([
+        'type' => 'article', 'status' => 'pending', 'title' => 'Article '.$slug, 'why' => 'Because it is worth it, in plain words.',
+        'target_type' => 'post', 'target_url' => url('/blog/'.$slug.'/'), 'payload' => json_encode($payload + ['slug' => $slug, 'products' => []]),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
 function sdDrop(array $proposals, string $round = '2026-W51'): \Illuminate\Testing\TestResponse
 {
     if (! auth('admin')->check()) {
@@ -130,7 +155,7 @@ it('shows Claude the owner\'s decisions and reasons, and nothing else', function
     $notes = test()->withToken($key)->getJson('/seo-desk/v1/notes')->assertOk()->json();
     expect($notes['waiting'])->toBe(0)
         ->and($notes['room'])->toBe(SeoDesk::MAX_PENDING)
-        ->and(array_keys($notes['decisions'][0]))->toBe(['type', 'status', 'title', 'keyword', 'url', 'owner_note', 'round', 'sent', 'decided'])
+        ->and(array_keys($notes['decisions'][0]))->toBe(['type', 'status', 'title', 'keyword', 'url', 'owner_note', 'round', 'sent', 'decided', 'format'])
         ->and($notes['decisions'][0]['status'])->toBe('rejected')
         ->and($notes['decisions'][0]['owner_note'])->toBe('Too salesy');
 });
@@ -201,7 +226,8 @@ it('never asks again about something the owner rejected, or something already wa
 });
 
 it('caps a file at thirty ideas', function () {
-    $res = sdDrop(array_map(fn ($i) => sdArticle(['slug' => 'cap-'.$i]), range(1, 33)))->assertOk();
+    // Reports, not articles: a round can no longer hold thirty articles (one per format).
+    $res = sdDrop(array_map(fn ($i) => ['type' => 'report', 'title' => 'Cap '.$i, 'html' => '<p>x</p>'], range(1, 33)))->assertOk();
     expect($res->json('saved'))->toHaveCount(30)
         ->and(DB::table('seo_proposals')->count())->toBe(30);
 });
@@ -282,7 +308,11 @@ it('shows each article\'s products with a picture, in one query however many car
     $cards = function (int $n) {
         DB::table('seo_proposals')->delete();
         $ids = collect(range(1, $n))->map(fn () => sdProduct(['image' => 'uploads/products/x.webp'])->id)->all();
-        sdDrop(array_map(fn ($i) => sdArticle(['slug' => 'flat-'.$n.'-'.$i, 'products' => $ids]), range(1, $n)))->assertOk();
+        sdOwner();
+        foreach (range(1, $n) as $i) {
+            sdRow('flat-'.$n.'-'.$i, ['products' => $ids]);
+        }
+        test()->getJson('/admin-api/seo-desk')->assertOk(); // warm, as the dropped file's request used to
         DB::enableQueryLog();
         DB::flushQueryLog();
         $body = test()->getJson('/admin-api/seo-desk')->assertOk()->json();
@@ -328,7 +358,11 @@ it('shows the race for Google with its movement, from what Claude saw, with ever
 it('counts eight weeks of progress in the same queries for 3 ideas as for 40', function () {
     $dash = function (int $n) {
         DB::table('seo_proposals')->delete();
-        sdDrop(array_map(fn ($i) => sdArticle(['slug' => 'wk-'.$n.'-'.$i, 'title' => 'Week article '.$n.' '.$i]), range(1, $n)))->assertOk();
+        sdOwner();
+        foreach (range(1, $n) as $i) {
+            sdRow('wk-'.$n.'-'.$i);
+        }
+        test()->getJson('/admin-api/seo-desk')->assertOk(); // warm, as the dropped file's request used to
         DB::table('seo_proposals')->update(['status' => 'applied', 'decided_at' => now()]);
         DB::enableQueryLog();
         DB::flushQueryLog();
