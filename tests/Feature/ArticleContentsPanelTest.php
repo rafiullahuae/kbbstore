@@ -180,3 +180,15 @@ it('lets the owner turn it off from Content -> Blog Posts, and only his roles ca
     $screen = (string) file_get_contents(resource_path('views/admin/partials/post-editor-screen.blade.php'));
     expect(substr_count($screen, "api('/post-editor-settings')"))->toBe(1);
 });
+
+it('prints the scroll highlight with the panel and not without it', function () {
+    // Before 30 Dec 2026 nothing lit the section being read. Mutation: drop the
+    // <style> line from post.blade.php -> red.
+    tocPost('toc-long', 6);
+    tocPost('toc-short', 2);
+    $html = (string) $this->get('/blog/toc-long/')->assertOk()->getContent();
+    expect(substr_count($html, '<style>@supports (animation-timeline:view()) and (timeline-scope:--a){.kbb-journal{timeline-scope:'))->toBe(1);
+
+    $short = (string) $this->get('/blog/toc-short/')->assertOk()->getContent();
+    expect($short)->not->toContain('timeline-scope:--kt');
+});

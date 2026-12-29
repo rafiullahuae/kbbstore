@@ -90,3 +90,36 @@ it('shows the panel at three or more entries, and an absent switch is on', funct
         ->and(ArticleContents::shows($three, '1'))->toBeTrue()
         ->and(ArticleContents::enabled(null))->toBeTrue();
 });
+
+/*
+ * "While scroll, these titles should also change their color the same pink"
+ * (the owner, 30 Dec 2026). Before: every entry stayed grey whatever you were
+ * reading. spyCss() gives heading N a view timeline and link N two animations,
+ * on when heading N passes, off when heading N+1 does.
+ *
+ * MUTATION: drop the second timeline -> every passed title stays pink and the
+ * "switched off by the next" case is red; drop the id charset check -> the
+ * quote-breaking id reaches the stylesheet and the last case is red.
+ */
+it('lights the section being read: each link on with its heading, off with the next one', function () {
+    $css = ArticleContents::spyCss(ArticleContents::build('<h2>One</h2><p>a</p><h2>Two</h2><p>b</p><h2>Three</h2>')['items']);
+
+    expect($css)->toStartWith('@supports (animation-timeline:view()) and (timeline-scope:--a){')
+        ->and($css)->toContain('.kbb-journal{timeline-scope:--kt0,--kt1,--kt2}')
+        ->and($css)->toContain('.kbb-journal .abody [id="one"]{view-timeline-name:--kt0}')
+        ->and($css)->toContain('.kbb-journal .kbb-toc li:nth-child(1)>a{animation-name:kbb-kt-a,kbb-kt-b;animation-timeline:--kt0,--kt1}')
+        ->and($css)->toContain('.kbb-journal .kbb-toc li:nth-child(2)>a{animation-name:kbb-kt-a,kbb-kt-b;animation-timeline:--kt1,--kt2}')
+        ->and($css)->toContain('.kbb-journal .kbb-toc li:nth-child(3)>a{animation-name:kbb-kt-a;animation-timeline:--kt2}');
+});
+
+it('lights Arabic headings too, and never prints an id that could break out of the stylesheet', function () {
+    $ar = ArticleContents::spyCss(ArticleContents::build('<h2>تسوّقي المنتجات</h2><h2>الأسئلة الشائعة</h2><h2>الصباح</h2>')['items']);
+    expect($ar)->toContain('[id="تسوقي-المنتجات"]{view-timeline-name:--kt0}');
+
+    $items = [['id' => 'a"]{}body{display:none', 'text' => 'x', 'level' => 2], ['id' => 'two', 'text' => 'y', 'level' => 2], ['id' => '</style>', 'text' => 'z', 'level' => 2]];
+    $css = ArticleContents::spyCss($items);
+    expect($css)->not->toContain('display:none')->not->toContain('</style>')
+        ->and($css)->toContain('.kbb-journal{timeline-scope:--kt1}')
+        ->and($css)->toContain('li:nth-child(2)>a{animation-name:kbb-kt-a;animation-timeline:--kt1}')
+        ->and(ArticleContents::spyCss([]))->toBe('');
+});

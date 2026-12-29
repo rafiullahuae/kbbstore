@@ -106,6 +106,25 @@
     .kbb-journal .kbb-toc-d ol{padding:0}
     .kbb-journal .kbb-toc-d a{padding:6px 16px}
   }
+  /* The section being read is lit in the shop's pink (the owner, 30 Dec 2026:
+     "while scroll, these titles should also change their color the same
+     pink"). CSS only: scroll-driven animations, per-article timeline names from
+     ArticleContents::spyCss(). --kt-a turns on when this heading crosses the
+     upper third of the screen, --kt-b when the next one does; the link is pink
+     while a - b is 1. A browser without them keeps the plain panel. rgb() and
+     calc() are the old functions; nothing newer is used next to var(). */
+  @property --kt-a{syntax:'<number>';inherits:false;initial-value:0}
+  @property --kt-b{syntax:'<number>';inherits:false;initial-value:0}
+  @keyframes kbb-kt-a{from{--kt-a:0}to{--kt-a:1}}
+  @keyframes kbb-kt-b{from{--kt-b:0}to{--kt-b:1}}
+  @supports (animation-timeline:view()) and (timeline-scope:--a){
+    .kbb-journal .abody [id]{view-timeline-axis:block;view-timeline-inset:0 66%}
+    .kbb-journal .kbb-toc a{--kt-on:calc(var(--kt-a) - var(--kt-b));animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both;animation-range:entry 0% entry 100%;
+      color:rgb(calc(94 + 99 * var(--kt-on)),calc(84 - 22 * var(--kt-on)),calc(90 + 9 * var(--kt-on)));
+      box-shadow:inset 3px 0 0 rgba(193,62,99,var(--kt-on));background:rgba(252,224,232,calc(.6 * var(--kt-on)));border-radius:0 8px 8px 0}
+    [dir="rtl"] .kbb-journal .kbb-toc a{box-shadow:inset -3px 0 0 rgba(193,62,99,var(--kt-on));border-radius:8px 0 0 8px}
+    .kbb-journal .kbb-toc a:hover{color:var(--pink-deep)}
+  }
 </style>
 @endverbatim
 @endpush
@@ -121,6 +140,7 @@
     $kbbBody = \App\Support\DescriptionGallery::expand(\App\Support\BodyHeadings::demoteH1(\App\Support\Shortcodes::render($post->t('body') ?: '<p>' . e($post->t('excerpt')) . '</p>')));
     $kbbToc = \App\Support\ArticleContents::build($kbbBody);
     $kbbTocOn = \App\Support\ArticleContents::shows($kbbToc['items'], $settings->get(\App\Support\ArticleContents::SETTING));
+    $kbbSpy = $kbbTocOn ? \App\Support\ArticleContents::spyCss($kbbToc['items']) : '';
 @endphp
 <div class="kbb-journal">
 @if($kbbTocOn)
@@ -180,6 +200,7 @@
 @if($kbbTocOn)
 <aside class="kbb-toc kbb-toc-d" aria-label="{{ __('store.journal.contents') }}"><p class="kbb-toc-h">{{ __('store.journal.contents') }}</p><ol>@foreach($kbbToc['items'] as $kbbTi)<li{!! $kbbTi['level'] === 3 ? ' class="l3"' : '' !!}><a href="#{{ $kbbTi['id'] }}">{{ $kbbTi['text'] }}</a></li>@endforeach</ol></aside>
 </div>
+@if($kbbSpy !== '')<style>{!! $kbbSpy !!}</style>@endif
 @endif
 @verbatim
 

@@ -118,6 +118,60 @@ final class ArticleContents
         return ['html' => is_string($out) ? $out : $html, 'items' => $items];
     }
 
+    /**
+     * The per-article half of "the title you are reading turns pink" (the owner,
+     * 30 Dec 2026: "while scroll, these titles should also change their color
+     * the same pink"). Pure CSS, no script: each listed heading is a view
+     * timeline, and link N is lit from the moment heading N crosses the upper
+     * third of the screen until heading N+1 does (post.blade.php holds the
+     * generic half, inside @supports, so a browser without scroll-driven
+     * animations keeps the panel exactly as it was).
+     *
+     * Everything printed is built from constants and from ids matched against
+     * letters, digits, _ and - (any script, so /ar is lit too); an id outside
+     * that (an imported heading's own id) leaves that entry unlit, never reaches the CSS.
+     */
+    public static function spyCss(array $items): string
+    {
+        $count = count($items);
+        $names = [];
+        $rules = [];
+
+        foreach (array_values($items) as $i => $item) {
+            $id = (string) ($item['id'] ?? '');
+
+            if (preg_match('/^[\p{L}\p{N}_-]{1,120}$/u', $id) !== 1) {
+                continue;
+            }
+
+            $names[$i] = '--kt'.$i;
+            $rules[] = '.kbb-journal .abody [id="'.$id.'"]{view-timeline-name:--kt'.$i.'}';
+        }
+
+        if ($names === []) {
+            return '';
+        }
+
+        foreach ($names as $i => $name) {
+            // The next lit-able heading switches this one off; the last stays on.
+            $next = null;
+            for ($j = $i + 1; $j < $count; $j++) {
+                if (isset($names[$j])) {
+                    $next = $names[$j];
+                    break;
+                }
+            }
+
+            $sel = '.kbb-journal .kbb-toc li:nth-child('.($i + 1).')>a';
+            $rules[] = $next === null
+                ? $sel.'{animation-name:kbb-kt-a;animation-timeline:'.$name.'}'
+                : $sel.'{animation-name:kbb-kt-a,kbb-kt-b;animation-timeline:'.$name.','.$next.'}';
+        }
+
+        return '@supports (animation-timeline:view()) and (timeline-scope:--a){.kbb-journal{timeline-scope:'
+            .implode(',', $names).'}'.implode('', $rules).'}';
+    }
+
     /** Whether the panel shows: the owner's switch is on and there are enough entries. */
     public static function shows(array $items, mixed $setting): bool
     {
