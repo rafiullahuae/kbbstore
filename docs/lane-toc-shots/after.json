@@ -1,0 +1,477 @@
+{
+ "label": "after",
+ "widths": {
+  "/blog/long-article/@320": "ok",
+  "/blog/long-article/@340": "ok",
+  "/blog/long-article/@360": "ok",
+  "/blog/long-article/@375": "ok",
+  "/blog/long-article/@390": "ok",
+  "/blog/long-article/@414": "ok",
+  "/blog/long-article/@430": "ok",
+  "/blog/long-article/@600": "ok",
+  "/blog/long-article/@768": "ok",
+  "/blog/long-article/@900": "ok",
+  "/blog/long-article/@1024": "ok",
+  "/blog/long-article/@1099": "ok",
+  "/blog/long-article/@1100": "ok",
+  "/blog/long-article/@1280": "ok",
+  "/blog/long-article/@1440": "ok",
+  "/ar/blog/long-article/@320": "ok",
+  "/ar/blog/long-article/@340": "ok",
+  "/ar/blog/long-article/@360": "ok",
+  "/ar/blog/long-article/@375": "ok",
+  "/ar/blog/long-article/@390": "ok",
+  "/ar/blog/long-article/@414": "ok",
+  "/ar/blog/long-article/@430": "ok",
+  "/ar/blog/long-article/@600": "ok",
+  "/ar/blog/long-article/@768": "ok",
+  "/ar/blog/long-article/@900": "ok",
+  "/ar/blog/long-article/@1024": "ok",
+  "/ar/blog/long-article/@1099": "ok",
+  "/ar/blog/long-article/@1100": "ok",
+  "/ar/blog/long-article/@1280": "ok",
+  "/ar/blog/long-article/@1440": "ok"
+ },
+ "pages": {
+  "home-390": {
+   "status": 200,
+   "html": 157459,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "category-390": {
+   "status": 200,
+   "html": 84160,
+   "requests": 11,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "brand-390": {
+   "status": 200,
+   "html": 83802,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "blog-390": {
+   "status": 200,
+   "html": 85376,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "article-390": {
+   "status": 200,
+   "html": 91419,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": true
+  },
+  "short-390": {
+   "status": 200,
+   "html": 82166,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "ar-390": {
+   "status": 200,
+   "html": 101344,
+   "requests": 11,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": true
+  },
+  "home-1280": {
+   "status": 200,
+   "html": 157459,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "category-1280": {
+   "status": 200,
+   "html": 84160,
+   "requests": 11,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "brand-1280": {
+   "status": 200,
+   "html": 83802,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "blog-1280": {
+   "status": 200,
+   "html": 85376,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "article-1280": {
+   "status": 200,
+   "html": 91419,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": true
+  },
+  "short-1280": {
+   "status": 200,
+   "html": 82166,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "ar-1280": {
+   "status": 200,
+   "html": 101344,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": true
+  }
+ },
+ "links": {
+  "article-1280": [
+   {
+    "text": "Why your routine stops working",
+    "hit": true,
+    "id": "why-your-routine-stops-working",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "Double cleansing, done right",
+    "hit": true,
+    "id": "double-cleansing-done-right",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "Toners and essences: what each one does",
+    "hit": true,
+    "id": "toners-and-essences-what-each-one-does",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "Serums for heat and humidity",
+    "hit": true,
+    "id": "serums-for-heat-and-humidity",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "Sunscreen you will actually reapply",
+    "hit": true,
+    "id": "sunscreen-you-will-actually-reapply",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "Shop the products",
+    "hit": true,
+    "id": "shop-the-products",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "Frequently asked questions",
+    "hit": true,
+    "id": "frequently-asked-questions",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   }
+  ],
+  "article-390": [
+   {
+    "text": "Why your routine stops working",
+    "hit": true,
+    "id": "why-your-routine-stops-working",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "Double cleansing, done right",
+    "hit": true,
+    "id": "double-cleansing-done-right",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "Toners and essences: what each one does",
+    "hit": true,
+    "id": "toners-and-essences-what-each-one-does",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "Serums for heat and humidity",
+    "hit": true,
+    "id": "serums-for-heat-and-humidity",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "Sunscreen you will actually reapply",
+    "hit": true,
+    "id": "sunscreen-you-will-actually-reapply",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "Shop the products",
+    "hit": true,
+    "id": "shop-the-products",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "Frequently asked questions",
+    "hit": true,
+    "id": "frequently-asked-questions",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   }
+  ],
+  "ar-1280": [
+   {
+    "text": "لماذا يتوقف روتينكِ عن العمل",
+    "hit": true,
+    "id": "لماذا-يتوقف-روتينك-عن-العمل",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "التنظيف المزدوج بالطريقة الصحيحة",
+    "hit": true,
+    "id": "التنظيف-المزدوج-بالطريقة-الصحيحة",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "التونر والإيسنس: ما وظيفة كل منهما",
+    "hit": true,
+    "id": "التونر-والإيسنس-ما-وظيفة-كل-منهما",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "السيروم للحرارة والرطوبة",
+    "hit": true,
+    "id": "السيروم-للحرارة-والرطوبة",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "واقي شمس ستعيدين وضعه فعلًا",
+    "hit": true,
+    "id": "واقي-شمس-ستعيدين-وضعه-فعلا",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "تسوّقي المنتجات",
+    "hit": true,
+    "id": "تسوقي-المنتجات",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   },
+   {
+    "text": "الأسئلة الشائعة",
+    "hit": true,
+    "id": "الأسئلة-الشائعة",
+    "hash": true,
+    "headingTop": 110,
+    "headerBottom": 94,
+    "visible": true
+   }
+  ],
+  "ar-390": [
+   {
+    "text": "لماذا يتوقف روتينكِ عن العمل",
+    "hit": true,
+    "id": "لماذا-يتوقف-روتينك-عن-العمل",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "التنظيف المزدوج بالطريقة الصحيحة",
+    "hit": true,
+    "id": "التنظيف-المزدوج-بالطريقة-الصحيحة",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "التونر والإيسنس: ما وظيفة كل منهما",
+    "hit": true,
+    "id": "التونر-والإيسنس-ما-وظيفة-كل-منهما",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "السيروم للحرارة والرطوبة",
+    "hit": true,
+    "id": "السيروم-للحرارة-والرطوبة",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "واقي شمس ستعيدين وضعه فعلًا",
+    "hit": true,
+    "id": "واقي-شمس-ستعيدين-وضعه-فعلا",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "تسوّقي المنتجات",
+    "hit": true,
+    "id": "تسوقي-المنتجات",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   },
+   {
+    "text": "الأسئلة الشائعة",
+    "hit": true,
+    "id": "الأسئلة-الشائعة",
+    "hash": true,
+    "headingTop": 150,
+    "headerBottom": 127,
+    "visible": true
+   }
+  ]
+ },
+ "sticky": {
+  "article-1280": {
+   "topBeforeScroll": 128,
+   "afterScroll1600": {
+    "top": 110,
+    "bottom": 370,
+    "headerBottom": 94,
+    "position": "sticky"
+   }
+  },
+  "article-390-details-closed": {
+   "open": false,
+   "h": 47
+  },
+  "article-390-details-open": {
+   "open": true,
+   "h": 294,
+   "sw": 390
+  },
+  "ar-1280": {
+   "topBeforeScroll": 128,
+   "afterScroll1600": {
+    "top": 110,
+    "bottom": 351,
+    "headerBottom": 94,
+    "position": "sticky"
+   }
+  },
+  "ar-390-details-closed": {
+   "open": false,
+   "h": 47
+  },
+  "ar-390-details-open": {
+   "open": true,
+   "h": 294,
+   "sw": 390
+  }
+ }
+}

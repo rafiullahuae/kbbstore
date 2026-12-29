@@ -1,0 +1,179 @@
+{
+ "label": "before",
+ "widths": {
+  "/blog/long-article/@320": "ok",
+  "/blog/long-article/@340": "ok",
+  "/blog/long-article/@360": "ok",
+  "/blog/long-article/@375": "ok",
+  "/blog/long-article/@390": "ok",
+  "/blog/long-article/@414": "ok",
+  "/blog/long-article/@430": "ok",
+  "/blog/long-article/@600": "ok",
+  "/blog/long-article/@768": "ok",
+  "/blog/long-article/@900": "ok",
+  "/blog/long-article/@1024": "ok",
+  "/blog/long-article/@1099": "ok",
+  "/blog/long-article/@1100": "ok",
+  "/blog/long-article/@1280": "ok",
+  "/blog/long-article/@1440": "ok",
+  "/ar/blog/long-article/@320": "ok",
+  "/ar/blog/long-article/@340": "ok",
+  "/ar/blog/long-article/@360": "ok",
+  "/ar/blog/long-article/@375": "ok",
+  "/ar/blog/long-article/@390": "ok",
+  "/ar/blog/long-article/@414": "ok",
+  "/ar/blog/long-article/@430": "ok",
+  "/ar/blog/long-article/@600": "ok",
+  "/ar/blog/long-article/@768": "ok",
+  "/ar/blog/long-article/@900": "ok",
+  "/ar/blog/long-article/@1024": "ok",
+  "/ar/blog/long-article/@1099": "ok",
+  "/ar/blog/long-article/@1100": "ok",
+  "/ar/blog/long-article/@1280": "ok",
+  "/ar/blog/long-article/@1440": "ok"
+ },
+ "pages": {
+  "home-390": {
+   "status": 200,
+   "html": 153671,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "category-390": {
+   "status": 200,
+   "html": 84162,
+   "requests": 11,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "brand-390": {
+   "status": 200,
+   "html": 83801,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "blog-390": {
+   "status": 200,
+   "html": 85376,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "article-390": {
+   "status": 200,
+   "html": 87567,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "short-390": {
+   "status": 200,
+   "html": 79964,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "ar-390": {
+   "status": 200,
+   "html": 97641,
+   "requests": 11,
+   "errors": [],
+   "cls": 0,
+   "sw": 390,
+   "iw": 390,
+   "toc": false
+  },
+  "home-1280": {
+   "status": 200,
+   "html": 153671,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "category-1280": {
+   "status": 200,
+   "html": 84162,
+   "requests": 11,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "brand-1280": {
+   "status": 200,
+   "html": 83801,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "blog-1280": {
+   "status": 200,
+   "html": 85376,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "article-1280": {
+   "status": 200,
+   "html": 87567,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "short-1280": {
+   "status": 200,
+   "html": 79964,
+   "requests": 9,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  },
+  "ar-1280": {
+   "status": 200,
+   "html": 97641,
+   "requests": 10,
+   "errors": [],
+   "cls": 0,
+   "sw": 1280,
+   "iw": 1280,
+   "toc": false
+  }
+ },
+ "links": {},
+ "sticky": {}
+}

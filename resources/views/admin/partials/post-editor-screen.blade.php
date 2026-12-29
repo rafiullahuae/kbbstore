@@ -205,6 +205,13 @@ textarea.pj-ctl{resize:vertical;line-height:1.6}
       +       'it — the article and its Arabic are on the same screen.</p></div>'
       +   '<button class="btn primary" id="pj-new">New article</button>'
       + '</div>'
+      /* The Journal's display switch (Lane TOC): "In this article". */
+      + '<label class="card" style="display:flex;gap:10px;align-items:flex-start;padding:14px 16px;margin:0 0 14px;cursor:pointer">'
+      +   '<input type="checkbox" id="pj-toc" disabled style="margin-top:3px">'
+      +   '<span><b>&ldquo;In this article&rdquo; panel</b>'
+      +   '<span class="pj-sub" style="display:block;margin:2px 0 0">A list of the article&rsquo;s headings, each linking to its section: '
+      +   'beside the article on a computer, a tap-to-open box on a phone. Shows on every article with 3 or more headings.</span></span>'
+      + '</label>'
       + '<div class="card pj-tablewrap"><table><thead><tr>'
       +   '<th>Title</th><th>Address</th><th>Tag</th><th>Status</th><th>Published</th><th></th>'
       + '</tr></thead><tbody>'
@@ -229,9 +236,36 @@ textarea.pj-ctl{resize:vertical;line-height:1.6}
     var add = $('#pj-new');
     if (add) add.onclick = function(){ open(null); };
 
+    contentsSwitch();
+
     content().querySelectorAll('[data-pj-edit]').forEach(function(b){
       b.onclick = function(){ open(parseInt(b.dataset.pjEdit, 10)); };
     });
+  }
+
+  /* "In this article" on/off (Lane TOC). One GET when the list opens, one POST
+     per change; it writes only into its own checkbox, and only if that box is
+     still on show, so a late answer cannot paint over another screen. */
+  async function contentsSwitch(){
+    var s;
+    try { s = await api('/post-editor-settings'); } catch (e) { return; }
+
+    var box = $('#pj-toc');
+    if (!box || !s) return;
+
+    box.checked = !!s.contents_panel;
+    box.disabled = false;
+    box.onchange = async function(){
+      var want = box.checked;
+      box.disabled = true;
+      try {
+        var r = await api('/post-editor-settings', 'POST', {contents_panel: want});
+        box.checked = !!r.contents_panel;
+      } catch (e) {
+        box.checked = !want;
+      }
+      box.disabled = false;
+    };
   }
 
   /* The storefront's own root, derived the way the existing Preview link

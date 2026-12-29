@@ -1890,6 +1890,9 @@ final class AdminCapabilities
         ['POST', 'admin-api/post-editor-slug', 'posts.manage'],
         ['POST', 'admin-api/post-editor-create', 'posts.manage'],
         ['POST', 'admin-api/post-editor-save/*', 'posts.manage'],
+        // The Journal's "In this article" switch (Lane TOC). Same capability as the editor.
+        ['GET', 'admin-api/post-editor-settings', 'posts.manage'],
+        ['POST', 'admin-api/post-editor-settings', 'posts.manage'],
         /*
          * The content page editor (Lane S9, routes/page-editor-admin.php).
          *

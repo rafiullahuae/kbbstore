@@ -79,12 +79,53 @@
   /* The bottom gap the old footer strip's own margin-top:44px gave the page. */
   .kbb-journal > .wrap:last-child{padding-bottom:44px}
   @media(max-width:900px){.kbb-journal h1{font-size:26px}.kbb-journal .mgrid{grid-template-columns:1fr}}
+  /* "In this article" (Lane TOC, the owner 29 Dec 2026: "the side sticky panel
+     gone which had the titles links. bring it back for every blog"). Built in
+     PHP by App\Support\ArticleContents; no script. A phone or tablet gets a
+     closed <details> after the cover; a computer gets a panel beside the
+     column that stays in view (position:sticky). 110px / 150px clear the shop's
+     sticky header (93.5px on a computer, 127px on a phone, measured) -- the
+     header's own rules are frozen and untouched. */
+  .kbb-journal .abody [id]{scroll-margin-top:110px}
+  .kbb-journal .kbb-toc-m{margin:0 0 24px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--cream)}
+  .kbb-journal .kbb-toc-m summary{cursor:pointer;padding:12px 16px;font-size:14px;font-weight:600;color:var(--ink)}
+  .kbb-journal .kbb-toc-m[open] summary{border-bottom:1px solid var(--line-2)}
+  .kbb-journal .kbb-toc ol{list-style:none;margin:0;padding:8px 0}
+  .kbb-journal .kbb-toc li{margin:0}
+  .kbb-journal .kbb-toc a{display:block;padding:7px 16px;font-size:13.5px;line-height:1.4;color:var(--ink-2);text-decoration:none;overflow-wrap:anywhere}
+  .kbb-journal .kbb-toc .l3 a{padding-inline-start:30px;font-size:13px}
+  .kbb-journal .kbb-toc a:hover{color:var(--pink-deep)}
+  .kbb-journal .kbb-toc-d{display:none}
+  @media(max-width:900px){.kbb-journal .abody [id]{scroll-margin-top:150px}}
+  @media(min-width:1100px){
+    .kbb-journal .kbb-toc-row{display:grid;grid-template-columns:minmax(0,720px) 260px;column-gap:40px;justify-content:center;align-items:start}
+    .kbb-journal .kbb-toc-row>article,.kbb-journal .kbb-toc-row>.backrow{grid-column:1;width:100%}
+    .kbb-journal .kbb-toc-m{display:none}
+    .kbb-journal .kbb-toc-d{display:block;grid-column:2;grid-row:1/span 2;position:sticky;top:110px;margin-top:34px;max-height:calc(100vh - 130px);overflow:auto;overscroll-behavior:contain;border-inline-start:2px solid var(--blush,#FCE0E8)}
+    .kbb-journal .kbb-toc-d .kbb-toc-h{padding:2px 16px 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pink-deep)}
+    .kbb-journal .kbb-toc-d ol{padding:0}
+    .kbb-journal .kbb-toc-d a{padding:6px 16px}
+  }
 </style>
 @endverbatim
 @endpush
 
 @section('content')
+@php
+    /* "In this article" (Lane TOC): App\Support\ArticleContents reads the
+       final body once, gives each listed heading an id and returns the list.
+       Off (Content -> Blog Posts -> "In this article" panel) or under three
+       headings, the body prints exactly as it did, with no ids added. One
+       settings read from the request's memoised map; no query. Written as one
+       PHP block flush with the directive so the page gains no whitespace. */
+    $kbbBody = \App\Support\DescriptionGallery::expand(\App\Support\BodyHeadings::demoteH1(\App\Support\Shortcodes::render($post->t('body') ?: '<p>' . e($post->t('excerpt')) . '</p>')));
+    $kbbToc = \App\Support\ArticleContents::build($kbbBody);
+    $kbbTocOn = \App\Support\ArticleContents::shows($kbbToc['items'], $settings->get(\App\Support\ArticleContents::SETTING));
+@endphp
 <div class="kbb-journal">
+@if($kbbTocOn)
+<div class="kbb-toc-row">
+@endif
 <article id="article">
   
   <div class="crumb"><a href="{{ \App\Support\Url::to('/') }}">{{ __('store.breadcrumb.home') }}</a> / <a href="{{ \App\Support\Url::to(\App\Support\UrlScheme::blogIndex()) }}">{{ __('store.journal.nav_journal') }}</a></div>
@@ -126,13 +167,20 @@
        t(), not the column. `body` is one of TranslationStore::LONG_FIELDS:
        not in the map that every Arabic page loads, fetched by the one page
        that prints it. One article, one row, one query. --}}
-  <div class="abody">{!! \App\Support\DescriptionGallery::expand(\App\Support\BodyHeadings::demoteH1(\App\Support\Shortcodes::render($post->t('body') ?: '<p>' . e($post->t('excerpt')) . '</p>'))) !!}</div>
+@if($kbbTocOn)
+  <details class="kbb-toc kbb-toc-m"><summary>{{ __('store.journal.contents') }}</summary><ol>@foreach($kbbToc['items'] as $kbbTi)<li{!! $kbbTi['level'] === 3 ? ' class="l3"' : '' !!}><a href="#{{ $kbbTi['id'] }}">{{ $kbbTi['text'] }}</a></li>@endforeach</ol></details>
+@endif
+  <div class="abody">{!! $kbbTocOn ? $kbbToc['html'] : $kbbBody !!}</div>
   @verbatim
 </article>
 @endverbatim
 {{-- Straight to the index. "/blog" only 301s here, and a hardcoded root path
      drops the base prefix the staging subdirectory needs. --}}
 <div class="backrow"><a href="{{ \App\Support\Url::to(\App\Support\UrlScheme::blogIndex()) }}">&larr; {{ __('store.journal.back_to_index') }}</a></div>
+@if($kbbTocOn)
+<aside class="kbb-toc kbb-toc-d" aria-label="{{ __('store.journal.contents') }}"><p class="kbb-toc-h">{{ __('store.journal.contents') }}</p><ol>@foreach($kbbToc['items'] as $kbbTi)<li{!! $kbbTi['level'] === 3 ? ' class="l3"' : '' !!}><a href="#{{ $kbbTi['id'] }}">{{ $kbbTi['text'] }}</a></li>@endforeach</ol></aside>
+</div>
+@endif
 @verbatim
 
 <div class="wrap">

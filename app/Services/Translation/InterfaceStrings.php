@@ -1894,6 +1894,8 @@ final class InterfaceStrings
             // a glyph, not a word — the same reason the worked example leaves the
             // wishlist heart alone.
             'journal.back_to_index' => 'Back to the Journal',
+            // The article page's contents panel and its phone box (Lane TOC).
+            'journal.contents' => 'In this article',
         ];
     }
 

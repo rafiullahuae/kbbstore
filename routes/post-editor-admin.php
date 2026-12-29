@@ -61,6 +61,8 @@ declare(strict_types=1);
 |     POST /admin-api/post-editor-slug        the address a title would publish at
 |     POST /admin-api/post-editor-create      create one article
 |     POST /admin-api/post-editor-save/{id}   save an existing article
+|     GET  /admin-api/post-editor-settings    the Journal's display switch(es)
+|     POST /admin-api/post-editor-settings    save them (Lane TOC: "In this article")
 |
 | WHY THE PATHS ARE FLAT AND PREFIXED, rather than /posts/{id}. routes/web.php
 | already registers `GET /admin-api/posts`, and Laravel matches the first route
@@ -106,3 +108,7 @@ Route::post('/post-editor-create', [PostEditorApiController::class, 'store']);
 
 Route::post('/post-editor-save/{id}', [PostEditorApiController::class, 'save'])
     ->whereNumber('id');
+
+// The "In this article" contents panel's on/off switch (Lane TOC).
+Route::get('/post-editor-settings', [PostEditorApiController::class, 'settings']);
+Route::post('/post-editor-settings', [PostEditorApiController::class, 'saveSettings']);

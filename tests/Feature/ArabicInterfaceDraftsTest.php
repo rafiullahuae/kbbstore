@@ -763,7 +763,9 @@ it('counts them as drafts awaiting review and not as work already done', functio
     // + the order-received address card (AddressCheckStrings, 3 Dec 2026) and the address request email and page
     // (AddressRequestStrings, 4 Dec 2026). Published live by their own migrations; drafts on a fresh install.
     // + 5: the shipped email's "Shipped with Quiqup" box and button (2.60.730), published by 2028_03_19_140000_quiqup_tracking_arabic.
-    expect($ui['drafts'])->toBe(1625 + count(\App\Support\ArabicWording::ENGLISH) - 1 + 10 + 2 + 1 + 24 + 2 + count(\App\Services\Translation\AccountAreaStrings::ROWS) + count(\App\Services\Translation\DeliveryTimelineStrings::ROWS) + count(\App\Services\Translation\AddressCheckStrings::ROWS) + count(\App\Services\Translation\AddressRequestStrings::rows()) + 5, 'the shipped Arabic is not showing as drafts to review')
+    // + 1 (Lane TOC): "In this article" (store.journal.contents), the article page's contents panel,
+    // published by 2028_03_23_100000_journal_contents_panel_arabic.
+    expect($ui['drafts'])->toBe(1625 + count(\App\Support\ArabicWording::ENGLISH) - 1 + 10 + 2 + 1 + 24 + 2 + count(\App\Services\Translation\AccountAreaStrings::ROWS) + count(\App\Services\Translation\DeliveryTimelineStrings::ROWS) + count(\App\Services\Translation\AddressCheckStrings::ROWS) + count(\App\Services\Translation\AddressRequestStrings::rows()) + 5 + 1, 'the shipped Arabic is not showing as drafts to review')
         ->and($ui['translated'])->toBe(0, 'unreviewed Arabic is being counted as translated work')
         ->and($ui['total'])->toBe(count(InterfaceStrings::flat()));
 });
