@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Store\PageController;
 use App\Models\Post;
 use App\Services\Import\Entities\PostImporter;
+use App\Services\SettingsService;
+use App\Support\ArticleContents;
 use App\Support\RichText;
 use App\Support\TranslationInput;
 use App\Support\Url;
@@ -277,6 +279,30 @@ class PostEditorApiController extends Controller
             'created' => false,
             'post' => $this->projection($post->refresh()),
         ]);
+    }
+
+    /**
+     * The Journal's one display switch: the "In this article" contents panel on
+     * every article page (Lane TOC; the owner, 29 Dec 2026: "bring it back for
+     * every blog"). Shipped ON because he asked for it -- an absent row reads
+     * as on (App\Support\ArticleContents::shows) -- and switchable here so he
+     * can take it back. Content -> Blog Posts, above the list.
+     */
+    public function settings(SettingsService $settings): JsonResponse
+    {
+        return response()->json([
+            'contents_panel' => ArticleContents::enabled($settings->get(ArticleContents::SETTING)),
+        ]);
+    }
+
+    /** Save the switch. A boolean or a 422 -- nothing else reaches the settings table. */
+    public function saveSettings(Request $request, SettingsService $settings): JsonResponse
+    {
+        $data = $request->validate(['contents_panel' => ['required', 'boolean']]);
+
+        $settings->set(ArticleContents::SETTING, $data['contents_panel'] ? '1' : '0');
+
+        return $this->settings($settings);
     }
 
     /* ------------------------------------------------------------------ */

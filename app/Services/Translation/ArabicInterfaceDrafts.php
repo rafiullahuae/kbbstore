@@ -1573,6 +1573,7 @@ final class ArabicInterfaceDrafts
             'store.journal.footer_line' => '© K-Beauty Bliss · جمال كوري أصلي في الإمارات',
             'store.journal.more_heading' => 'المزيد من المدونة',
             'store.journal.back_to_index' => 'العودة إلى المدونة',
+            'store.journal.contents' => 'في هذه المقالة',
         ];
     }
 
