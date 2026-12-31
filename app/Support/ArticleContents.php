@@ -168,7 +168,13 @@ final class ArticleContents
                 : $sel.'{animation-name:kbb-kt-a,kbb-kt-b;animation-timeline:'.$name.','.$next.'}';
         }
 
-        return '@supports (animation-timeline:view()) and (timeline-scope:--a){.kbb-journal{timeline-scope:'
+        // @property and @keyframes cannot be scoped to .kbb-journal, so they are
+        // printed here, only on an article that has the panel, with names
+        // nothing else on the shop uses.
+        return "@property --kt-a{syntax:'<number>';inherits:false;initial-value:0}"
+            ."@property --kt-b{syntax:'<number>';inherits:false;initial-value:0}"
+            .'@keyframes kbb-kt-a{from{--kt-a:0}to{--kt-a:1}}@keyframes kbb-kt-b{from{--kt-b:0}to{--kt-b:1}}'
+            .'@supports (animation-timeline:view()) and (timeline-scope:--a){.kbb-journal{timeline-scope:'
             .implode(',', $names).'}'.implode('', $rules).'}';
     }
 

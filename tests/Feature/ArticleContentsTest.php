@@ -104,7 +104,7 @@ it('shows the panel at three or more entries, and an absent switch is on', funct
 it('lights the section being read: each link on with its heading, off with the next one', function () {
     $css = ArticleContents::spyCss(ArticleContents::build('<h2>One</h2><p>a</p><h2>Two</h2><p>b</p><h2>Three</h2>')['items']);
 
-    expect($css)->toStartWith('@supports (animation-timeline:view()) and (timeline-scope:--a){')
+    expect($css)->toStartWith('@property --kt-a{syntax:')->and($css)->toContain('@supports (animation-timeline:view()) and (timeline-scope:--a){')
         ->and($css)->toContain('.kbb-journal{timeline-scope:--kt0,--kt1,--kt2}')
         ->and($css)->toContain('.kbb-journal .abody [id="one"]{view-timeline-name:--kt0}')
         ->and($css)->toContain('.kbb-journal .kbb-toc li:nth-child(1)>a{animation-name:kbb-kt-a,kbb-kt-b;animation-timeline:--kt0,--kt1}')

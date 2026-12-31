@@ -183,11 +183,11 @@ it('lets the owner turn it off from Content -> Blog Posts, and only his roles ca
 
 it('prints the scroll highlight with the panel and not without it', function () {
     // Before 30 Dec 2026 nothing lit the section being read. Mutation: drop the
-    // <style> line from post.blade.php -> red.
+    // `echo $kbbSpy` line from post.blade.php's stylesheet -> red.
     tocPost('toc-long', 6);
     tocPost('toc-short', 2);
     $html = (string) $this->get('/blog/toc-long/')->assertOk()->getContent();
-    expect(substr_count($html, '<style>@supports (animation-timeline:view()) and (timeline-scope:--a){.kbb-journal{timeline-scope:'))->toBe(1);
+    expect(substr_count($html, '@supports (animation-timeline:view()) and (timeline-scope:--a){.kbb-journal{timeline-scope:'))->toBe(1);
 
     $short = (string) $this->get('/blog/toc-short/')->assertOk()->getContent();
     expect($short)->not->toContain('timeline-scope:--kt');

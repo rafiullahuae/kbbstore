@@ -27,6 +27,19 @@
     through the shared `.wrap`. --}}
 @extends('layouts.store')
 
+{{-- Computed before the styles are pushed, so the page's one stylesheet can carry this article's scroll highlight. --}}
+@php
+    /* "In this article" (Lane TOC): App\Support\ArticleContents reads the
+       final body once, gives each listed heading an id and returns the list.
+       Off (Content -> Blog Posts -> "In this article" panel) or under three
+       headings, the body prints exactly as it did, with no ids added. One
+       settings read from the request's memoised map; no query. Written as one
+       PHP block flush with the directive so the page gains no whitespace. */
+    $kbbBody = \App\Support\ArticleTables::label(\App\Support\DescriptionGallery::expand(\App\Support\BodyHeadings::demoteH1(\App\Support\Shortcodes::render($post->t('body') ?: '<p>' . e($post->t('excerpt')) . '</p>'))));
+    $kbbToc = \App\Support\ArticleContents::build($kbbBody);
+    $kbbTocOn = \App\Support\ArticleContents::shows($kbbToc['items'], $settings->get(\App\Support\ArticleContents::SETTING));
+    $kbbSpy = $kbbTocOn ? \App\Support\ArticleContents::spyCss($kbbToc['items']) : '';
+@endphp
 @push('styles')
 @verbatim
 <style id="kbb-journal-css">
@@ -67,6 +80,29 @@
   .kbb-journal .abody a:not([class]):hover{color:var(--pink-deep);text-decoration-thickness:2px}
   .kbb-journal .abody a:not([class]):has(img){text-decoration:none}
   .kbb-journal .abody .kbb-gal a:not([class]){text-decoration:none}
+  /* Article tables (the owner, 31 Dec 2026: "proper table, with slightly
+     table rows, all left align, also must fit in mobile screens too"). Until
+     then a body <table> had no style at all: centred headings, no lines, rows
+     run together. On a phone a table App\Support\ArticleTables could label
+     becomes one card per row, each line under its column's name; any other
+     table scrolls sideways inside its own box, never the page. */
+  .kbb-journal .abody table{width:100%;border-collapse:separate;border-spacing:0;margin:18px 0 24px;font-size:14.5px;line-height:1.5;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:#fff}
+  .kbb-journal .abody th,.kbb-journal .abody td{text-align:start;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line-2)}
+  .kbb-journal .abody thead th{background:#FFF0F4;color:var(--ink);font-size:13.5px;font-weight:700}
+  .kbb-journal .abody tbody tr:nth-child(even) td{background:#FFFAF8}
+  .kbb-journal .abody tbody tr:last-child td,.kbb-journal .abody tbody tr:last-child th{border-bottom:0}
+  @media(max-width:640px){
+    .kbb-journal .abody table:not([data-kbb-cards]){display:block;max-width:100%;overflow-x:auto}
+    .kbb-journal .abody table[data-kbb-cards]{border:0;border-radius:0;overflow:visible;background:none;font-size:14.5px}
+    .kbb-journal .abody table[data-kbb-cards] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    .kbb-journal .abody table[data-kbb-cards] tbody,.kbb-journal .abody table[data-kbb-cards] tr,.kbb-journal .abody table[data-kbb-cards] td{display:block;width:auto}
+    .kbb-journal .abody table[data-kbb-cards] tr{border:1px solid var(--line-2);border-radius:12px;margin:0 0 12px;overflow:hidden;background:#fff}
+    .kbb-journal .abody table[data-kbb-cards] tbody tr td{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);column-gap:12px;background:#fff;padding:9px 14px;border-bottom:1px solid var(--line-2)}
+    .kbb-journal .abody table[data-kbb-cards] tbody tr td:first-child{display:block;background:#FFF0F4;font-weight:600;padding:11px 14px}
+    .kbb-journal .abody table[data-kbb-cards] tbody tr td:last-child{border-bottom:0}
+    .kbb-journal .abody table[data-kbb-cards] td[data-label]::before{content:attr(data-label);font-size:12.5px;font-weight:600;line-height:1.5;color:var(--pink-deep);overflow-wrap:anywhere}
+    .kbb-journal .abody table[data-kbb-cards] td[data-label]:first-child::before{content:none}
+  }
   .kbb-journal .backrow{max-width:720px;margin:10px auto 0;padding:0 20px}
   .kbb-journal .backrow a{font-size:13px;font-weight:600;color:var(--pink-deep);text-decoration:none}
   .kbb-journal .more{border-top:1px solid var(--line-2);margin-top:40px;padding-top:30px}
@@ -113,35 +149,20 @@
      upper third of the screen, --kt-b when the next one does; the link is pink
      while a - b is 1. A browser without them keeps the plain panel. rgb() and
      calc() are the old functions; nothing newer is used next to var(). */
-  @property --kt-a{syntax:'<number>';inherits:false;initial-value:0}
-  @property --kt-b{syntax:'<number>';inherits:false;initial-value:0}
-  @keyframes kbb-kt-a{from{--kt-a:0}to{--kt-a:1}}
-  @keyframes kbb-kt-b{from{--kt-b:0}to{--kt-b:1}}
   @supports (animation-timeline:view()) and (timeline-scope:--a){
     .kbb-journal .abody [id]{view-timeline-axis:block;view-timeline-inset:0 66%}
     .kbb-journal .kbb-toc a{--kt-on:calc(var(--kt-a) - var(--kt-b));animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both;animation-range:entry 0% entry 100%;
       color:rgb(calc(94 + 99 * var(--kt-on)),calc(84 - 22 * var(--kt-on)),calc(90 + 9 * var(--kt-on)));
       box-shadow:inset 3px 0 0 rgba(193,62,99,var(--kt-on));background:rgba(252,224,232,calc(.6 * var(--kt-on)));border-radius:0 8px 8px 0}
-    [dir="rtl"] .kbb-journal .kbb-toc a{box-shadow:inset -3px 0 0 rgba(193,62,99,var(--kt-on));border-radius:8px 0 0 8px}
+    .kbb-journal .kbb-toc a:where([dir="rtl"] *){box-shadow:inset -3px 0 0 rgba(193,62,99,var(--kt-on));border-radius:8px 0 0 8px}
     .kbb-journal .kbb-toc a:hover{color:var(--pink-deep)}
   }
-</style>
 @endverbatim
+@php echo $kbbSpy; @endphp
+</style>
 @endpush
 
 @section('content')
-@php
-    /* "In this article" (Lane TOC): App\Support\ArticleContents reads the
-       final body once, gives each listed heading an id and returns the list.
-       Off (Content -> Blog Posts -> "In this article" panel) or under three
-       headings, the body prints exactly as it did, with no ids added. One
-       settings read from the request's memoised map; no query. Written as one
-       PHP block flush with the directive so the page gains no whitespace. */
-    $kbbBody = \App\Support\DescriptionGallery::expand(\App\Support\BodyHeadings::demoteH1(\App\Support\Shortcodes::render($post->t('body') ?: '<p>' . e($post->t('excerpt')) . '</p>')));
-    $kbbToc = \App\Support\ArticleContents::build($kbbBody);
-    $kbbTocOn = \App\Support\ArticleContents::shows($kbbToc['items'], $settings->get(\App\Support\ArticleContents::SETTING));
-    $kbbSpy = $kbbTocOn ? \App\Support\ArticleContents::spyCss($kbbToc['items']) : '';
-@endphp
 <div class="kbb-journal">
 @if($kbbTocOn)
 <div class="kbb-toc-row">
@@ -200,7 +221,6 @@
 @if($kbbTocOn)
 <aside class="kbb-toc kbb-toc-d" aria-label="{{ __('store.journal.contents') }}"><p class="kbb-toc-h">{{ __('store.journal.contents') }}</p><ol>@foreach($kbbToc['items'] as $kbbTi)<li{!! $kbbTi['level'] === 3 ? ' class="l3"' : '' !!}><a href="#{{ $kbbTi['id'] }}">{{ $kbbTi['text'] }}</a></li>@endforeach</ol></aside>
 </div>
-@if($kbbSpy !== '')<style>{!! $kbbSpy !!}</style>@endif
 @endif
 @verbatim
 
