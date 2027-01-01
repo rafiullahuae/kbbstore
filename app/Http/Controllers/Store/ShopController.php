@@ -131,6 +131,12 @@ class ShopController extends Controller
         $unsearched = $search !== '' ? clone $query : null;
 
         $this->applyFacets($query, $active, $search);
+        // Custom Search placement "first"/"after": the owner's products ahead
+        // of (or behind) the found ones, in his order -- only while the shopper
+        // has not picked a sort. "Mixed" leaves the page's own order alone.
+        if ($search !== '' && $request->query('orderby') === null) {
+            \App\Support\SearchBoostOrder::apply($query, \App\Services\SearchBoosts::forQuery($search));
+        }
         // A category may open newest first (Catalog -> Categories -> Edit ->
         // Product order; 2.60.501). Read off the row already held: no query.
         $sortDefault = \App\Support\CategoryOrder::defaultFor($category);
@@ -778,6 +784,16 @@ class ShopController extends Controller
          */
         $arabicPlan = $search !== '' && \App\Support\ArabicSearch::isArabic($search) ? $this->arabicPlan($search) : null;
 
+        // Custom Search (Store -> Site Search -> Custom Search): the products
+        // the owner set for a phrase this search contains are matched as well,
+        // inside the same group, so the facets, visibility and sold-out rules
+        // still apply to them. Read on what was typed; no rule, no change.
+        $boost = $search !== '' ? \App\Services\SearchBoosts::forQuery($search) : null;
+        $boostIds = $boost['ids'] ?? [];
+        // ...and the phrase's own matches: "best hair serum" lists what
+        // "hair serum" finds, as the search panel does.
+        $boostPhrase = $boost !== null && ! $boost['whole'] ? $boost['phrase'] : '';
+
         // A query that is nothing but a brand ("أنوا") is searched as the brand's
         // English name, below -- the very rows and order the English page gives
         // for "Anua", as the header box does (SearchController::buildArabic()).
@@ -791,7 +807,12 @@ class ShopController extends Controller
         }
 
         if ($arabicPlan !== null) {
-            $query->where(fn ($w) => \App\Support\ArabicSearch::apply($w, $arabicPlan, \App\Support\ArabicSearch::ready()));
+            $query->where(function ($w) use ($arabicPlan, $boostIds) {
+                $boostIds === []
+                    ? \App\Support\ArabicSearch::apply($w, $arabicPlan, \App\Support\ArabicSearch::ready())
+                    : $w->where(fn ($x) => \App\Support\ArabicSearch::apply($x, $arabicPlan, \App\Support\ArabicSearch::ready()))
+                        ->orWhereIn('products.id', $boostIds);
+            });
         } elseif ($search !== '') {
             // Expanded before matching: "moisturiser" has to reach a product
             // labelled "Moisturizer", and "sun cream" has to reach "sunscreen".
@@ -835,7 +856,7 @@ class ShopController extends Controller
              */
             $query->leftJoin('brands', 'products.brand_id', '=', 'brands.id');
 
-            $query->where(function ($q) use ($terms, $search) {
+            $query->where(function ($q) use ($terms, $search, $boostIds, $boostPhrase) {
                 // Every word, in any order, as the search box does
                 // (SearchTerms::words()). brands is joined above.
                 \App\Support\SearchTerms::orWhereEveryWord($q, $search, ['products.name', 'products.sku', 'brands.name']);
@@ -844,6 +865,14 @@ class ShopController extends Controller
                     \App\Support\SearchTerms::orWhereLike($q, 'products.name', $term);
                     \App\Support\SearchTerms::orWhereLike($q, 'products.sku', $term);
                     \App\Support\SearchTerms::orWhereLike($q, 'brands.name', $term);
+                }
+
+                if ($boostPhrase !== '') {
+                    \App\Support\SearchTerms::orWhereEveryWord($q, $boostPhrase, ['products.name', 'products.sku', 'brands.name']);
+                }
+
+                if ($boostIds !== []) {
+                    $q->orWhereIn('products.id', $boostIds);
                 }
             });
         }

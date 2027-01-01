@@ -4671,11 +4671,15 @@ function ssGet(k){ for(const t of SS.tabs){ const f=t.fields.find(x=>x.key===k);
 function ssSet(k,v){ for(const t of SS.tabs){ const f=t.fields.find(x=>x.key===k); if(f){ f.value=v; return; } } }
 
 function paintSiteSearch(){
+  /* Custom Search (partials/custom-search-screen.blade.php) is the last tab:
+     the products added to chosen searches. It draws its own body. */
+  const ssTabs=`<div class="ectabs">${SS.tabs.map(t=>`<button class="ectab${t.key===SSTAB?' on':''}" data-sstab="${t.key}">${escHtml(t.label)}<span class="ecn">${t.fields.length}</span></button>`).join('')}<button class="ectab${SSTAB==='custom'?' on':''}" data-sstab="custom">Custom Search</button></div>`;
+  if(SSTAB==='custom' && window.kbbCustomSearch){ window.kbbCustomSearch.paint(ssTabs); return; }
   const tab=SS.tabs.find(t=>t.key===SSTAB)||SS.tabs[0];
   $('#content').innerHTML=`<div class="wrap ecwrap mmwrap">
     <div class="echd"><h2 style="margin:0 0 3px;font-size:20px;letter-spacing:-.015em">Site Search</h2>
       <p class="mdesc" style="margin:0">The header search box, its suggestion panel, and how it matches a query.</p></div>
-    <div class="ectabs">${SS.tabs.map(t=>`<button class="ectab${t.key===SSTAB?' on':''}" data-sstab="${t.key}">${escHtml(t.label)}<span class="ecn">${t.fields.length}</span></button>`).join('')}</div>
+    ${ssTabs}
     <div class="mmgrid">
       <div class="mmcols"><div class="card mmcard">
         <div class="mmhd"><b>${escHtml(tab.label)}</b><span>${escHtml(tab.description)}</span></div>

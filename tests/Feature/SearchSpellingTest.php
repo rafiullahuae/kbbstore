@@ -241,9 +241,13 @@ it('leaves an exact search alone, and it costs exactly what it cost', function (
     Cache::flush();
     $page = srQueries(fn () => test()->get('/shop/?s=medicube')->assertOk());
 
+    // 11 and 17 since Custom Search (2.60.741): on a COLD cache only, the
+    // rules are read once (select from search_boosts) and then cached until
+    // the owner next saves one. Warm, the count is back to what it was --
+    // CustomSearchTest pins that half.
     expect(srApi('medicube')['corrected'])->toBeNull()
-        ->and($api)->toBe(10)
-        ->and($page)->toBe(16);
+        ->and($api)->toBe(11)
+        ->and($page)->toBe(17);
 });
 
 it('does not invent a correction for nonsense', function () {

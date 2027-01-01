@@ -1024,6 +1024,8 @@ Route::middleware('auth:admin')->group(function () use ($adminPath) {
         Route::post('/header', [\App\Http\Controllers\Admin\HeaderApiController::class, 'save']);
         Route::get('/site-search',  [\App\Http\Controllers\Admin\SiteSearchApiController::class, 'show']);
         Route::post('/site-search', [\App\Http\Controllers\Admin\SiteSearchApiController::class, 'save']);
+        // Store -> Site Search -> Custom Search: products added to chosen searches.
+        require __DIR__.'/search-boosts-admin.php';
 
         // Mobile menu sheet: appearance and behaviour.
         Route::get('/mobile-menu',  [\App\Http\Controllers\Admin\MobileMenuApiController::class, 'show']);

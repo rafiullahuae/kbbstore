@@ -83,9 +83,13 @@ class SearchController extends Controller
             // language, and one key for both served /ar's answer to the English
             // box (and the reverse) for five minutes. English keeps its key.
             'kbb.search.' . md5(mb_strtolower($q)) . '.' . $this->limitKey() . '.' . $this->choicesKey() . '.s3'
-                . (\App\Support\Locale::isDefault() ? '' : '.' . \App\Support\Locale::current()),
+                . (\App\Support\Locale::isDefault() ? '' : '.' . \App\Support\Locale::current())
+                // Custom Search (Store -> Site Search -> Custom Search): the
+                // rules' version, so a saved change shows on the next search,
+                // not five minutes later. Empty with no rules: keys unchanged.
+                . \App\Services\SearchBoosts::keyPart(),
             300,
-            fn () => $this->buildCorrecting($q)
+            fn () => $this->withBoosts($this->buildCorrecting($q), $q)
         );
 
         // Picked per request, OUTSIDE the cache, so "a different one each
@@ -163,6 +167,80 @@ class SearchController extends Controller
         $retry['corrected'] = $fixed;
 
         return $retry;
+    }
+
+    /**
+     * CUSTOM SEARCH (Store -> Site Search -> Custom Search; the owner, 1 Jan
+     * 2027): the products the owner set for a phrase this search contains are
+     * mixed into the Products group -- "best hair serum" shows VT's hair serum
+     * AND the other hair serums he picked. App\Services\SearchBoosts decides
+     * which rules fire and how the rows mix; this only turns ids into the same
+     * rows productRow() prints. No rule fires: the payload is returned as it
+     * came, with no query. One fires: one statement for its products, cached
+     * with the rest of the payload.
+     */
+    private function withBoosts(array $payload, string $q): array
+    {
+        $boost = \App\Services\SearchBoosts::forQuery($q);
+
+        if ($boost === null) {
+            return $payload;
+        }
+
+        $found = Product::query()->select(self::CARD_COLUMNS)->visible()
+            ->with('brand:id,name,slug')->whereIn('id', $boost['ids'])->get()->keyBy('id');
+
+        if ($found->isEmpty()) {
+            return $payload;
+        }
+
+        $ordered = collect($boost['ids'])->map(fn ($id) => $found->get($id))->filter()->values();
+        \App\Support\SetPricing::prime($ordered);
+        $added = $ordered->map(fn (Product $p) => $this->productRow($p))->all();
+
+        $groups = $payload['groups'] ?? [];
+
+        // "Best hair serum" finds nothing on its own (every word must match,
+        // and no product says "best"), but the phrase inside it does. When the
+        // typed search found no products, the phrase's own results are "the
+        // actual results" the owner's products are mixed with.
+        $hasProducts = false;
+        foreach ($groups as $g) {
+            $hasProducts = $hasProducts || (($g['key'] ?? null) === 'products' && ($g['items'] ?? []) !== []);
+        }
+        if (! $hasProducts && ! $boost['whole'] && $boost['phrase'] !== '') {
+            foreach ($this->build($boost['phrase'])['groups'] ?? [] as $g) {
+                if (($g['key'] ?? null) === 'products') {
+                    $groups = array_values(array_filter($groups, fn ($x) => ($x['key'] ?? null) !== 'products'));
+                    array_unshift($groups, $g);
+                    break;
+                }
+            }
+        }
+
+        $at = null;
+        foreach ($groups as $i => $g) {
+            if (($g['key'] ?? null) === 'products') {
+                $at = $i;
+                break;
+            }
+        }
+
+        $limit = max(1, (int) $this->header->get('search_results_max'));
+
+        if ($at === null) {
+            array_unshift($groups, ['key' => 'products', 'label' => self::label('Products'),
+                'items' => array_slice($added, 0, $limit)]);
+        } else {
+            $groups[$at]['items'] = \App\Services\SearchBoosts::mix($groups[$at]['items'], $added, $boost['placement'], $limit);
+        }
+
+        $payload['groups'] = array_values($groups);
+        $payload['total'] = array_sum(array_map(fn ($g) => count($g['items']), $payload['groups']));
+        $payload['query'] ??= $q;
+        $payload['all_url'] ??= Url::to('/shop/') . '?s=' . urlencode($q);
+
+        return $payload;
     }
 
     /**
@@ -312,6 +390,25 @@ class SearchController extends Controller
         unset($pick['id']);
 
         $groups = $payload['groups'] ?? [];
+
+        // "Best hair serum" finds nothing on its own (every word must match,
+        // and no product says "best"), but the phrase inside it does. When the
+        // typed search found no products, the phrase's own results are "the
+        // actual results" the owner's products are mixed with.
+        $hasProducts = false;
+        foreach ($groups as $g) {
+            $hasProducts = $hasProducts || (($g['key'] ?? null) === 'products' && ($g['items'] ?? []) !== []);
+        }
+        if (! $hasProducts && ! $boost['whole'] && $boost['phrase'] !== '') {
+            foreach ($this->build($boost['phrase'])['groups'] ?? [] as $g) {
+                if (($g['key'] ?? null) === 'products') {
+                    $groups = array_values(array_filter($groups, fn ($x) => ($x['key'] ?? null) !== 'products'));
+                    array_unshift($groups, $g);
+                    break;
+                }
+            }
+        }
+
         $at = null;
 
         foreach ($groups as $i => $group) {

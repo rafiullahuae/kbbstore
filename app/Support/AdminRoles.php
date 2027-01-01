@@ -180,6 +180,7 @@ final class AdminRoles
         ]],
         ['content', 'Content & media', [
             'content.manage' => 'Media, menus, categories copy, redirects and translations',
+            'search.boosts' => 'Custom Search: products added to chosen searches',
             'media.optimize' => 'Convert images to WebP across the shop, undo it and remove originals',
             'media.image_seo' => 'Rename product pictures for SEO and bulk-write their alt text (Catalog → Image SEO), and undo it',
             'posts.manage' => 'Write Journal articles',

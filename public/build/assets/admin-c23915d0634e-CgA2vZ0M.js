@@ -4,15 +4,16 @@
 
   var SCREEN = 'seodesk';
   var TABS = [['pending', 'Waiting for you'], ['applied', 'Approved'], ['rejected', 'Rejected'], ['failed', 'Couldn’t apply'], ['read', 'Reports']];
-  var KINDS = [['all', 'Everything'], ['article', 'Articles'], ['link', 'Links'], ['meta', 'Google titles'], ['report', 'Reports']];
-  var TYPE = {article: 'New article', routine: 'Routine guide', link: 'Internal link', meta: 'Google title', report: 'Weekly report'};
+  var KINDS = [['all', 'Everything'], ['article', 'Articles'], ['cover', 'Covers'], ['link', 'Links'], ['meta', 'Google titles'], ['report', 'Reports']];
+  var TYPE = {article: 'New article', routine: 'Routine guide', cover: 'New cover', link: 'Internal link', meta: 'Google title', report: 'Weekly report'};
   var REASONS = ['Not our tone', 'Wrong products', 'Not for our customers', 'Too salesy', 'We already cover this', 'Claims I can’t back'];
   var ICON = {
     article: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>',
     routine: '<path d="M12 3c2 3 5 4 5 8a5 5 0 0 1-10 0c0-4 3-5 5-8z"/><path d="M12 13v5"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     meta: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
-    report: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'
+    report: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
+    cover: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>'
   };
   var TICK = '<svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>';
   var CROSS = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -206,15 +207,27 @@
     }).join('') + '</div></div>';
   }
 
+  // The poster the owner approves (29 Dec: "don't give anything for approval without images").
+  function coverHtml(x, cap) {
+    return '<div><div class="sdk-cap">' + esc(cap) + '</div>' + (x.cover_url
+      ? '<figure class="sdk-cover"><img src="' + esc(safeUrl(x.cover_url)) + '" alt="" width="1600" height="800" loading="lazy" decoding="async"></figure>'
+      : '<div class="sdk-cover no">No cover with this card</div>') + '</div>';
+  }
+
+  function coverBody(p) {
+    return '<div class="sdk-two">' + coverHtml(p.payload || {}, 'The new cover') + '<div><div class="sdk-cap">For the article</div><div class="sdk-facts"><span class="sdk-fact">' + a(p.target_url, short(p.target_url)) + '</span></div></div></div>';
+  }
+
   function articleBody(p) {
     var x = p.payload || {}, facts = [];
+    if (x.format) facts.push('<span class="sdk-fact">Format: ' + esc(x.format.replace(/-/g, ' ')) + '</span>');
     if (x.concern) facts.push('<span class="sdk-fact">For ' + esc(x.concern.replace(/-/g, ' ')) + '</span>');
     if ((x.faq || []).length) facts.push('<span class="sdk-fact">' + x.faq.length + ' questions answered</span>');
     if ((x.sources || []).length) facts.push('<span class="sdk-fact">' + x.sources.length + ' source' + (x.sources.length === 1 ? '' : 's') + ' checked</span>');
     (x.links_in || []).slice(0, 3).forEach(function (l) { facts.push('<span class="sdk-fact">Link to it from&nbsp;' + a(l.from, short(l.from)) + '</span>'); });
-    return '<div class="sdk-two"><div><div class="sdk-cap">How it will look on Google</div>' + google(x.meta_title || x.title || p.title, x.meta_description || x.excerpt || '', p.target_url) + '</div>'
+    return '<div class="sdk-two"><div><div class="sdk-cap">How it will look on Google</div>' + google(x.meta_title || x.headline || x.title || p.title, x.meta_description || x.excerpt || '', p.target_url) + '</div>'
       + '<div><div class="sdk-cap">The new page</div><div class="sdk-facts"><span class="sdk-fact">' + a(p.target_url, short(p.target_url)) + '</span>' + facts.join('') + '</div></div></div>'
-      + productsHtml(x.products);
+      + coverHtml(x, 'The cover') + productsHtml(x.products);
   }
 
   function linkBody(p) {
@@ -265,7 +278,7 @@
     var b = st.busy === p.id ? ' disabled' : '', read = (p.type === 'article' || p.type === 'report') ? '<button type="button" class="sdk-read" data-sdk-sheet="' + p.id + '"' + b + '>' + (p.type === 'report' ? 'Read the report' : 'Read the article') + '</button>' : '';
     if (p.type === 'article') return '<div class="sdk-act"><button type="button" class="sdk-go" data-sdk-ok="' + p.id + '" data-publish="1"' + b + '>' + TICK + 'Publish it</button><button type="button" class="sdk-soft" data-sdk-ok="' + p.id + '" data-publish="0"' + b + '>Save as draft</button>' + read + '<span class="sp"></span><button type="button" class="sdk-ghost" data-sdk-no="' + p.id + '"' + b + '>Not this one</button></div>';
     if (p.type === 'report') return '<div class="sdk-act">' + read + '<button type="button" class="sdk-soft" data-sdk-ok="' + p.id + '"' + b + '>Mark as read</button></div>';
-    return '<div class="sdk-act"><button type="button" class="sdk-go" data-sdk-ok="' + p.id + '"' + b + '>' + TICK + (p.type === 'link' ? 'Add this link' : 'Use this title') + '</button><span class="sp"></span><button type="button" class="sdk-ghost" data-sdk-no="' + p.id + '"' + b + '>Not this one</button></div>';
+    return '<div class="sdk-act"><button type="button" class="sdk-go" data-sdk-ok="' + p.id + '"' + b + '>' + TICK + (p.type === 'link' ? 'Add this link' : p.type === 'cover' ? 'Use this cover' : 'Use this title') + '</button><span class="sp"></span><button type="button" class="sdk-ghost" data-sdk-no="' + p.id + '"' + b + '>Not this one</button></div>';
   }
 
   function kindOf(p) { return p.type === 'article' && p.payload && p.payload.kind === 'routine' ? 'routine' : p.type; }
@@ -277,7 +290,7 @@
       + '<div class="sdk-kicker"><span class="ty">' + TYPE[k] + '</span>' + (p.keyword ? '<span class="kw">“' + esc(p.keyword) + '”</span>' : '') + '<span>' + esc(day(p.created_at)) + '</span></div>'
       + '<h3>' + esc(p.title) + '</h3></div></div>'
       + (p.why ? '<div class="sdk-why"><b>Why it’s worth it</b>' + esc(p.why) + '</div>' : '')
-      + (p.type === 'article' ? articleBody(p) : p.type === 'link' ? linkBody(p) : p.type === 'meta' ? metaBody(p) : '')
+      + (p.type === 'article' ? articleBody(p) : p.type === 'link' ? linkBody(p) : p.type === 'cover' ? coverBody(p) : p.type === 'meta' ? metaBody(p) : '')
       + actHtml(p)
       + '</article>';
   }
@@ -312,11 +325,11 @@
       + '.ex{font-size:19px;color:#6b6260;margin:0 0 26px}h2{font:700 24px/1.3 Georgia,serif;margin:34px 0 10px}h3{font:700 19px/1.35 Arial,sans-serif;margin:24px 0 6px}'
       + 'a{color:#c13e63}ol,ul{padding-inline-start:22px}li{margin:6px 0}table{border-collapse:collapse;width:100%;font-size:15px}td,th{border:1px solid #eee;padding:8px}'
       + '.pr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-top:12px}.pr a{text-decoration:none;color:#2a2422;font:600 13px/1.35 Arial,sans-serif}'
-      + '.pr img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#f6f2f0;display:block;margin-bottom:6px}.faq h3{font-size:17px}';
+      + '.pr img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#f6f2f0;display:block;margin-bottom:6px}.faq h3{font-size:17px}.cv{display:block;width:100%;height:auto;border-radius:16px;margin:0 0 18px}';
     var body;
     if (p.type === 'report') body = '<div class="k">Weekly report</div><h1>' + esc(p.title) + '</h1>' + (x.html || '');
     else {
-      body = '<div class="k">' + esc(TYPE[kindOf(p)]) + '</div><h1>' + esc(x.title || p.title) + '</h1>' + (x.excerpt ? '<p class="ex">' + esc(x.excerpt) + '</p>' : '') + (x.body || '');
+      body = '<div class="k">' + esc(TYPE[kindOf(p)]) + '</div><h1>' + esc(x.headline || x.title || p.title) + '</h1>' + (x.cover_url ? '<img class="cv" src="' + esc(safeUrl(x.cover_url)) + '" alt="" width="1600" height="800">' : '') + (x.excerpt ? '<p class="ex">' + esc(x.excerpt) + '</p>' : '') + (x.body || '');
       if ((x.products || []).length) body += '<h2>Shop the products</h2><div class="pr">' + x.products.map(function (q) { return '<a href="' + esc(safeUrl(q.url)) + '">' + (q.thumb ? '<img src="' + esc(safeUrl(q.thumb)) + '" alt="">' : '') + esc(q.name) + '</a>'; }).join('') + '</div>';
       if ((x.faq || []).length) body += '<div class="faq"><h2>Frequently asked questions</h2>' + x.faq.map(function (f) { return '<h3>' + esc(f.q) + '</h3><p>' + esc(f.a) + '</p>'; }).join('') + '</div>';
     }

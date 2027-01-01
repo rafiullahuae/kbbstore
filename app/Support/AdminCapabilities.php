@@ -326,6 +326,10 @@ final class AdminCapabilities
 
         'content.manage' => ['owner', 'manager', 'editor'],
 
+        // Store -> Site Search -> Custom Search: the products added to chosen
+        // searches. Same people as the rest of Site Search.
+        'search.boosts' => ['owner', 'manager', 'editor'],
+
         // Content -> Media Library -> WebP images (Lane WP). Its own capability
         // and NOT content.manage: the bulk run rewrites image addresses across
         // the catalogue, pages and settings, and "Remove originals" deletes
@@ -1925,6 +1929,8 @@ final class AdminCapabilities
         ['*', 'admin-api/mobile-header', 'content.manage'],
         ['*', 'admin-api/mobile-menu', 'content.manage'],
         ['*', 'admin-api/site-search', 'content.manage'],
+        ['*', 'admin-api/search-boosts', 'search.boosts'],
+        ['*', 'admin-api/search-boosts/**', 'search.boosts'],
         ['*', 'admin-api/homepage', 'content.manage'],
         ['*', 'admin-api/homepage/**', 'content.manage'],
         ['*', 'admin-api/layout', 'content.manage'],
