@@ -234,6 +234,7 @@ final class AdminRoles
             'marketing.email.view' => 'See marketing emails and reports',
             'marketing.email.manage' => 'Build marketing emails and send tests',
             'marketing.email.send' => 'Send and schedule campaigns',
+            'marketing.email.sender' => 'Marketing email sender: the bulk server login',
             'marketing.bounces.view' => 'See bounced and unsubscribed addresses',
             'marketing.bounces.restore' => 'Restore a bounced address',
             'marketing.bounces.mailbox' => 'Set up the bounce mailbox',

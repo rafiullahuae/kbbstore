@@ -75,6 +75,9 @@ class CampaignMail extends Mailable
         private ?string $mailto = null,
         private ?int $campaignId = null,
         private ?string $replyAddress = null,
+        // Marketing Emails -> Sender: the bulk server's From, set whenever
+        // that server carries the send (BulkSender). Null: the store's From.
+        private ?string $fromAddress = null,
     ) {}
 
     public function envelope(): Envelope
@@ -94,6 +97,12 @@ class CampaignMail extends Mailable
         }
 
         $name = trim((string) $this->fromName);
+
+        if ($this->fromAddress !== null && filter_var($this->fromAddress, FILTER_VALIDATE_EMAIL) !== false) {
+            $envelope->from(new \Illuminate\Mail\Mailables\Address($this->fromAddress, $name !== '' ? $name : null));
+
+            return $envelope;
+        }
 
         if ($name !== '') {
             try {

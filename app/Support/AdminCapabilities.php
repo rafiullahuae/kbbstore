@@ -682,6 +682,8 @@ final class AdminCapabilities
         'marketing.email.view' => ['owner', 'manager'],
         'marketing.email.manage' => ['owner', 'manager'],
         'marketing.email.send' => ['owner', 'manager'],
+        // Marketing Emails -> Sender: the bulk server's login. Owner only.
+        'marketing.email.sender' => ['owner'],
         /*
          * Growth & Marketing -> Bounces & unsubscribes (Lane EB):
          *
@@ -1930,6 +1932,8 @@ final class AdminCapabilities
         ['*', 'admin-api/mobile-menu', 'content.manage'],
         ['*', 'admin-api/site-search', 'content.manage'],
         ['*', 'admin-api/search-boosts', 'search.boosts'],
+        ['*', 'admin-api/bulk-sender', 'marketing.email.sender'],
+        ['*', 'admin-api/bulk-sender/**', 'marketing.email.sender'],
         ['*', 'admin-api/search-boosts/**', 'search.boosts'],
         ['*', 'admin-api/homepage', 'content.manage'],
         ['*', 'admin-api/homepage/**', 'content.manage'],

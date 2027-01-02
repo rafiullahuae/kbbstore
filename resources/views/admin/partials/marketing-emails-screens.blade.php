@@ -374,23 +374,27 @@ select.mke-in{appearance:none;-webkit-appearance:none;padding-right:28px;backgro
   function paint() {
     if (S.view === 'builder') return paintBuilder();
     if (S.view === 'review') return paintReview();
-    setTitle(S.report ? 'Report' : ({ campaigns: '', templates: 'Templates', groups: 'Customer groups', reports: 'Reports' })[S.tab]);
+    setTitle(S.report ? 'Report' : ({ campaigns: '', templates: 'Templates', groups: 'Customer groups', reports: 'Reports', sender: 'Sender' })[S.tab]);
     var heads = {
       campaigns: ['Marketing Emails', 'Design an email, choose who gets it, send now or later.'],
       templates: ['Templates', 'Ready-made emails that fill themselves with products from the shop when they are sent. Use one as it is, or duplicate it and make it yours.'],
       groups: ['Customer groups', 'Customers (people who ordered or have an account) and Subscribers (newsletter sign-ups) are kept as two separate lists. Groups update themselves as people order.'],
-      reports: ['Reports', 'What each campaign did: delivered, clicked, and the orders that followed within 7 days of a click.']
+      reports: ['Reports', 'What each campaign did: delivered, clicked, and the orders that followed within 7 days of a click.'],
+      // 2 January 2027: the separate bulk email server (marketing-sender-screen).
+      sender: ['Sender', 'The email server your campaigns send through, separate from the store mailer.']
     };
     var head = S.report ? [S.report.name, reportLead(S.report)] : heads[S.tab];
     var top = '<div class="mke-row"><div class="page-head" style="margin:0"><h2>' + esc(head[0]) + '</h2><p>' + esc(head[1]) + '</p></div><span class="mke-sp"></span>'
       + (S.tab === 'campaigns' ? '<button type="button" class="btn" data-mke="new">+ New campaign</button>' : '') + '</div><div style="height:14px"></div>';
-    var tabs = tabBar('main', [['campaigns', 'Campaigns'], ['templates', 'Templates'], ['groups', 'Customer groups'], ['reports', 'Reports']], S.tab, 'Marketing Emails');
+    var tabs = tabBar('main', [['campaigns', 'Campaigns'], ['templates', 'Templates'], ['groups', 'Customer groups'], ['reports', 'Reports'], ['sender', 'Sender']], S.tab, 'Marketing Emails');
     var inner = '<div class="mke-empty">Loading…</div>';
     if (S.tab === 'campaigns' && S.overview) inner = campaignsPanel();
     if (S.tab === 'templates' && S.templates) inner = templatesPanel();
     if (S.tab === 'groups' && S.groups && S.opts) inner = groupsPanel();
     if (S.tab === 'reports' && (S.reports || S.report)) inner = S.report ? reportPanel() : reportsPanel();
+    if (S.tab === 'sender' && window.kbbBulkSender) inner = window.kbbBulkSender.html();
     shell(top + tabs + tabPanel('main', S.tab, inner));
+    if (S.tab === 'sender' && window.kbbBulkSender) { window.kbbBulkSender.mount(); return; }
     load();
   }
 
@@ -1465,7 +1469,7 @@ select.mke-in{appearance:none;-webkit-appearance:none;padding-right:28px;backgro
     var side = document.querySelector('#side'); if (side) side.classList.remove('open');
     var h = host(); if (h) { h.innerHTML = ''; h.scrollTop = 0; }
     S.view = 'tabs'; S.overview = null; S.templates = null; S.reports = null; S.report = null; S.groups = null;
-    try { var q = new URLSearchParams(window.location.search).get('tab'); if (['campaigns', 'templates', 'groups', 'reports'].indexOf(q) !== -1) S.tab = q; } catch (e) {}
+    try { var q = new URLSearchParams(window.location.search).get('tab'); if (['campaigns', 'templates', 'groups', 'reports', 'sender'].indexOf(q) !== -1) S.tab = q; } catch (e) {}
     paint();
     return undefined;
   };

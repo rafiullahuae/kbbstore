@@ -364,6 +364,19 @@ final class CampaignSender
      *
      * @return array{domain:string, mailto:string, reply:?string, store:string}
      */
+    /**
+     * Marketing Emails -> Sender (2 January 2027): the separate bulk server,
+     * when it is on and complete; otherwise BulkSender::mailer() answers the
+     * store mailer and everything below is exactly as before. One instance
+     * per sender, so a whole step reads its settings once.
+     */
+    private ?\App\Services\Mail\BulkSender $bulkSender = null;
+
+    private function bulk(): \App\Services\Mail\BulkSender
+    {
+        return $this->bulkSender ??= app(\App\Services\Mail\BulkSender::class);
+    }
+
     private function envelopeExtras(): array
     {
         $domain = '';
@@ -377,7 +390,7 @@ final class CampaignSender
         }
 
         try {
-            $from = app(\App\Services\Mail\MailSettings::class)->fromAddress();
+            $from = $this->bulk()->active() ? $this->bulk()->fromAddress() : app(\App\Services\Mail\MailSettings::class)->fromAddress();
             $at = strrpos($from, '@');
             $domain = $at === false ? '' : strtolower(substr($from, $at + 1));
             $domain = preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $domain) === 1 ? $domain : '';
@@ -385,7 +398,19 @@ final class CampaignSender
         } catch (\Throwable) {
         }
 
-        return ['domain' => $domain, 'mailto' => $mailto, 'reply' => $reply, 'store' => $store];
+        $fromAddress = null;
+
+        if ($this->bulk()->active()) {
+            // The bulk sender's own From, always set: never the store's
+            // Google address going out through another company's server.
+            $fromAddress = $this->bulk()->fromAddress();
+            $store = $this->bulk()->fromName() !== '' ? $this->bulk()->fromName() : $store;
+            // Its own Reply-To rides on the mailer (BulkSender::mailerConfig),
+            // so the message must not add a second one.
+            $reply = $this->bulk()->forAdmin()['reply_to'] !== '' ? null : $reply;
+        }
+
+        return ['domain' => $domain, 'mailto' => $mailto, 'reply' => $reply, 'store' => $store, 'from' => $fromAddress];
     }
 
     /**
@@ -443,10 +468,11 @@ final class CampaignSender
                 $envelope['mailto'] !== '' ? 'mailto:' . $envelope['mailto'] . '?subject=' . rawurlencode('unsubscribe ' . UnsubscribeToken::for((int) $row->id, (string) $row->email)) : null,
                 (int) $c->id,
                 $envelope['reply'] ?? null,
+                $envelope['from'] ?? null,
             );
 
             $this->log->labelNext(self::MAIL_KIND . '.' . $c->id);
-            Mail::mailer(MailConfigurator::MAILER)->to((string) $row->email)->send($mailable);
+            Mail::mailer($this->bulk()->mailer())->to((string) $row->email)->send($mailable);
         } catch (\Throwable $e) {
             $words = trim(class_basename($e) . ': ' . str_replace($token, '[token]', $e->getMessage()));
 
@@ -686,11 +712,11 @@ final class CampaignSender
             $this->log->labelNext(self::MAIL_KIND . '.test');
             // The same From name and Reply-To the real send will carry (Lane
             // EP), so the test shows the owner what a customer's inbox shows.
-            Mail::mailer(MailConfigurator::MAILER)->to($to)->send(new CampaignMail(
+            Mail::mailer($this->bulk()->mailer())->to($to)->send(new CampaignMail(
                 '[Test] ' . Blocks::mergeName((string) $c->subject, $firstName),
                 $out['html'], $out['text'], $unsubscribe,
                 PersonalLetter::fromName($c, $envelope['store']) ?? $c->from_name,
-                null, null, null, $envelope['reply'],
+                null, null, null, $envelope['reply'], $envelope['from'] ?? null,
             ));
         } catch (\Throwable $e) {
             return [false, 'The mail server refused it: ' . Str::limit(class_basename($e) . ': ' . $e->getMessage(), 200)];

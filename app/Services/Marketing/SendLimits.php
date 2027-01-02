@@ -90,8 +90,30 @@ final class SendLimits
 
     public function __construct(private SettingsService $settings, private MailSettings $mail) {}
 
+    /**
+     * Marketing Emails -> Sender (2 January 2027): while the separate bulk
+     * server carries campaigns, ITS per-minute and per-day limits apply and
+     * none of Google's -- the store mailer's caps were there for Gmail.
+     */
+    private ?\App\Services\Mail\BulkSender $bulkSender = null;
+
+    private function bulk(): ?\App\Services\Mail\BulkSender
+    {
+        try {
+            $this->bulkSender ??= app(\App\Services\Mail\BulkSender::class);
+
+            return $this->bulkSender->active() ? $this->bulkSender : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     public function perMinute(): int
     {
+        if (($bulk = $this->bulk()) !== null) {
+            return $bulk->rate();
+        }
+
         $v = (int) $this->settings->get('mkt_rate_per_minute', 0);
 
         return $v > 0 ? max(1, min(self::RATE_MAX, $v)) : ($this->google() ? self::RATE_GOOGLE : self::RATE_DEFAULT);
@@ -99,6 +121,10 @@ final class SendLimits
 
     private function google(): bool
     {
+        if ($this->bulk() !== null) {
+            return false;
+        }
+
         try {
             return $this->mail->transport() === MailSettings::TRANSPORT_GMAIL;
         } catch (\Throwable) {
@@ -113,6 +139,10 @@ final class SendLimits
      */
     public function gap(): int
     {
+        if ($this->bulk() !== null) {
+            return 0;   // a bulk server takes a steady stream; its rate is the limit
+        }
+
         $v = $this->settings->get(self::GAP_KEY, null);
 
         if ($v === null || $v === '') {
@@ -184,6 +214,10 @@ final class SendLimits
 
     public function perDay(): int
     {
+        if (($bulk = $this->bulk()) !== null) {
+            return $bulk->cap();
+        }
+
         $v = (int) $this->settings->get('mkt_daily_cap', 0);
         $ceiling = $this->google() ? self::CAP_GOOGLE_MAX : self::CAP_MAX;
 
