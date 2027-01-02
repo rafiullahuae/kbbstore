@@ -180,7 +180,7 @@ it('makes the third column Account, with links to real pages, and loses none of 
     // The Discover column's other three links moved rather than disappeared.
     preg_match('#<nav class="kft-col kft-col1"[^>]*>.*?</nav>#s', $footer, $shop);
     preg_match('#<nav class="kft-col kft-col2"[^>]*>.*?</nav>#s', $footer, $help);
-    expect($shop[0])->toContain('<a href="/kbeautybliss-spotted/">#KBeautyBliss</a>')->toContain('<a href="/blog/">Journal</a>')
+    expect($shop[0])->toContain('<a href="/kbeautybliss-spotted/">#KBeautyBliss</a>')->toContain('<a href="/blog/">Blog / K-beauty Tips</a>')
         ->and($help[0])->toContain('<a href="/about/">About us</a>');
 });
 

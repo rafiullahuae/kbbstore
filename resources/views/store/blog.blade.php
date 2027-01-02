@@ -65,7 +65,7 @@
   .kbb-journal #grid.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:34px 0 56px}
   .kbb-journal .post{border:1px solid var(--line-2);border-radius:var(--r-l);overflow:hidden;text-decoration:none;color:var(--ink);transition:.2s var(--ease);display:flex;flex-direction:column;background:#fff}
   .kbb-journal .post:hover{box-shadow:var(--sh-m);transform:translateY(-3px)}
-  .kbb-journal .cover{aspect-ratio:16/10;background:var(--cream);position:relative;display:grid;place-items:center;font-size:40px;overflow:hidden}
+  .kbb-journal .cover{aspect-ratio:2/1;background:var(--cream);position:relative;display:grid;place-items:center;font-size:40px;overflow:hidden}
   /* object-fit:cover reproduces the `center/cover` the CSS background had. */
   .kbb-journal .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
   .kbb-journal .cover .ptag{position:absolute;top:12px;inset-inline-start:12px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:#fff;color:var(--pink-deep);padding:4px 10px;border-radius:99px}

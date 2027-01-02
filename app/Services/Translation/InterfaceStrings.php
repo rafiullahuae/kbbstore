@@ -275,7 +275,7 @@ final class InterfaceStrings
             'footer.visit_korea' => 'Korea',
             'footer.link_brands' => 'Brands',
             'footer.link_about' => 'About us',
-            'footer.link_journal' => 'Journal',
+            'footer.link_journal' => 'Blog / K-beauty Tips',
             'footer.link_spotted' => '#KBeautyBliss',
             'footer.link_privacy' => 'Privacy policy',
             'footer.link_terms' => 'Terms',

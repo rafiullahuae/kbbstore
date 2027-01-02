@@ -326,6 +326,10 @@ it('puts every page back exactly as it was under "Normal page banner", byte for 
                  "chips.appendChild(chip(t, t));"],
                 $out[$path]
             );
+            // 2 January 2027: the owner's "the text is cutting from sides" --
+            // the Journal's cards take the covers' own 2:1 shape
+            // (JournalCoverFrameTest pins it). Put back to the old ratio.
+            $out[$path] = str_replace('.kbb-journal .cover{aspect-ratio:2/1;', '.kbb-journal .cover{aspect-ratio:16/10;', $out[$path]);
         }
 
         return $out;

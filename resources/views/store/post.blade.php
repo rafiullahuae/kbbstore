@@ -110,7 +110,7 @@
   .kbb-journal .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
   .kbb-journal .mcard{border:1px solid var(--line-2);border-radius:var(--r-l);overflow:hidden;text-decoration:none;color:var(--ink);transition:.2s var(--ease)}
   .kbb-journal .mcard:hover{box-shadow:var(--sh-m);transform:translateY(-3px)}
-  .kbb-journal .mcover{aspect-ratio:16/10;display:grid;place-items:center;font-size:30px;background:var(--cream);position:relative;overflow:hidden}
+  .kbb-journal .mcover{aspect-ratio:2/1;display:grid;place-items:center;font-size:30px;background:var(--cream);position:relative;overflow:hidden}
   .kbb-journal .mc{padding:14px}.kbb-journal .mt{font-size:14px;font-weight:600;line-height:1.35}.kbb-journal .mtag{font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--pink-deep);margin-bottom:5px}
   /* The bottom gap the old footer strip's own margin-top:44px gave the page. */
   .kbb-journal > .wrap:last-child{padding-bottom:44px}

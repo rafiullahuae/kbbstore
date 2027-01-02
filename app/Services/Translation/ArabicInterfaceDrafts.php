@@ -703,7 +703,7 @@ final class ArabicInterfaceDrafts
             'store.footer.visit_korea' => 'كوريا',
             'store.footer.link_brands' => 'العلامات التجارية',
             'store.footer.link_about' => 'من نحن',
-            'store.footer.link_journal' => 'المدونة',
+            'store.footer.link_journal' => 'المدونة / نصائح الجمال الكوري',
             'store.footer.link_spotted' => 'لحظات #KBeautyBliss',
             'store.footer.link_privacy' => 'سياسة الخصوصية',
             'store.footer.link_terms' => 'الشروط',

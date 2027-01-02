@@ -635,7 +635,17 @@ final class BrandPanel
 
         $subtitle = self::line($subtitle, self::PAGE_SUB_MAX);
 
-        return self::pagePanel(self::shop($layout, self::PAGE_PREFIX), [], self::line($heading, self::PAGE_TITLE_MAX), $subtitle === '' ? '' : e($subtitle));
+        $v = self::shop($layout, self::PAGE_PREFIX);
+
+        // The owner, 2 January 2027 (arrow on the empty right half): the
+        // Journal's header has no picture, so a card on the left leaves half
+        // the band empty. With nothing to sit beside, it sits in the middle --
+        // unless the shop's own "Panel position" was moved off its default.
+        if (($v['panel_x'] ?? null) === self::CHOICES['panel_x'][1][0]) {
+            $v['panel_x'] = 'center';
+        }
+
+        return self::pagePanel($v, [], self::line($heading, self::PAGE_TITLE_MAX), $subtitle === '' ? '' : e($subtitle));
     }
 
     /**
